@@ -70,3 +70,11 @@ export async function updateLead(id: string, data: Partial<Lead>, token: string)
 
   return res.json();
 }
+
+export async function deleteLead(id: string, token: string): Promise<void> {
+  const res = await apiFetch(`/leads/${id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error("Failed to delete lead");
+}

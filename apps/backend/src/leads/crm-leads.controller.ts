@@ -1,6 +1,8 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthenticationGuard } from '../guards/authentication.guard';
 import { LeadsService } from './leads.service';
+import { AuthorizationGuard } from '../guards/authorization.guard';
+import { ROLES } from '../decorator/roles.decorator';
 
 @Controller('leads')
 @UseGuards(AuthenticationGuard)
@@ -22,5 +24,12 @@ export class CrmLeadsController {
   async update(@Req() req: any, @Param('id', ParseUUIDPipe) id: string, @Body() body: any) {
     const { lead } = await this.leadsService.update(req.user.organizationId, id, body);
     return lead;
+  }
+
+  @Delete(':id')
+  @ROLES('owner', 'moderator')
+  @UseGuards(AuthorizationGuard)
+  remove(@Req() req: any, @Param('id', ParseUUIDPipe) id: string) {
+    return this.leadsService.remove(req.user.organizationId, id);
   }
 }

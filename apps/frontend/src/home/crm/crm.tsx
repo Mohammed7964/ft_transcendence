@@ -7,7 +7,7 @@ import { LeadsTable } from "./components/LeadsTable";
 import { LeadDetails } from "./components/LeadDetails";
 import { AddLeadModal } from "./components/AddLeadModal";
 import { useAuth } from "../../auth/AuthContext";
-import { fetchLeads } from "../../services/crmService";
+import { deleteLead, fetchLeads } from "../../services/crmService";
 import type { Lead } from "../../services/crmService";
 import { exampleLeads } from "./exampleLeads";
 
@@ -55,6 +55,29 @@ export function Crm() {
   function handleUpdated(updated: Lead) {
     setLeads(leads.map((lead) => (lead.id === updated.id ? updated : lead)));
     setSelectedLead(updated);
+  }
+
+  function handleDeleted(id: string) {
+    setLeads(leads.filter((lead) => lead.id !== id));
+    setSelectedLead(null);
+  }
+
+  async function handleDeleteMany(toDelete: Lead[]) {
+    const deletedIds: string[] = [];
+    for (const lead of toDelete) {
+      try {
+        if (!lead.isExample && accessToken) {
+          await deleteLead(lead.id, accessToken);
+        }
+        deletedIds.push(lead.id);
+      } catch {
+        // keep the lead in the list if the server refused to delete it
+      }
+    }
+    setLeads(leads.filter((lead) => !deletedIds.includes(lead.id)));
+    if (deletedIds.length < toDelete.length) {
+      setError("Some leads could not be deleted. Please try again.");
+    }
   }
 
   function countStatus(status: string) {
@@ -112,7 +135,7 @@ export function Crm() {
       </section>
 
       <section className="mt-6">
-        <LeadsTable leads={leads} onSelect={setSelectedLead} />
+        <LeadsTable leads={leads} onSelect={setSelectedLead} onDeleteMany={handleDeleteMany} />
       </section>
 
       {showAdd && accessToken && (
@@ -129,6 +152,7 @@ export function Crm() {
           token={accessToken}
           onClose={() => setSelectedLead(null)}
           onUpdated={handleUpdated}
+          onDeleted={handleDeleted}
         />
       )}
     </div>
