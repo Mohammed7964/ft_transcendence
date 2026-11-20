@@ -2,30 +2,19 @@ name: ft_transcendence
 
 services:
 
-  postgres:
-    container_name: postgres
-    image: postgres:17
-    env_file: .env
-    ports:
-      - "5432:5432"
-    volumes:
-      - db_data:/var/lib/postgresql/data
-      - ../database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
-    restart: always
-
-  backend:
-    container_name: backend
+  nginx:
+    container_name: nginx
     build:
-      context: ../apps/backend
-      dockerfile: ../../dk/backend.Dockerfile
-    env_file: .env
+      context: ./nginx
+      dockerfile: nginx.Dockerfile
     ports:
-      - "3000:3000"
-    volumes:
-      - ../apps/backend:/app
-      - /app/node_modules
+      - "5173:443"          # the only port exposed to the host
     depends_on:
-      - postgres
+      - frontend
+      - backend
+      - ai-service
+    networks:
+      - frontend_net
     restart: always
 
   frontend:
@@ -34,14 +23,90 @@ services:
       context: ../apps/frontend
       dockerfile: ../../dk/frontend.Dockerfile
     env_file: .env
-    ports:
-      - "5173:5173"
     volumes:
       - ../apps/frontend:/app
       - /app/node_modules
     depends_on:
       - backend
+    networks:
+      - frontend_net
     restart: always
+
+  backend:
+    container_name: backend
+    build:
+      context: ../apps/backend
+      dockerfile: ../../dk/backend.Dockerfile
+    env_file: .env
+    volumes:
+      - ../apps/backend:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - frontend_net
+      - backend_net
+    restart: always
+
+  postgres:
+    container_name: postgres
+    image: postgres:17
+    env_file: .env
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ../database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend_net
+    restart: always
+
+  ai-service:
+    container_name: ai-service
+    build:
+      context: ../ai-service
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      BACKEND_URL: http://backend:3000
+      AI_RAG_DATABASE_URL: postgresql://ai_user:${AI_RAG_PASSWORD}@ai-rag-db:5432/ai_knowledge
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    volumes:
+      - ../ai-service/app:/app/app
+      - ai_data:/app/data
+    depends_on:
+      - backend
+      - ai-rag-db
+    networks:
+      - frontend_net
+      - backend_net
+    restart: always
+
+  ai-rag-db:
+    container_name: ai-rag-db
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: ai_knowledge
+      POSTGRES_USER: ai_user
+      POSTGRES_PASSWORD: ${AI_RAG_PASSWORD}
+    volumes:
+      - ai_rag_data:/var/lib/postgresql/data
+      - ../ai-service/database/rag.sql:/docker-entrypoint-initdb.d/01-rag.sql:ro
+    networks:
+      - backend_net
+    restart: always
+
+networks:
+  frontend_net:
+    driver: bridge
+  backend_net:
+    driver: bridge
 
 volumes:
   db_data:
+  ai_data:
+  ai_rag_data:
