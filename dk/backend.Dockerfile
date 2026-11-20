@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y openssl
 
 WORKDIR /app
 
-COPY package.json ./
+COPY package.json bun.lock ./
 RUN bun install
 
 COPY . .

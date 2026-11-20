@@ -119,7 +119,7 @@ export class AuthService {
       const restToken = nanoid(64);
       await this.userService.addRestToken(user.id, restToken, expireDate);
       const subject = 'Reset Link';
-      const link = `http://localhost:5173/reset-password?token=${restToken}`;
+      const link = `${process.env.FRONTEND_URL ?? 'https://localhost:5173'}/reset-password?token=${restToken}`;
       const html = `Hi ${user.first_name},
               We received a request to reset your password.
               <a href="${link}">Reset Password</a>
