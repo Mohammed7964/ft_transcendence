@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { isUUID } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 
 const STATUSES = ['New', 'Contacted', 'Interested', 'Visit Scheduled', 'Closed', 'Lost'];
@@ -58,15 +57,6 @@ export class LeadsService {
     return leads.map((lead: any) => this.formatLead(lead));
   }
 
-  async findByPhone(organizationId: string, phone: string) {
-    const prisma = this.prisma as any;
-    const lead = await prisma.leads.findFirst({
-      where: { organization_id: organizationId, visitors: { phone } },
-      include: WITH_DETAILS,
-      orderBy: { created_at: 'desc' },
-    });
-    return lead ? { found: true, lead: this.formatLead(lead) } : { found: false };
-  }
 
   async create(organizationId: string, body: any) {
     const { name, email, phone, city, budget, bedrooms, status, notes } = body;
@@ -136,5 +126,16 @@ export class LeadsService {
     });
 
     return { lead: this.formatLead(lead) };
+  }
+
+  async remove(organizationId: string, id: string) {
+    const prisma = this.prisma as any;
+    const exists = await prisma.leads.findFirst({
+      where: { id, organization_id: organizationId },
+    });
+    if (!exists) throw new NotFoundException('Lead not found');
+
+    await prisma.leads.delete({ where: { id } });
+    return { deleted: true };
   }
 }
