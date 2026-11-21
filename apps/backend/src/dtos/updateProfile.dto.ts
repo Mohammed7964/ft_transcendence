@@ -6,7 +6,7 @@ import {
     MaxLength,
     IsNotEmpty,
 } from 'class-validator';
-export class UpdateProfileDto {
+export class UpdateUserDto {
 
     @MaxLength(30)
     @IsString()

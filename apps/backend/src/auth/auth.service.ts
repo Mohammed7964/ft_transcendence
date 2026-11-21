@@ -188,7 +188,7 @@ export class AuthService {
         secret: this.config.getOrThrow<string>('TEMP_TOKEN_SECRET'),
       });
     } catch {
-      throw new UnauthorizedException('Session expired, log in again');
+      throw new UnauthorizedException('Session expired, login again');
     }
     if (!payload.twoFactorPending) throw new UnauthorizedException();
 

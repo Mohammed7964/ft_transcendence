@@ -3,27 +3,20 @@ import { AuthenticationGuard } from '../guards/authentication.guard';
 import { OrganizationService } from './organization.service';
 import { StaffUserDto } from '../dtos/StaffUserDto';
 import { AuthorizationGuard } from '../guards/authorization.guard';
-import {ROLES } from '../decorator/roles.decorator';
-import type { Role } from '../decorator/roles.decorator';
+import { ROLES } from '../decorator/roles.decorator';
 import { orgNameDto } from '../dtos/orgName.dto';
-import { request } from 'http';
 import { RoleDto } from '../dtos/role.dto';
+import { UsersService } from '../users/users.service';
+import { UpdateUserDto } from '../dtos/updateProfile.dto';
 
 @Controller('organization')
 export class OrganizationController {
-    constructor(private orgService: OrganizationService) { }
+    constructor(private orgService: OrganizationService, private userService: UsersService) { }
+
     @UseGuards(AuthenticationGuard, AuthorizationGuard)
-    @Get('all')
-    @ROLES('admin')
-    async getAllOrganizations() {
-        return this.orgService.getAllOrganizations()
-    }
-    @ROLES('admin')
-    @UseGuards(AuthenticationGuard, AuthorizationGuard)
-    @Delete(':id')
-    async deleteOrganization(@Param('id', ParseUUIDPipe) id: string) {
-        await this.orgService.deleteOrganization(id)
-        return { message: 'Organization has been deleted' }
+    async deleteOrganization(@Req() req: any) {
+        await this.orgService.deleteOrganization(req.user.organizationId)
+        return { message: 'Your Organization has been deleted' }
     }
     @UseGuards(AuthenticationGuard)
     @Get('us')
@@ -43,7 +36,7 @@ export class OrganizationController {
         const orgID = request.user.organizationId
         return this.orgService.changeOrganizationName(orgName.organizationName, orgID)
     }
-    @ROLES('owner','moderator')
+    @ROLES('owner', 'moderator')
     @UseGuards(AuthenticationGuard, AuthorizationGuard)
     @Post('/users')
     async addUserToOrganization(@Body() StaffUser: StaffUserDto, @Req() req: any) {
@@ -62,11 +55,18 @@ export class OrganizationController {
     removeUser(@Param('id', ParseUUIDPipe) id: string, @Req() req: any) {
         return this.orgService.removeUserOrganization(req.user.organizationId, id)
     }
-    @ROLES('owner','moderator')
+    @ROLES("owner")
     @UseGuards(AuthenticationGuard, AuthorizationGuard)
-    @Patch('users/:id/role')
-    changeUserRole(@Param('id', ParseUUIDPipe) id: string, @Req() req: any,@Body() roleData:RoleDto) {
-        return this.orgService.changeUserRole(req.user.organizationId, id,roleData.role)
+    @Patch('users/:id')
+    async editUser(@Param('id', ParseUUIDPipe) userid: string, @Body() editUserdata: UpdateUserDto) {
+        return this.userService.updateUser(editUserdata, userid)
     }
     
+    @ROLES('owner')
+    @UseGuards(AuthenticationGuard, AuthorizationGuard)
+    @Patch('users/:id/role')
+    changeUserRole(@Param('id', ParseUUIDPipe) id: string, @Req() req: any, @Body() roleData: RoleDto) {
+        return this.orgService.changeUserRole(req.user.organizationId, id, roleData.role)
+    }
+
 }

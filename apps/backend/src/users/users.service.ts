@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service'
 import * as bcrypt from 'bcrypt';
 import { SignUpDto } from '../dtos/signup.dto';
-import { UpdateProfileDto } from '../dtos/updateProfile.dto';
+import { UpdateUserDto } from '../dtos/updateProfile.dto';
 
 
 @Injectable()
@@ -32,26 +32,25 @@ export class UsersService {
             }
         })
     }
-    async clearOtp(userId:string) {
+    async clearOtp(userId: string) {
         await this.prisma.users.update(
             {
                 where
                     : {
                     id: userId
                 },
-                data:{
-                    otp_hash:null
+                data: {
+                    otp_hash: null
                 }
             })
     }
-    async update2fa(userId:string,towfa:boolean)
-    {
+    async update2fa(userId: string, towfa: boolean) {
         await this.prisma.users.update({
-            where:{
-                id:userId
+            where: {
+                id: userId
             },
-            data:{
-                two_fa:towfa
+            data: {
+                two_fa: towfa
             }
         })
     }
@@ -142,50 +141,33 @@ export class UsersService {
             return null
         return user
     }
-    async updateUserProfile(newProfileData: UpdateProfileDto, userId: string) {
+    async updateUser(newUserdata: UpdateUserDto, userId: string) {
         const user = await this.prisma.users.findFirst({
-            where: {
-                id: userId
-            }
-        })
+            where: { id: userId }
+        });
+
         if (!user)
-            throw new NotFoundException("User Not found")
+            throw new NotFoundException("User Not found");
+
         await this.prisma.users.update({
-            where: {
-                id: userId
-            },
+            where: { id: userId },
             data: {
-                first_name: newProfileData.firstName,
-                last_name: newProfileData.lastName,
-                phone: newProfileData.phone
+                ...(newUserdata.firstName !== undefined && {
+                    first_name: newUserdata.firstName
+                }),
+                ...(newUserdata.lastName !== undefined && {
+                    last_name: newUserdata.lastName
+                }),
+                ...(newUserdata.phone !== undefined && {
+                    phone: newUserdata.phone
+                })
             }
-        })
+        });
 
         return {
             message: "updated successfully",
             success: true
-        }
+        };
     }
-    async listAllUsers(page = 1, limit = 20) {
-        return this.prisma.users.findMany({
-            skip: (page - 1) * limit,
-            take: limit,
-            select: {
-                id: true, first_name: true, last_name: true,
-                email: true, phone: true, role: true, organization_id: true,
-            },
-        });
-    }
-    async deleteUser(targetId: string, requesterId: string) {
-        if (targetId === requesterId)
-            throw new BadRequestException('You cannot delete yourself');
-        const user = await this.prisma.users.findUnique({ where: { id: targetId } });
-        if (!user) throw new NotFoundException('User not found');
-        if (user.role === 'owner')
-            throw new BadRequestException('Delete the organization instead of its owner');
-        await this.prisma.users.delete({ where: { id: targetId } });
-        return { message: 'User has been deleted' };
-    }
-
 
 }
