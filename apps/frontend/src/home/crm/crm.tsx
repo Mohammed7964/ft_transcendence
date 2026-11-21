@@ -14,7 +14,9 @@ import { exampleLeads } from "./exampleLeads";
 const SHOW_EXAMPLES = true;
 
 export function Crm() {
-  const { accessToken } = useAuth();
+  const { accessToken, user } = useAuth();
+  // Only owners and moderators may delete leads (the backend enforces it too).
+  const canDelete = user?.role === "owner" || user?.role === "moderator";
   const [leads, setLeads] = useState<Lead[]>([]);
   const [error, setError] = useState("");
   const [showAdd, setShowAdd] = useState(false);
@@ -135,7 +137,7 @@ export function Crm() {
       </section>
 
       <section className="mt-6">
-        <LeadsTable leads={leads} onSelect={setSelectedLead} onDeleteMany={handleDeleteMany} />
+        <LeadsTable leads={leads} onSelect={setSelectedLead} onDeleteMany={handleDeleteMany} canDelete={canDelete} />
       </section>
 
       {showAdd && accessToken && (
@@ -153,6 +155,7 @@ export function Crm() {
           onClose={() => setSelectedLead(null)}
           onUpdated={handleUpdated}
           onDeleted={handleDeleted}
+          canDelete={canDelete}
         />
       )}
     </div>
