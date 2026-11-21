@@ -35,13 +35,7 @@ export class UsersController {
      {
         return this.userService.updateUser(newProfileData,req.user.sub)
      }
-     @ROLES("owner")
-     @UseGuards(AuthenticationGuard,AuthorizationGuard)
-     @Patch(':id')
-     async editUser(@Param('id') userid:string,@Body() editUserdata:UpdateUserDto)
-     {
-        return this.userService.updateUser(editUserdata,userid)
-     }
+    
 
 
 }
