@@ -111,17 +111,13 @@ export class LeadsService {
     });
     if (!exists) throw new NotFoundException('Lead not found');
 
-    checkStatus(body.status);
+    if (!STATUSES.includes(body.status)) {
+      throw new BadRequestException('Invalid lead status');
+    }
 
     const lead = await prisma.leads.update({
       where: { id },
-      data: {
-        status: body.status,
-        desired_city: body.city,
-        budget: toNumber(body.budget, 'Budget'),
-        bedrooms: toNumber(body.bedrooms, 'Bedrooms', true),
-        notes: body.notes,
-      },
+      data: { status: body.status },
       include: WITH_DETAILS,
     });
 
