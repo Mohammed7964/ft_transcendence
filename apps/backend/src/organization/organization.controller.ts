@@ -12,18 +12,11 @@ import { RoleDto } from '../dtos/role.dto';
 @Controller('organization')
 export class OrganizationController {
     constructor(private orgService: OrganizationService) { }
+   
     @UseGuards(AuthenticationGuard, AuthorizationGuard)
-    @Get('all')
-    @ROLES('admin')
-    async getAllOrganizations() {
-        return this.orgService.getAllOrganizations()
-    }
-    @ROLES('admin')
-    @UseGuards(AuthenticationGuard, AuthorizationGuard)
-    @Delete(':id')
-    async deleteOrganization(@Param('id', ParseUUIDPipe) id: string) {
-        await this.orgService.deleteOrganization(id)
-        return { message: 'Organization has been deleted' }
+    async deleteOrganization(@Req() req:any) {
+        await this.orgService.deleteOrganization(req.user.organizationId)
+        return { message: 'Your Organization has been deleted' }
     }
     @UseGuards(AuthenticationGuard)
     @Get('us')
