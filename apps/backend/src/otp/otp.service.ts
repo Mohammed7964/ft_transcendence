@@ -3,7 +3,12 @@ import { randomInt } from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service';
 import { EmailService } from '../email/email/email.service';
-
+type User = {
+    id: string; 
+    email: string; 
+    first_name: string; 
+    otp_last_sent_at?: Date | null
+  }
 @Injectable()
 export class OtpService {
   constructor(
@@ -12,8 +17,8 @@ export class OtpService {
   ) {}
 
   
-  async sendOtp(user: { id: string; email: string; first_name: string; otp_last_sent_at?: Date | null }) {
-    // cooldown 60s
+  async sendOtp(user:User) {
+    // cooldown 10s
     if (user.otp_last_sent_at && Date.now() - new Date(user.otp_last_sent_at).getTime() < 10_000) {
       throw new BadRequestException('Please wait before requesting a new code');
     }
