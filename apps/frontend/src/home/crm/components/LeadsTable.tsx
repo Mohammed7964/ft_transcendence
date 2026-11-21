@@ -9,9 +9,10 @@ type LeadsTableProps = {
   leads: Lead[];
   onSelect: (lead: Lead) => void;
   onDeleteMany: (leads: Lead[]) => Promise<void>;
+  canDelete: boolean;
 };
 
-export function LeadsTable({ leads, onSelect, onDeleteMany }: LeadsTableProps) {
+export function LeadsTable({ leads, onSelect, onDeleteMany, canDelete }: LeadsTableProps) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [checked, setChecked] = useState<string[]>([]);
@@ -90,7 +91,7 @@ export function LeadsTable({ leads, onSelect, onDeleteMany }: LeadsTableProps) {
         ))}
       </div>
 
-      {checkedLeads.length > 0 && (
+      {canDelete && checkedLeads.length > 0 && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 px-4 py-3">
           <p className="text-sm font-semibold text-red-700">
             {confirmDelete
@@ -140,15 +141,17 @@ export function LeadsTable({ leads, onSelect, onDeleteMany }: LeadsTableProps) {
         <table className="w-full min-w-[760px] text-left">
           <thead>
             <tr className="text-xs text-slate-400">
-              <th className="w-10 pb-3">
-                <input
-                  type="checkbox"
-                  checked={allShownChecked}
-                  onChange={toggleAllShown}
-                  aria-label="Select all leads"
-                  className="h-4 w-4 cursor-pointer accent-blue-600"
-                />
-              </th>
+              {canDelete && (
+                <th className="w-10 pb-3">
+                  <input
+                    type="checkbox"
+                    checked={allShownChecked}
+                    onChange={toggleAllShown}
+                    aria-label="Select all leads"
+                    className="h-4 w-4 cursor-pointer accent-blue-600"
+                  />
+                </th>
+              )}
               <th className="pb-3 font-medium">Client</th>
               <th className="pb-3 font-medium">Phone</th>
               <th className="pb-3 font-medium">City</th>
@@ -166,15 +169,17 @@ export function LeadsTable({ leads, onSelect, onDeleteMany }: LeadsTableProps) {
                   checked.includes(lead.id) ? "bg-primary-light" : ""
                 }`}
               >
-                <td className="py-3" onClick={(e) => e.stopPropagation()}>
-                  <input
-                    type="checkbox"
-                    checked={checked.includes(lead.id)}
-                    onChange={() => toggleOne(lead.id)}
-                    aria-label={`Select ${lead.name}`}
-                    className="h-4 w-4 cursor-pointer accent-blue-600"
-                  />
-                </td>
+                {canDelete && (
+                  <td className="py-3" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      checked={checked.includes(lead.id)}
+                      onChange={() => toggleOne(lead.id)}
+                      aria-label={`Select ${lead.name}`}
+                      className="h-4 w-4 cursor-pointer accent-blue-600"
+                    />
+                  </td>
+                )}
                 <td className="py-3">
                   <div className="flex items-center gap-3">
                     <Avatar name={lead.name} />

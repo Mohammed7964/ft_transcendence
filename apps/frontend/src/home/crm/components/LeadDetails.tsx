@@ -13,6 +13,7 @@ type LeadDetailsProps = {
   onClose: () => void;
   onUpdated: (lead: Lead) => void;
   onDeleted: (id: string) => void;
+  canDelete: boolean;
 };
 
 function InfoRow({ label, value }: { label: string; value: string }) {
@@ -24,7 +25,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function LeadDetails({ lead, token, onClose, onUpdated, onDeleted }: LeadDetailsProps) {
+export function LeadDetails({ lead, token, onClose, onUpdated, onDeleted, canDelete }: LeadDetailsProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -133,6 +134,7 @@ export function LeadDetails({ lead, token, onClose, onUpdated, onDeleted }: Lead
           </>
         )}
 
+        {canDelete && (
         <div className="mt-8 border-t border-slate-100 pt-6">
           {!confirmDelete ? (
             <button
@@ -164,6 +166,7 @@ export function LeadDetails({ lead, token, onClose, onUpdated, onDeleted }: Lead
             </div>
           )}
         </div>
+        )}
       </aside>
     </div>
   );
