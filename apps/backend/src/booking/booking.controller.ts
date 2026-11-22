@@ -26,6 +26,7 @@ export class BookingController {
     }
     return this.bookingService.createVisitFromAI(createVisitDto, organizationId);
   }
+  
   @Get('visits')
   getVisits(@Req() req:any) {
     return this.bookingService.getVisits(req.user.organizationId);
