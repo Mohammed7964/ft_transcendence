@@ -1,7 +1,6 @@
--- 1. تفعيل إكستنشن pgcrypto لإنشاء UUIDs
+
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- 2. جدول المنظمات (Organizations)
 CREATE TABLE IF NOT EXISTS "organizations" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "name" varchar(255) NOT NULL,
@@ -10,7 +9,6 @@ CREATE TABLE IF NOT EXISTS "organizations" (
     "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 3. جدول المستخدمين (Users)
 CREATE TABLE IF NOT EXISTS "users" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "organization_id" uuid REFERENCES "organizations" ("id") ON DELETE CASCADE,
@@ -34,7 +32,6 @@ CREATE TABLE IF NOT EXISTS "users" (
     "otp_last_sent_at" timestamptz
 );
 
--- 4. جدول العقارات (Properties)
 CREATE TABLE IF NOT EXISTS "properties" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "organization_id" uuid NOT NULL REFERENCES "organizations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
@@ -55,7 +52,6 @@ CREATE TABLE IF NOT EXISTS "properties" (
     "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 5. جدول صور العقارات (Property Images)
 CREATE TABLE IF NOT EXISTS "property_images" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "property_id" uuid NOT NULL REFERENCES "properties" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
@@ -64,7 +60,6 @@ CREATE TABLE IF NOT EXISTS "property_images" (
     "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 6. جدول وثائق العقارات (Property Documents)
 CREATE TABLE IF NOT EXISTS "property_documents" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "property_id" uuid NOT NULL REFERENCES "properties" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
@@ -75,7 +70,6 @@ CREATE TABLE IF NOT EXISTS "property_documents" (
     "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 7. جدول الزوار (Visitors)
 CREATE TABLE IF NOT EXISTS "visitors" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "organization_id" uuid NOT NULL REFERENCES "organizations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
@@ -86,7 +80,6 @@ CREATE TABLE IF NOT EXISTS "visitors" (
     "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 8. جدول المحادثات (Conversations)
 CREATE TABLE IF NOT EXISTS "conversations" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "visitor_id" uuid NOT NULL REFERENCES "visitors" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
@@ -95,7 +88,6 @@ CREATE TABLE IF NOT EXISTS "conversations" (
     "last_message_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 9. جدول الرسائل (Messages)
 CREATE TABLE IF NOT EXISTS "messages" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "conversation_id" uuid NOT NULL REFERENCES "conversations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
@@ -104,7 +96,6 @@ CREATE TABLE IF NOT EXISTS "messages" (
     "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 10. جدول العملاء المحتملين (Leads)
 CREATE TABLE IF NOT EXISTS "leads" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "organization_id" uuid NOT NULL REFERENCES "organizations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
@@ -120,7 +111,6 @@ CREATE TABLE IF NOT EXISTS "leads" (
     "bedrooms" integer
 );
 
--- 11. إعدادات الذكاء الاصطناعي (AI Settings)
 CREATE TABLE IF NOT EXISTS "ai_settings" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "organization_id" uuid UNIQUE NOT NULL REFERENCES "organizations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
@@ -131,7 +121,6 @@ CREATE TABLE IF NOT EXISTS "ai_settings" (
     "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 12. جلسات واتساب (WhatsApp Sessions)
 CREATE TABLE IF NOT EXISTS "whatsapp_sessions" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "organization_id" uuid UNIQUE NOT NULL REFERENCES "organizations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
@@ -140,7 +129,6 @@ CREATE TABLE IF NOT EXISTS "whatsapp_sessions" (
     "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 13. أوقات توفر الوكيل (AgentAvailability)
 CREATE TABLE IF NOT EXISTS "AgentAvailability" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "userId" uuid NOT NULL REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
@@ -150,7 +138,6 @@ CREATE TABLE IF NOT EXISTS "AgentAvailability" (
 
 CREATE INDEX IF NOT EXISTS "AgentAvailability_userId_startTime_idx" ON "AgentAvailability" ("userId", "startTime");
 
--- 13.1 جدول التوفر الأسبوعي (WeeklyAvailability)
 CREATE TABLE IF NOT EXISTS "WeeklyAvailability" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "userId" uuid NOT NULL REFERENCES "users" ("id") ON DELETE CASCADE,
@@ -172,7 +159,6 @@ CREATE TABLE IF NOT EXISTS "Visit" (
     "endAt" timestamp NOT NULL
 );
 
--- 15. الاستثناءات في التقويم (CalendarException)
 CREATE TABLE IF NOT EXISTS "CalendarException" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "userId" uuid NOT NULL REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
@@ -181,7 +167,6 @@ CREATE TABLE IF NOT EXISTS "CalendarException" (
     "reason" text
 );
 
--- 16. تاريخ حالات الزيارة (VisitStatusHistory)
 CREATE TABLE IF NOT EXISTS "VisitStatusHistory" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "visitId" uuid NOT NULL REFERENCES "Visit" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
