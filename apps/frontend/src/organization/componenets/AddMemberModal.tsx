@@ -84,8 +84,8 @@ export const AddMemberModal = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl sm:p-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/40 p-3 sm:p-4">
+      <div className="my-auto max-h-[calc(100vh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl sm:max-h-[calc(100vh-2rem)] sm:p-6 lg:p-8">
         <h2 className="text-lg font-bold text-slate-900">Add team member</h2>
         <p className="mt-1 text-sm text-slate-600">
           Invite a new member to your agency.
@@ -96,7 +96,7 @@ export const AddMemberModal = ({
           noValidate
           className="mt-6 flex flex-col gap-4"
         >
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">
                 First name
@@ -217,7 +217,7 @@ export const AddMemberModal = ({
             </select>
           </div>
 
-          <div className="mt-2 flex items-center gap-3">
+          <div className="mt-2 flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center">
             <button
               type="submit"
               disabled={submitting}
