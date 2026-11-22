@@ -3,7 +3,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StaffUserDto } from '../dtos/StaffUserDto';
 import * as bcrypt from 'bcrypt';
 import { AssignableRole, ROLES } from '../decorator/roles.decorator';
-import { AuthorizationGuard } from '@nestjs/authorization';
 @Injectable()
 export class OrganizationService {
 
@@ -15,7 +14,17 @@ export class OrganizationService {
             }
         })
     }
-    async deleteOrganization(id: string) {
+    async deleteOrganization(id: string,userPassword: string,userId: string) {
+        const User = await this.prisma.users.findUnique({
+            where: {
+                id: userId,
+            }
+        })
+        if(!User)
+            throw new NotFoundException("User Not Found")
+        const isMatch = await bcrypt.compare(userPassword, User.password_hash);
+        if (!isMatch)
+            throw new ForbiddenException("Incorrect password");
         const org = await this.getOrganizationById(id)
         if (!org)
             throw new NotFoundException("Organization Not Found")

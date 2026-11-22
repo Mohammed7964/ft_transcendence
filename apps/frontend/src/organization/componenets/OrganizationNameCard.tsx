@@ -63,7 +63,7 @@ export const OrganizationNameCard = ({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-xl sm:p-8">
+    <div className="rounded-3xl bg-white p-6 shadow-sm sm:p-8">
       <h2 className="text-lg font-bold text-slate-900">Agency name</h2>
       <p className="mt-1 text-sm text-slate-600">
         This is the name your team and clients see.
