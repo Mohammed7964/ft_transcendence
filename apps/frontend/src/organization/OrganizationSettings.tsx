@@ -50,13 +50,15 @@ export const OrgSettings = () => {
   const currentUserRole = user?.role as Role | undefined;
   const Username = `${user?.first_name} ${user?.last_name}`;
   return (
-    <div className="flex min-h-screen bg-slate-100">
+    <div className="flex min-h-screen min-w-0 bg-slate-100">
       <Sidebar userName={Username} userEmail={user.email}></Sidebar>
 
-      <main className="min-h-screen flex-1 p-4 sm:p-8">
+      <main className="min-w-0 flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-8">
         <div className="mx-auto w-full max-w-6xl">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900">Organization</h1>
+            <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+              Organization
+            </h1>
             <p className="mt-1 text-sm text-slate-500">
               Manage your agency name and team members.
             </p>

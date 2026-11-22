@@ -139,7 +139,7 @@ export const TeamMembersCard = ({
   };
 
   return (
-  <div className="rounded-3xl bg-white p-6 shadow-sm">
+  <div className="rounded-2xl bg-white p-4 shadow-sm sm:rounded-3xl sm:p-6">
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h2 className="font-semibold text-slate-900">Team members</h2>
@@ -151,7 +151,7 @@ export const TeamMembersCard = ({
       {canAdd && (
         <button
           onClick={onAddClick}
-          className="flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-dark"
+          className="flex w-full shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-dark sm:w-auto"
         >
           <Plus size={18} />
           Add member
@@ -160,7 +160,7 @@ export const TeamMembersCard = ({
     </div>
 
     <div className="mt-5">
-      <div className="relative sm:w-80">
+      <div className="relative w-full sm:w-80">
         <Search size={16} className="pointer-events-none absolute left-4 top-3.5 text-slate-400" />
         <input
           value={search}
@@ -171,7 +171,7 @@ export const TeamMembersCard = ({
       </div>
     </div>
 
-    <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-100">
+    <div className="mt-5 w-full overflow-x-auto rounded-2xl border border-slate-100">
       <table className="w-full min-w-170 text-left">
         <thead className="bg-slate-50">
           <tr>
@@ -209,7 +209,7 @@ export const TeamMembersCard = ({
               <tr key={member.id}>
                 <td className="px-4 py-3">
                   {isEditing ? (
-                    <div className="grid min-w-52 grid-cols-2 gap-2">
+                    <div className="grid min-w-52 grid-cols-1 gap-2 sm:grid-cols-2">
                       <input
                         value={editForm.firstName}
                         onChange={(event) => setEditForm({ ...editForm, firstName: event.target.value })}
