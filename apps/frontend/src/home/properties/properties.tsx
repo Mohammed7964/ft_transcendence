@@ -45,7 +45,9 @@ export const Properties = () => {
     const [listingType, setListingType] = useState("");
     const [sort, setSort] = useState("newest");
     const [property_type, setProperty_Type] = useState("");
-
+    const [bedrooms, setBedrooms] = useState("")
+    const [minPrice, setMinPrice] = useState("");
+    const [maxPrice, setMaxPrice] = useState("");
     const load = async () => {
             setError(false)
             setLoading(true)
@@ -55,7 +57,10 @@ export const Properties = () => {
                 if (listingType) params.set("listing_type", listingType);
                 if (sort) params.set("sort", sort);
                 if (property_type) params.set("property_type", property_type);
-    
+                if (bedrooms) params.set("bedrooms", bedrooms);
+                if (maxPrice) params.set("maxPrice", maxPrice);
+                if (minPrice) params.set("minPrice", minPrice);
+
                 const res = await apiFetch(`/properties?${params}`);
                 if (!res.ok)
                 {
@@ -71,8 +76,8 @@ export const Properties = () => {
 
         useEffect(() => {
             load();
-    }, [city, listingType, sort, property_type])
-    const hasFilters = city !== "" || listingType !== "" || property_type !== "";
+    }, [city, listingType, sort, property_type, bedrooms, maxPrice, minPrice])
+    const hasFilters = city !== "" || listingType !== "" || property_type !== "" || bedrooms !== "" || minPrice !== "" || maxPrice !== "";
     return (
         <div>
             <p className="text-sm text-slate-500">Dashboard / Properties</p>
@@ -97,7 +102,7 @@ export const Properties = () => {
                 <option value="price_desc">Price: high to low</option>
             </select>
 
-            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={sort} onChange={(e) => setProperty_Type(e.target.value)}>
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={property_type} onChange={(e) => setProperty_Type(e.target.value)}>
                 <option value="">All types</option>
                 <option value="apartment">Apartment</option>
                 <option value="villa">Villa</option>
@@ -106,6 +111,25 @@ export const Properties = () => {
                 <option value="land">Land</option>
                 <option value="office">Office</option>
             </select>
+
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={bedrooms} onChange={(e) => setBedrooms(e.target.value)}>
+                <option value="">Any</option>
+                <option value="1">1+</option>
+                <option value="2">2+</option>
+                <option value="3">3+</option>
+                <option value="4">4+</option>    
+            </select>
+            
+            <input type="number" placeholder="Min price"
+                    className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"
+                    value={minPrice} onChange={(e) => {
+                        if (Number(e.target.value) >= 0) setMinPrice(e.target.value);
+                    }}/>
+            <input type="number" placeholder="Max price" 
+                    className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"
+                    value={maxPrice} onChange={(e) => {
+                        if (Number(e.target.value) >= 0) setMaxPrice(e.target.value);
+                    }}/>
             {loading && (
                 <div className=" bg-white rounded-2xl border border-slate-200 p-8 flex flex-col items-center gap-3">
                     <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600"/>
@@ -116,7 +140,7 @@ export const Properties = () => {
                 <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
                     <h2 className="text-lg font-extrabold text-slate-900">No properties match</h2>
                     <p className="text-sm text-slate-600 max-w-sm">Try changing or clearing your filters.</p>
-                    <button onClick={() => { setCity(""); setListingType(""); setProperty_Type("")}} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                    <button onClick={() => { setCity(""); setListingType(""); setProperty_Type(""); setBedrooms(""); setMaxPrice(""); setMinPrice("");}} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
                         Clear all filters
                     </button>
                 </div>
