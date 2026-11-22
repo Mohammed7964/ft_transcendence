@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS "properties" (
 -- 5. جدول صور العقارات (Property Images)
 CREATE TABLE IF NOT EXISTS "property_images" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "property_id" uuid NOT NULL REFERENCES "properties" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
+    "property_id" uuid NOT NULL REFERENCES "properties" ("id") ON DELETE CASCADE,
     "image_url" text NOT NULL,
     "display_order" integer NOT NULL DEFAULT 0,
     "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS "property_images" (
 -- 6. جدول وثائق العقارات (Property Documents)
 CREATE TABLE IF NOT EXISTS "property_documents" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "property_id" uuid NOT NULL REFERENCES "properties" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
+    "property_id" uuid NOT NULL REFERENCES "properties" ("id") ON DELETE CASCADE,
     "content" text NOT NULL,
     "chunk_index" integer NOT NULL DEFAULT 0,
     "metadata" json,
@@ -89,7 +89,7 @@ CREATE TABLE IF NOT EXISTS "visitors" (
 -- 8. جدول المحادثات (Conversations)
 CREATE TABLE IF NOT EXISTS "conversations" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "visitor_id" uuid NOT NULL REFERENCES "visitors" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
+    "visitor_id" uuid NOT NULL REFERENCES "visitors" ("id") ON DELETE CASCADE,
     "property_id" uuid REFERENCES "properties" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
     "started_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "last_message_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS "conversations" (
 -- 9. جدول الرسائل (Messages)
 CREATE TABLE IF NOT EXISTS "messages" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "conversation_id" uuid NOT NULL REFERENCES "conversations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
+    "conversation_id" uuid NOT NULL REFERENCES "conversations" ("id") ON DELETE CASCADE,,
     "sender_type" varchar(20) NOT NULL,
     "content" text NOT NULL,
     "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
