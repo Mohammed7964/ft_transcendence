@@ -96,10 +96,10 @@ export const Sidebar = ({ userName, userEmail }: SidebarProps) => {
 
       {/* Main sidebar */}
       <aside
-        className={`sticky top-0 flex h-screen shrink-0 flex-col border-r border-slate-200 bg-white transition-all duration-300 ease-in-out ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-screen w-72 shrink-0 flex-col border-r border-slate-200 bg-white shadow-xl transition-all duration-300 ease-in-out md:sticky md:z-auto md:w-64 md:shadow-none ${
           isCollapsed
             ? "w-0 -translate-x-full opacity-0 pointer-events-none border-r-0 overflow-hidden"
-            : "w-64 opacity-100"
+            : "opacity-100"
         }`}
       >
         {/* Brand + Toggle button (ChatGPT style) */}
