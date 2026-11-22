@@ -43,6 +43,7 @@ export const Properties = () => {
     const [error, setError] = useState(false);
     const [city, setCity] = useState("");
     const [listingType, setListingType] = useState("");
+    const [sort, setSort] = useState("");
 
     const load = async () => {
             setError(false)
@@ -51,6 +52,8 @@ export const Properties = () => {
                 const params = new URLSearchParams();
                 if (city) params.set("city", city);
                 if (listingType) params.set("listing_type", listingType);
+                if (sort) params.set("sort", sort);
+
                 const res = await apiFetch(`/properties?${params}`);
                 if (!res.ok)
                 {
@@ -66,7 +69,8 @@ export const Properties = () => {
 
         useEffect(() => {
             load();
-    }, [city, listingType])
+    }, [city, listingType, sort])
+    const hasFilters = city !== "" || listingType !== "";
     return (
         <div>
             <p className="text-sm text-slate-500">Dashboard / Properties</p>
@@ -84,18 +88,35 @@ export const Properties = () => {
                 <option value="sale">For sale</option>
                 <option value="rent">For rent</option>
             </select>
+
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="newest">Newest first</option>
+                <option value="price_asc">Price: low to high</option>
+                <option value="price_desc">Price: high to low</option>
+            </select>
             {loading && (
                 <div className=" bg-white rounded-2xl border border-slate-200 p-8 flex flex-col items-center gap-3">
                     <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600"/>
                     <p className="text-sm text-slate-500">Loading properties...</p>
                 </div>
             )}
-            {!loading && !error && properties.length === 0 && (
+            {!loading && !error && properties.length === 0 && !hasFilters && (
+                <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
+                    <h2 className="text-lg font-extrabold text-slate-900">No properties yet</h2>
+                    <p className="text-sm text-slate-600 max-w-sm">Try changing or clearing your filters.</p>
+                    <button onClick={() => { setCity(""); setListingType("");}} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                        Clear all filters
+                    </button>
+                </div>
+            )}
+
+            {!loading && !error && properties.length === 0 && !hasFilters && (
                 <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
                     <h2 className="text-lg font-extrabold text-slate-900">No properties yet</h2>
                     <p className="text-sm text-slate-600 max-w-sm">Add your first listing. Clients and the assistant will see it once it is available.</p>
                 </div>
             )}
+
             {error && (
                 <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
                     <h2 className="text-lg font-extrabold text-slate-900">Couldn't load properties</h2>
