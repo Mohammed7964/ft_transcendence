@@ -36,15 +36,18 @@ const PropertyCard = ({ p }: { p: any }) => (
         </div>
     </article>
 )
+
 export const Properties = () => {
     const [properties, setProperties] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
-        const load = async () => {
+    const [city, setCity] = useState("");
+    const load = async () => {
             setError(false)
             setLoading(true)
             try {
-                const res = await apiFetch("/properties");
+                const url = city ? `/properties?city=${city}` : "/properties";
+                const res = await apiFetch(url);
                 if (!res.ok)
                 {
                     throw new Error("Failed to load properties")
@@ -59,13 +62,19 @@ export const Properties = () => {
 
         useEffect(() => {
             load();
-    }, [])
+    }, [city])
     return (
         <div>
             <p className="text-sm text-slate-500">Dashboard / Properties</p>
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Properties</h1>
             <p className="text-sm text-slate-600">All listings of your agency.</p>
-            
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={city} onChange={(e) => setCity(e.target.value)}>
+                <option value="">All cities</option>
+                <option value="Marrakech">Marrakech</option>
+                <option value="Casablanca">Casablanca</option>
+                <option value="Rabat">Rabat</option>
+            </select>
+            <p>{city}</p>
             {loading && (
                 <div className=" bg-white rounded-2xl border border-slate-200 p-8 flex flex-col items-center gap-3">
                     <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600"/>
