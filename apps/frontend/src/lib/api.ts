@@ -1,11 +1,6 @@
 
-<<<<<<< HEAD
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "");
-// The token lives in memory, not localStorage.
-=======
 export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "");
 
->>>>>>> origin/main
 let accessToken: string | null = null;
 
 
