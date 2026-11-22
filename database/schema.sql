@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS "visitors" (
 CREATE TABLE IF NOT EXISTS "conversations" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "visitor_id" uuid NOT NULL REFERENCES "visitors" ("id") ON DELETE CASCADE,
-    "property_id" uuid REFERENCES "properties" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
+    "property_id" uuid REFERENCES "properties" ("id") ON DELETE SET NULL,
     "started_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "last_message_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
