@@ -62,9 +62,9 @@ export class OrganizationController {
     @ROLES("owner")
     @UseGuards(AuthenticationGuard, AuthorizationGuard)
     @Patch('users/:id')
-    async editUser(@Param('id', ParseUUIDPipe) userid: string, @Body() editUserdata: UpdateUserDto) {
+    async editUser(@Param('id', ParseUUIDPipe) userid: string, @Body() editUserdata: UpdateUserDto,@Req() req:any) {
 
-        return this.userService.updateUser(editUserdata, userid,)
+        return this.userService.updateUser(editUserdata, userid,req.user.organizationId)
     }
     
     @ROLES('owner')
