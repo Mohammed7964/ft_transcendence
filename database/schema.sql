@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS "conversations" (
 -- 9. جدول الرسائل (Messages)
 CREATE TABLE IF NOT EXISTS "messages" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "conversation_id" uuid NOT NULL REFERENCES "conversations" ("id") ON DELETE CASCADE,,
+    "conversation_id" uuid NOT NULL REFERENCES "conversations" ("id") ON DELETE CASCADE,
     "sender_type" varchar(20) NOT NULL,
     "content" text NOT NULL,
     "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
