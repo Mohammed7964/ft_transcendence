@@ -2,15 +2,17 @@ import {useState } from "react";
 import toast from "react-hot-toast";
 
 import { apiFetch } from "../../lib/api";
-import type {OrgMember ,NewMemberForm} from "../organization_types";
+import type {OrgMember ,NewMemberForm, Role} from "../organization_types";
 import { ROLE_OPTIONS } from "../organization_types";
 
 export const AddMemberModal = ({
   accessToken,
+  currentUserRole,
   onClose,
   onAdded,
 }: {
   accessToken: string | null;
+  currentUserRole?: Role;
   onClose: () => void;
   onAdded: (member: OrgMember) => void;
 }) => {
@@ -26,6 +28,9 @@ export const AddMemberModal = ({
     Partial<Record<keyof NewMemberForm, string>>
   >({});
   const [submitting, setSubmitting] = useState(false);
+  const availableRoleOptions = currentUserRole === "owner"
+    ? ROLE_OPTIONS
+    : [{ value: "staff" as Role, label: "Staff" }];
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -204,7 +209,7 @@ export const AddMemberModal = ({
               onChange={handleChange}
               className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
             >
-              {ROLE_OPTIONS.map((opt) => (
+              {availableRoleOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>

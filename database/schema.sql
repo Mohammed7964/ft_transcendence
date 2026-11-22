@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS "users" (
 -- 4. جدول العقارات (Properties)
 CREATE TABLE IF NOT EXISTS "properties" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "organization_id" uuid NOT NULL REFERENCES "organizations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
+    "organization_id" uuid NOT NULL REFERENCES "organizations" ("id") ON DELETE CASCADE ON UPDATE NO ACTION,
     "title" varchar(255) NOT NULL,
     "description" text,
     "property_type" varchar(50) NOT NULL,
@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS "property_documents" (
 -- 7. جدول الزوار (Visitors)
 CREATE TABLE IF NOT EXISTS "visitors" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "organization_id" uuid NOT NULL REFERENCES "organizations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
+    "organization_id" uuid NOT NULL REFERENCES "organizations" ("id") ON DELETE CASCADE ON UPDATE NO ACTION,
     "name" varchar(255),
     "email" varchar(255),
     "phone" varchar(50),
@@ -107,7 +107,7 @@ CREATE TABLE IF NOT EXISTS "messages" (
 -- 10. جدول العملاء المحتملين (Leads)
 CREATE TABLE IF NOT EXISTS "leads" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "organization_id" uuid NOT NULL REFERENCES "organizations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
+    "organization_id" uuid NOT NULL REFERENCES "organizations" ("id") ON DELETE CASCADE ON UPDATE NO ACTION,
     "visitor_id" uuid NOT NULL REFERENCES "visitors" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
     "property_id" uuid REFERENCES "properties" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
     "status" varchar(50) NOT NULL DEFAULT 'new',
@@ -123,7 +123,7 @@ CREATE TABLE IF NOT EXISTS "leads" (
 -- 11. إعدادات الذكاء الاصطناعي (AI Settings)
 CREATE TABLE IF NOT EXISTS "ai_settings" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "organization_id" uuid UNIQUE NOT NULL REFERENCES "organizations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
+    "organization_id" uuid UNIQUE NOT NULL REFERENCES "organizations" ("id") ON DELETE CASCADE ON UPDATE NO ACTION,
     "welcome_message" text,
     "qualification_questions" json,
     "booking_enabled" boolean NOT NULL DEFAULT true,
@@ -134,7 +134,7 @@ CREATE TABLE IF NOT EXISTS "ai_settings" (
 -- 12. جلسات واتساب (WhatsApp Sessions)
 CREATE TABLE IF NOT EXISTS "whatsapp_sessions" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "organization_id" uuid UNIQUE NOT NULL REFERENCES "organizations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
+    "organization_id" uuid UNIQUE NOT NULL REFERENCES "organizations" ("id") ON DELETE CASCADE ON UPDATE NO ACTION,
     "session_name" varchar(255) UNIQUE NOT NULL,
     "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
