@@ -17,6 +17,7 @@ import { OrgSettings } from "./organization/OrganizationSettings";
 import { TwoFactor } from "./auth/TwoFactor";
 import { Properties } from "./home/properties/properties";
 
+
 function App() {
 
 
@@ -46,7 +47,7 @@ function App() {
           <Route path="/me" element={<Profile />} />
           <Route path="/change-password" element={<ChangePassword />} />
            <Route path="/organization" element={<OrgSettings/>} />
-           <Route path="/properties" element={<Dashboard><Properties /></Dashboard>} />
+           <Route path="/properties" element={<Dashboard><Properties/></Dashboard>} />
         </Route>
       </Routes>
 

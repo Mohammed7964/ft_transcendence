@@ -76,7 +76,7 @@ export class BookingService {
       agent_name: string;
     }[] = [];
 
-    const nowZone = Temporal.Now.zonedDateTimeISO(zone);
+  const nowZone = Temporal.Now.zonedDateTimeISO(zone);
 const nowMs = nowZone.epochMilliseconds;
 
 for (const rule of rules) {
