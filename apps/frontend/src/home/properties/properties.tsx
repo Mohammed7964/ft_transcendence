@@ -43,7 +43,8 @@ export const Properties = () => {
     const [error, setError] = useState(false);
     const [city, setCity] = useState("");
     const [listingType, setListingType] = useState("");
-    const [sort, setSort] = useState("");
+    const [sort, setSort] = useState("newest");
+    const [property_type, setProperty_Type] = useState("");
 
     const load = async () => {
             setError(false)
@@ -53,7 +54,8 @@ export const Properties = () => {
                 if (city) params.set("city", city);
                 if (listingType) params.set("listing_type", listingType);
                 if (sort) params.set("sort", sort);
-
+                if (property_type) params.set("property_type", property_type);
+    
                 const res = await apiFetch(`/properties?${params}`);
                 if (!res.ok)
                 {
@@ -69,8 +71,8 @@ export const Properties = () => {
 
         useEffect(() => {
             load();
-    }, [city, listingType, sort])
-    const hasFilters = city !== "" || listingType !== "";
+    }, [city, listingType, sort, property_type])
+    const hasFilters = city !== "" || listingType !== "" || property_type !== "";
     return (
         <div>
             <p className="text-sm text-slate-500">Dashboard / Properties</p>
@@ -94,17 +96,27 @@ export const Properties = () => {
                 <option value="price_asc">Price: low to high</option>
                 <option value="price_desc">Price: high to low</option>
             </select>
+
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={sort} onChange={(e) => setProperty_Type(e.target.value)}>
+                <option value="">All types</option>
+                <option value="apartment">Apartment</option>
+                <option value="villa">Villa</option>
+                <option value="house">House</option>
+                <option value="riad">Riad</option>
+                <option value="land">Land</option>
+                <option value="office">Office</option>
+            </select>
             {loading && (
                 <div className=" bg-white rounded-2xl border border-slate-200 p-8 flex flex-col items-center gap-3">
                     <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600"/>
                     <p className="text-sm text-slate-500">Loading properties...</p>
                 </div>
             )}
-            {!loading && !error && properties.length === 0 && !hasFilters && (
+            {!loading && !error && properties.length === 0 && hasFilters && (
                 <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
-                    <h2 className="text-lg font-extrabold text-slate-900">No properties yet</h2>
+                    <h2 className="text-lg font-extrabold text-slate-900">No properties match</h2>
                     <p className="text-sm text-slate-600 max-w-sm">Try changing or clearing your filters.</p>
-                    <button onClick={() => { setCity(""); setListingType("");}} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                    <button onClick={() => { setCity(""); setListingType(""); setProperty_Type("")}} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
                         Clear all filters
                     </button>
                 </div>
