@@ -8,14 +8,17 @@ import { orgNameDto } from '../dtos/orgName.dto';
 import { RoleDto } from '../dtos/role.dto';
 import { UsersService } from '../users/users.service';
 import { UpdateUserDto } from '../dtos/updateProfile.dto';
+import { DeleteOrgDTO } from '../dtos/deleteOrg.dto';
 
 @Controller('organization')
 export class OrganizationController {
     constructor(private orgService: OrganizationService, private userService: UsersService) { }
 
     @UseGuards(AuthenticationGuard, AuthorizationGuard)
-    async deleteOrganization(@Req() req: any) {
-        await this.orgService.deleteOrganization(req.user.organizationId)
+    @Delete()
+    async deleteOrganization(@Req() req: any, @Body() deleteOrgData: DeleteOrgDTO) {
+
+        await this.orgService.deleteOrganization(req.user.organizationId,deleteOrgData.password,req.user.sub)
         return { message: 'Your Organization has been deleted' }
     }
     @UseGuards(AuthenticationGuard)
