@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS "users" (
     "reset_token" text,
     "reset_token_expires_at" timestamptz,
 
+    "onboarding_completed" boolean NOT NULL DEFAULT true
+    "google_id" varchar(255) UNIQUE,
     -- 2FA
     "two_fa" boolean NOT NULL DEFAULT false,
     "otp_hash" text,
