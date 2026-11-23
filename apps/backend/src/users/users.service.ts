@@ -169,5 +169,16 @@ export class UsersService {
             success: true
         };
     }
+    async findUserbyGoogleID(googleId:string)
+    {
+        const user = await this.prisma.users.findUnique(
+           {
+             where:{
+                google_id:googleId
+            }
+           }
+        )
+        return user
+    }
 
 }
