@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service'
 import * as bcrypt from 'bcrypt';
 import { SignUpDto } from '../dtos/signup.dto';
-import { UpdateUserDto } from '../dtos/updateProfile.dto';
+import { UpdateUserDto } from '../dtos/updateUser.dto';
 
 
 @Injectable()
@@ -141,7 +141,38 @@ export class UsersService {
             return null
         return user
     }
-    async updateUser(newUserdata: UpdateUserDto, userId: string) {
+
+    async updateUser(newUserdata: UpdateUserDto, userId: string, orgId?: string) {
+
+        const updatedData = {
+            ...(newUserdata.firstName !== undefined && {
+                first_name: newUserdata.firstName
+            }),
+            ...(newUserdata.lastName !== undefined && {
+                last_name: newUserdata.lastName
+            }),
+            ...(newUserdata.phone !== undefined && {
+                phone: newUserdata.phone
+            })
+        }
+        if (orgId) {
+            const userorg = await this.prisma.users.findFirst({
+                where: {
+                    id: userId,
+                    organization_id: orgId
+                }
+            })
+            if (!userorg)
+                throw new NotFoundException("User Not found");
+            await this.prisma.users.update({
+                where: { id: userId },
+                data: updatedData
+            });
+            return {
+                message: "your member updated successfully",
+                success: true
+            };
+        }
         const user = await this.prisma.users.findFirst({
             where: { id: userId }
         });
@@ -151,17 +182,7 @@ export class UsersService {
 
         await this.prisma.users.update({
             where: { id: userId },
-            data: {
-                ...(newUserdata.firstName !== undefined && {
-                    first_name: newUserdata.firstName
-                }),
-                ...(newUserdata.lastName !== undefined && {
-                    last_name: newUserdata.lastName
-                }),
-                ...(newUserdata.phone !== undefined && {
-                    phone: newUserdata.phone
-                })
-            }
+            data: updatedData
         });
 
         return {

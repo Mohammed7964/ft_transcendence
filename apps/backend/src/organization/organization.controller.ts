@@ -7,13 +7,14 @@ import { ROLES } from '../decorator/roles.decorator';
 import { orgNameDto } from '../dtos/orgName.dto';
 import { RoleDto } from '../dtos/role.dto';
 import { UsersService } from '../users/users.service';
-import { UpdateUserDto } from '../dtos/updateProfile.dto';
+import { UpdateUserDto } from '../dtos/updateUser.dto';
 import { DeleteOrgDTO } from '../dtos/deleteOrg.dto';
 
 @Controller('organization')
 export class OrganizationController {
     constructor(private orgService: OrganizationService, private userService: UsersService) { }
 
+    @ROLES("owner")
     @UseGuards(AuthenticationGuard, AuthorizationGuard)
     @Delete()
     async deleteOrganization(@Req() req: any, @Body() deleteOrgData: DeleteOrgDTO) {
@@ -61,8 +62,9 @@ export class OrganizationController {
     @ROLES("owner")
     @UseGuards(AuthenticationGuard, AuthorizationGuard)
     @Patch('users/:id')
-    async editUser(@Param('id', ParseUUIDPipe) userid: string, @Body() editUserdata: UpdateUserDto) {
-        return this.userService.updateUser(editUserdata, userid)
+    async editUser(@Param('id', ParseUUIDPipe) userid: string, @Body() editUserdata: UpdateUserDto,@Req() req:any) {
+
+        return this.userService.updateUser(editUserdata, userid,req.user.organizationId)
     }
     
     @ROLES('owner')
