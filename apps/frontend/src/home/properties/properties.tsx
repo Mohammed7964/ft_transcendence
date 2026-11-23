@@ -83,6 +83,7 @@ export const Properties = () => {
             <p className="text-sm text-slate-500">Dashboard / Properties</p>
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Properties</h1>
             <p className="text-sm text-slate-600">All listings of your agency.</p>
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-3 items-center">
             <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={city} onChange={(e) => setCity(e.target.value)}>
                 <option value="">All cities</option>
                 <option value="Marrakech">Marrakech</option>
@@ -130,6 +131,7 @@ export const Properties = () => {
                     value={maxPrice} onChange={(e) => {
                         if (Number(e.target.value) >= 0) setMaxPrice(e.target.value);
                     }}/>
+            </div>
             {loading && (
                 <div className=" bg-white rounded-2xl border border-slate-200 p-8 flex flex-col items-center gap-3">
                     <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600"/>
