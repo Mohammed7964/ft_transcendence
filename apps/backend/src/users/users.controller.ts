@@ -2,7 +2,7 @@ import { Body, Controller, DefaultValuePipe, Delete, Get, Param, ParseIntPipe, P
 import { AuthenticationGuard } from '../guards/authentication.guard';
 import { UsersService } from './users.service';
 import { NotFoundException } from '@nestjs/common';
-import { UpdateUserDto } from '../dtos/updateProfile.dto';
+import { UpdateUserDto } from '../dtos/updateUser.dto';
 import { ROLES } from '../decorator/roles.decorator';
 import { AuthorizationGuard } from '../guards/authorization.guard';
 
