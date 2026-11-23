@@ -220,4 +220,17 @@ export class AuthService {
     await this.userService.clearOtp(userId);
     return { message: '2FA disabled successfully' };
   }
+  async validateGoogleUser(user:any)
+  {
+      const googleUserobj = {
+      googleId: user.googleId,
+      email: user.email,
+      emailVerified: user.emailVerified,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      picture: user.picture,
+    };
+    const GoogleUser = await this.userService.findUserbyGoogleID(googleUserobj.googleId)
+    // if()
+  }
 }
