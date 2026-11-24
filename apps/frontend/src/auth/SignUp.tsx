@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { isValidPhoneNumber } from "libphonenumber-js/max";
 import toast from "react-hot-toast";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { apiFetch } from "../lib/api";
+import { GoogleButton, OrDivider } from "./GoogleButton";
 
 interface SignUpData {
   organizationName: string;
@@ -285,15 +286,16 @@ export const SignUp = () => {
             Create account
           </button>
         </form>
-
+           <OrDivider />
+            <GoogleButton label="Sign in with Google" />
         <p className="mt-8 border-t border-slate-100 pt-6 text-center text-sm text-slate-600">
           Already have an account?{" "}
-          <a
-            href="/login"
+          <Link
+            to="/login"
             className="font-semibold text-blue-600 transition-colors hover:text-blue-700"
           >
             Sign in
-          </a>
+          </Link>
         </p>
       </div>
     </div>

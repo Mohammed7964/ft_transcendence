@@ -4,12 +4,14 @@ import { UsersService } from './users.service';
 import { NotFoundException } from '@nestjs/common';
 import { UpdateUserDto } from '../dtos/updateUser.dto';
 import { ROLES } from '../decorator/roles.decorator';
-import { AuthorizationGuard } from '../guards/authorization.guard';
+import { OnboardingGuard } from '../guards/onbording.guard';
+
+
 
 @Controller('users')
 export class UsersController {
     constructor(private userService: UsersService) { }
-    @UseGuards(AuthenticationGuard)
+    @UseGuards(OnboardingGuard)
     @Get("me")
     async getProfile(@Req()req:any) {
         const userId = req.user.sub
@@ -26,7 +28,8 @@ export class UsersController {
             phone: user.phone,
             role: user.role,
             organization_id: user.organization_id,
-            two_fa:user.two_fa
+            two_fa:user.two_fa,
+            onboarding_completed:user.onboarding_completed
         };
     }
      @UseGuards(AuthenticationGuard)

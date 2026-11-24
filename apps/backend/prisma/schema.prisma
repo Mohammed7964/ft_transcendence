@@ -8,7 +8,6 @@ datasource db {
 }
 
 model organizations {
-<<<<<<< HEAD
   id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name              String             @db.VarChar(255)
   status            String             @default("active") @db.VarChar(20)
@@ -20,19 +19,7 @@ model organizations {
   property_matches  property_matches[]
   users             users[]
   visitors          visitors[]
-=======
-  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name             String            @db.VarChar(255)
-  status           String            @default("active") @db.VarChar(20)
-  created_at       DateTime          @default(now()) @db.Timestamp(6)
-  updated_at       DateTime          @default(now()) @db.Timestamp(6)
-  ai_settings      ai_settings?
-  leads            leads[]
-  properties       properties[]
-  property_matches property_matches[]
-  users            users[]
-  visitors         visitors[]
->>>>>>> origin/main
+
   whatsapp_sessions whatsapp_sessions?
 }
 
@@ -42,8 +29,8 @@ model conversations {
   property_id     String?     @db.Uuid
   started_at      DateTime    @default(now()) @db.Timestamp(6)
   last_message_at DateTime    @default(now()) @db.Timestamp(6)
-  properties      properties? @relation(fields: [property_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  visitors        visitors    @relation(fields: [visitor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  properties      properties? @relation(fields: [property_id], references: [id], onUpdate: NoAction)
+  visitors        visitors    @relation(fields: [visitor_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   messages        messages[]
 }
 
@@ -53,7 +40,7 @@ model messages {
   sender_type     String        @db.VarChar(20)
   content         String
   created_at      DateTime      @default(now()) @db.Timestamp(6)
-  conversations   conversations @relation(fields: [conversation_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  conversations   conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 model properties {
@@ -74,13 +61,13 @@ model properties {
   metadata           Json?                @db.Json
   created_at         DateTime             @default(now()) @db.Timestamp(6)
   updated_at         DateTime             @default(now()) @db.Timestamp(6)
+  Visit              Visit[]
   conversations      conversations[]
   leads              leads[]
   organizations      organizations        @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   property_documents property_documents[]
   property_images    property_images[]
   property_matches   property_matches[]
-  visits             Visit[]
 }
 
 model property_documents {
@@ -91,7 +78,7 @@ model property_documents {
   metadata    Json?      @db.Json
   created_at  DateTime   @default(now()) @db.Timestamp(6)
   updated_at  DateTime   @default(now()) @db.Timestamp(6)
-  properties  properties @relation(fields: [property_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  properties  properties @relation(fields: [property_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 model property_images {
@@ -100,28 +87,35 @@ model property_images {
   image_url     String
   display_order Int        @default(0)
   created_at    DateTime   @default(now()) @db.Timestamp(6)
-  properties    properties @relation(fields: [property_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  properties    properties @relation(fields: [property_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 model users {
-  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organization_id        String?   @db.Uuid
-  first_name             String    @db.VarChar(255)
-  last_name              String    @db.VarChar(255)
-  email                  String    @unique @db.VarChar(255)
-  password_hash          String
+  id                     String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organization_id        String?              @db.Uuid
+  first_name             String               @db.VarChar(255)
+  last_name              String               @db.VarChar(255)
+  email                  String               @unique @db.VarChar(255)
+  password_hash          String?
   token_hash             String?
   phone                  String?   @db.VarChar(50)
   role                   String    @default("owner") @db.VarChar(20)
   created_at             DateTime  @default(now()) @db.Timestamptz(6)
   updated_at             DateTime  @default(now()) @db.Timestamptz(6)
   reset_token            String?
-  reset_token_expires_at DateTime? @db.Timestamptz(6)
-  otp_attempts           Int       @default(0)
-  otp_expires_at         DateTime? @db.Timestamptz(6)
-  two_fa                 Boolean   @default(false)
+  reset_token_expires_at DateTime?            @db.Timestamptz(6)
+  onboarding_completed   Boolean              @default(true)
+  google_id              String?              @unique @db.VarChar(255)
+  two_fa                 Boolean              @default(false)
   otp_hash               String?
-<<<<<<< HEAD
+  otp_expires_at         DateTime?            @db.Timestamptz(6)
+  otp_attempts           Int                  @default(0)
+  otp_last_sent_at       DateTime?            @db.Timestamptz(6)
+  agentAvailability      AgentAvailability[]
+  calendarException      CalendarException[]
+  visits                 Visit[]
+  WeeklyAvailability     WeeklyAvailability[]
+  organizations          organizations?       @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   otp_last_sent_at       DateTime? @db.Timestamptz(6)
 
   organizations      organizations?       @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -129,15 +123,6 @@ model users {
   agentAvailability  AgentAvailability[]
   calendarException  CalendarException[]
   visits             Visit[]
-=======
-  otp_last_sent_at       DateTime?           @db.Timestamptz(6)
-  organizations          organizations?      @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  WeeklyAvailability WeeklyAvailability[]
-
-  agentAvailability      AgentAvailability[]
-  calendarException      CalendarException[]
-  visits                 Visit[]
->>>>>>> origin/main
 }
 
 model visitors {
@@ -157,8 +142,20 @@ model ai_settings {
   id                      String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organization_id         String        @unique @db.Uuid
   welcome_message         String?
-  qualification_questions Json?
-<<<<<<< HEAD
+  qualification_questions Json?         @db.Json
+  booking_enabled         Boolean       @default(true)
+  created_at              DateTime      @default(now()) @db.Timestamp(6)
+  updated_at              DateTime      @default(now()) @db.Timestamp(6)
+  organizations           organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model whatsapp_sessions {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organization_id String        @unique @db.Uuid
+  session_name    String        @unique @db.VarChar(255)
+  created_at      DateTime      @default(now()) @db.Timestamp(6)
+  updated_at      DateTime      @default(now()) @db.Timestamp(6)
+  organizations   organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   booking_enabled         Boolean       @default(true)
   created_at              DateTime      @default(now()) @db.Timestamp(6)
   updated_at              DateTime      @default(now()) @db.Timestamp(6)
@@ -172,21 +169,6 @@ model whatsapp_sessions {
   created_at      DateTime      @default(now()) @db.Timestamp(6)
   updated_at      DateTime      @default(now()) @db.Timestamp(6)
   organizations   organizations @relation(fields: [organization_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-=======
-  booking_enabled    Boolean       @default(true)
-  created_at         DateTime      @default(now()) @db.Timestamp(6)
-  updated_at         DateTime      @default(now()) @db.Timestamp(6)
-  organizations     organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-}
-
-model whatsapp_sessions {
-  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organization_id String       @unique @db.Uuid
-  session_name  String        @unique @db.VarChar(255)
-  created_at    DateTime      @default(now()) @db.Timestamp(6)
-  updated_at    DateTime      @default(now()) @db.Timestamp(6)
-  organizations organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
->>>>>>> origin/main
 }
 
 model leads {
@@ -202,21 +184,19 @@ model leads {
   updated_at       DateTime           @default(now()) @db.Timestamp(6)
   desired_city     String?            @db.VarChar(100)
   bedrooms         Int?
-<<<<<<< HEAD
+  Visit            Visit[]
+  organizations    organizations      @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  properties       properties?        @relation(fields: [property_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  visitors         visitors           @relation(fields: [visitor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  property_matches property_matches[]
   organizations    organizations      @relation(fields: [organization_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   properties       properties?        @relation(fields: [property_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   visitors         visitors           @relation(fields: [visitor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-=======
-  organizations    organizations     @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  properties       properties?       @relation(fields: [property_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  visitors         visitors          @relation(fields: [visitor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
->>>>>>> origin/main
   property_matches property_matches[]
   visits           Visit[]
 }
 
 model property_matches {
-<<<<<<< HEAD
   id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organization_id String        @db.Uuid
   lead_id         String        @db.Uuid
@@ -227,18 +207,6 @@ model property_matches {
   organizations   organizations @relation(fields: [organization_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   leads           leads         @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   properties      properties    @relation(fields: [property_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-=======
-  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organization_id String       @db.Uuid
-  lead_id       String        @db.Uuid
-  property_id   String        @db.Uuid
-  match_score   Decimal?      @db.Decimal(5, 2)
-  reason        String?
-  created_at    DateTime      @default(now()) @db.Timestamp(6)
-  organizations organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  leads         leads         @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  properties    properties    @relation(fields: [property_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
->>>>>>> origin/main
 
   @@unique([lead_id, property_id])
 }
@@ -248,7 +216,7 @@ model AgentAvailability {
   userId    String   @db.Uuid
   startTime DateTime @db.Timestamp(6)
   endTime   DateTime @db.Timestamp(6)
-  users     users    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  users     users    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, startTime])
 }
@@ -259,9 +227,7 @@ model CalendarException {
   startTime DateTime @db.Timestamp(6)
   endTime   DateTime @db.Timestamp(6)
   reason    String?
-  users     users    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-
-  @@index([userId, startTime])
+  users     users    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Visit {
@@ -273,9 +239,10 @@ model Visit {
   status             String               @default("PENDING")
   startAt            DateTime             @db.Timestamp(6)
   endAt              DateTime             @db.Timestamp(6)
-  users              users                @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  properties         properties           @relation(fields: [property_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  leads              leads                @relation(fields: [leadId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  NotificationLog    NotificationLog[]
+  leads              leads                @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  properties         properties           @relation(fields: [property_id], references: [id], onDelete: Cascade)
+  users              users                @relation(fields: [userId], references: [id], onDelete: Cascade)
   visitStatusHistory VisitStatusHistory[]
 }
 
@@ -303,4 +270,29 @@ model EventType {
   duration    Int     @default(30)
   description String?
   isActive    Boolean @default(true)
+}
+
+model NotificationLog {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  visitId   String    @db.Uuid
+  type      String    @db.VarChar(50)
+  recipient String    @db.VarChar(255)
+  status    String    @default("PENDING")
+  sentAt    DateTime? @db.Timestamp(6)
+  Visit     Visit     @relation(fields: [visitId], references: [id], onDelete: Cascade)
+}
+
+model property_matches {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organization_id String        @db.Uuid
+  lead_id         String        @db.Uuid
+  property_id     String        @db.Uuid
+  match_score     Decimal?      @db.Decimal(5, 2)
+  reason          String?
+  created_at      DateTime      @default(now()) @db.Timestamp(6)
+  leads           leads         @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations   organizations @relation(fields: [organization_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  properties      properties    @relation(fields: [property_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([lead_id, property_id])
 }
