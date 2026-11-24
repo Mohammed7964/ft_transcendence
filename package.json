@@ -1,12 +1,9 @@
 {
   "devDependencies": {
-    "@types/passport-google-oauth20": "^2.0.17",
-    "prisma": "^8.0.0-rc.22"
+    "prisma": "5.2.0"
   },
   "dependencies": {
-    "@nestjs/passport": "^12.0.2",
-    "passport": "^0.7.0",
-    "passport-google-oauth20": "^2.0.0",
+    "@prisma/client": "5.2.0",
     "wsl": "^1.0.0"
   }
 }
