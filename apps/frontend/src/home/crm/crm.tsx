@@ -6,12 +6,10 @@ import { PipelineChart } from "./components/PipelineChart";
 import { LeadsTable } from "./components/LeadsTable";
 import { LeadDetails } from "./components/LeadDetails";
 import { AddLeadModal } from "./components/AddLeadModal";
+import { ImportExportButtons } from "./components/ImportExportButtons";
 import { useAuth } from "../../auth/AuthContext";
 import { deleteLead, fetchLeads } from "../../services/crmService";
 import type { Lead } from "../../services/crmService";
-import { exampleLeads } from "./exampleLeads";
-
-const SHOW_EXAMPLES = true;
 
 export function Crm() {
   const { accessToken, user } = useAuth();
@@ -21,29 +19,14 @@ export function Crm() {
   const [error, setError] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+  // Changing this number loads the leads again (after an import).
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     async function loadLeads(token: string) {
       try {
         const data = await fetchLeads(token);
-        const merged = SHOW_EXAMPLES
-          ? [...data, ...exampleLeads.map((lead) => ({
-              ...lead,
-              id: lead.id ?? "00000000-0000-4000-8000-000000000000",
-              isExample: true,
-              name: lead.name ?? "Unknown lead",
-              email: lead.email ?? "",
-              phone: lead.phone ?? "",
-              city: lead.city ?? "",
-              budget: lead.budget ?? "",
-              bedrooms: lead.bedrooms ?? "",
-              status: lead.status ?? "New",
-              score: lead.score ?? "0",
-              created_at: lead.created_at ?? new Date().toISOString(),
-              notes: lead.notes ?? "",
-            }))]
-          : data;
-        setLeads(merged);
+        setLeads(data);
       } catch {
         setError("Could not load your leads. Is the backend running?");
       }
@@ -52,7 +35,7 @@ export function Crm() {
     if (accessToken) {
       loadLeads(accessToken);
     }
-  }, [accessToken]);
+  }, [accessToken, reloadKey]);
 
   function handleUpdated(updated: Lead) {
     setLeads(leads.map((lead) => (lead.id === updated.id ? updated : lead)));
@@ -68,7 +51,7 @@ export function Crm() {
     const deletedIds: string[] = [];
     for (const lead of toDelete) {
       try {
-        if (!lead.isExample && accessToken) {
+        if (accessToken) {
           await deleteLead(lead.id, accessToken);
         }
         deletedIds.push(lead.id);
@@ -102,7 +85,7 @@ export function Crm() {
 
   return (
     <div className="min-h-screen bg-slate-100 p-8">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">Leads & Customers</h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -110,13 +93,23 @@ export function Crm() {
           </p>
         </div>
 
-        <button
-          onClick={() => setShowAdd(true)}
-          className="flex shrink-0 items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-dark"
-        >
-          <Plus size={18} />
-          Add Lead
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          {accessToken && (
+            <ImportExportButtons
+              token={accessToken}
+              canImport={canDelete}
+              onImported={() => setReloadKey(reloadKey + 1)}
+            />
+          )}
+
+          <button
+            onClick={() => setShowAdd(true)}
+            className="flex shrink-0 items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-dark"
+          >
+            <Plus size={18} />
+            Add Lead
+          </button>
+        </div>
       </div>
 
       {error && (
