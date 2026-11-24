@@ -9,3 +9,29 @@
   --color-primary-dark: #1d4ed8;
   --color-primary-light: #eff6ff;
 }
+
+/* Export PDF: print only the analytics part of the page. */
+@media print {
+  /* Remove everything that is not the report and does not contain it. */
+  body *:not(:has(#analytics-report)):not(#analytics-report):not(#analytics-report *) {
+    display: none !important;
+  }
+  /* Inside the report, remove the buttons and the filter inputs. */
+  #analytics-report button,
+  #analytics-report select,
+  #analytics-report input {
+    display: none !important;
+  }
+  /* Never cut a card or a chart in two between pages. */
+  #analytics-report .rounded-3xl {
+    break-inside: avoid;
+  }
+  .analytics-print-title {
+    display: block !important;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  @page {
+    margin: 12mm;
+  }
+}
