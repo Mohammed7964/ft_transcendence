@@ -9,7 +9,7 @@ import {
   Patch,
   Get,
 } from '@nestjs/common';
-import { Body } from '@nestjs/common';
+import { Body, UnauthorizedException } from '@nestjs/common';
 import { SignUpDto } from '../dtos/signup.dto';
 import { AuthService } from './auth.service';
 import { LoginDTO } from '../dtos/login.dto';
@@ -22,24 +22,23 @@ import type { Response } from 'express';
 import { verifyOtpDto } from '../dtos/verifyOtp.dto';
 import { resendOtpDto } from '../dtos/resendOtp.dto';
 import { GoogleAuthGuard } from './guards/google-auth/google-auth.guard';
+import { OnboardingGuard } from '../guards/onbording.guard';
+import { OnboardingDto } from '../dtos/Onboarding.dto';
+import { TokensService } from '../tokens/tokens.service';
+import { ConfigService } from '@nestjs/config';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private auth: AuthService) {}
+  constructor(
+    private auth: AuthService,
+    private token: TokensService,
+    private config: ConfigService,
+  ) {}
   @Post('sign-up')
   async signUp(@Body() SignUpData: SignUpDto) {
     return this.auth.signup(SignUpData);
   }
 
-  private setRefreshCookie(res: Response, refreshToken: string) {
-    res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: false, // true in prod (https)
-      sameSite: 'strict',
-      path: '/auth/refresh',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
-  }
   @Post('login')
   async login(
     @Body() LogInData: LoginDTO,
@@ -51,7 +50,7 @@ export class AuthController {
       return result; // { twoFactorRequired: true, tempToken }
     }
 
-    this.setRefreshCookie(res, result.refreshToken);
+    this.auth.setRefreshCookie(res, result.refreshToken);
     return { accessToken: result.accessToken };
   }
   @Post('2fa/verify')
@@ -64,7 +63,7 @@ export class AuthController {
       dto.tempToken,
       dto.code,
     );
-    this.setRefreshCookie(res, refreshToken);
+    this.auth.setRefreshCookie(res, refreshToken);
     return { accessToken };
   }
   @UseGuards(AuthenticationGuard)
@@ -91,16 +90,11 @@ export class AuthController {
     @Req() req: any,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const getRefreshToken = req.cookies.refreshToken;
+    const getRefreshToken = req.cookies?.refreshToken;
+    if (!getRefreshToken) throw new UnauthorizedException('No refresh token');
     const { refreshToken, accessToken } =
       await this.auth.refreshToken(getRefreshToken);
-    res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: false, //should be true in prod (https)
-      sameSite: 'strict',
-      path: '/auth/refresh',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    this.auth.setRefreshCookie(res, refreshToken);
     return { accessToken };
   }
 
@@ -139,10 +133,40 @@ export class AuthController {
   async googleLogin() {
     return { message: 'Google login endpoint' };
   }
+  @UseGuards(GoogleAuthGuard)
   @Get('google/callback')
-  async googleCallback(@Req() req: any) {
-    const user = req.user;
-  
-    this.auth.validateGoogleUser(user)
+  async googleCallback(@Req() req: any, @Res() res: Response) {
+    const front =
+      this.config.get<string>('FRONTEND_URL') ?? 'http://localhost:5173';
+
+    const user = await this.auth.validateGoogleUser(req.user);
+    const { refreshToken } = this.token.generateTokens(
+      user.id,
+      user.organization_id,
+      user.role,
+    );
+    await this.token.saveToken(refreshToken, user.id);
+    this.auth.setRefreshCookie(res, refreshToken);
+
+    return res.redirect(
+      `${front}${user.organization_id ? '/dashboard' : '/onboarding'}`,
+    );
+  }
+
+  @UseGuards(OnboardingGuard)
+  @Post('onboarding')
+  @HttpCode(HttpStatus.OK)
+  async onboarding(
+    @Req() req: any,
+    @Body() dto: OnboardingDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { refreshToken, accessToken } = await this.auth.completeOnboarding(
+      req.user.sub,
+      dto.organizationName,
+      dto.phone,
+    );
+    this.auth.setRefreshCookie(res, refreshToken);
+    return { accessToken };
   }
 }

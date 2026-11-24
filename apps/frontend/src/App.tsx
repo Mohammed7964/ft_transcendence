@@ -15,6 +15,7 @@ import { ChangePassword } from "./auth/ChangePassword";
 import { Crm } from "./home/crm/crm";
 import { OrgSettings } from "./organization/OrganizationSettings";
 import { TwoFactor } from "./auth/TwoFactor";
+import { Onboarding } from "./auth/Onboarding";
 
 function App() {
 
@@ -29,6 +30,7 @@ function App() {
         <Route path="/two-factor" element={<TwoFactor />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/onboarding"element={<Onboarding/>}/>
         <Route path="*" element={<NotFound />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Navigate to="/crm-dashboard" replace />} />
@@ -45,7 +47,8 @@ function App() {
           <Route path="/me" element={<Profile />} />
           <Route path="/change-password" element={<ChangePassword />} />
            <Route path="/organization" element={<OrgSettings/>} />
-           {/* <Route path="/properties" element={<Dashboard><Properties /></Dashboard>} /> */}
+          
+         
         </Route>
       </Routes>
 

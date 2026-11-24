@@ -8,6 +8,7 @@ import { EmailService } from '../email/email/email.service';
 import { OtpService } from '../otp/otp.service';
 import { PassportModule } from '@nestjs/passport';
 import { GoogleStrategy } from './utils/GoogleStrategy';
+import { ConfigService } from '@nestjs/config';
 
 @Module({
   imports:[
@@ -17,6 +18,6 @@ import { GoogleStrategy } from './utils/GoogleStrategy';
     PassportModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService,EmailService,OtpService,GoogleStrategy]
+  providers: [AuthService,EmailService,OtpService,GoogleStrategy,ConfigService]
 })
 export class AuthModule {}
