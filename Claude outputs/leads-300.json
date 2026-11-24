@@ -1,0 +1,2724 @@
+[
+  {
+    "name": "Ghita Tazi",
+    "phone": "0692222064",
+    "email": "ghita.tazi@outlook.com",
+    "status": "Interested",
+    "city": "Kenitra",
+    "bedrooms": 5,
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Adil Benjelloun",
+    "phone": "0677809733",
+    "email": "adil.benjelloun@gmail.com",
+    "status": "Contacted",
+    "budget": 1650000,
+    "city": "El Jadida",
+    "bedrooms": 2,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Rim Naciri",
+    "phone": "0622050209",
+    "status": "New",
+    "budget": 2150000,
+    "city": "Oujda",
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Asmae Kabbaj",
+    "phone": "0695014556",
+    "email": "asmae.kabbaj@outlook.com",
+    "status": "New",
+    "budget": 1500000,
+    "city": "Rabat",
+    "bedrooms": 2
+  },
+  {
+    "name": "Chaimae Moussaoui",
+    "phone": "0683390198",
+    "email": "chaimae.moussaoui@yahoo.fr",
+    "status": "New",
+    "budget": 1250000,
+    "city": "Kenitra",
+    "bedrooms": 3
+  },
+  {
+    "name": "Yassine Cherkaoui",
+    "phone": "0699787729",
+    "status": "Interested",
+    "budget": 4050000,
+    "city": "Essaouira",
+    "bedrooms": 4,
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Ilyas Chraibi",
+    "phone": "0605583034",
+    "email": "ilyas.chraibi@mail.ma",
+    "status": "New",
+    "budget": 17500,
+    "city": "Casablanca",
+    "bedrooms": 1,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Karim Benjelloun",
+    "phone": "0699023557",
+    "email": "karim.benjelloun@yahoo.fr",
+    "status": "Lost",
+    "budget": 5300000,
+    "city": "Fes",
+    "bedrooms": 5,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Hamza Saidi",
+    "phone": "0684958803",
+    "status": "Closed",
+    "budget": 3800000,
+    "city": "Marrakech",
+    "bedrooms": 2,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Zakaria Tazi",
+    "phone": "0691450461",
+    "status": "Contacted",
+    "budget": 13500,
+    "city": "Marrakech",
+    "bedrooms": 1,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Fatima Zahra Kettani",
+    "phone": "0617807823",
+    "status": "Interested",
+    "budget": 2300000,
+    "city": "Oujda",
+    "bedrooms": 3,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Yassine Cherkaoui",
+    "phone": "0607681040",
+    "status": "Lost",
+    "city": "Mohammedia",
+    "bedrooms": 3
+  },
+  {
+    "name": "Asmae El Mansouri",
+    "phone": "0635334485",
+    "email": "asmae.elmansouri@gmail.com",
+    "status": "New",
+    "budget": 5300000,
+    "city": "Nador",
+    "bedrooms": 2,
+    "notes": "Budget is flexible"
+  },
+  {
+    "name": "Salma Fassi",
+    "phone": "0685854249",
+    "status": "Contacted",
+    "budget": 3950000,
+    "city": "Marrakech",
+    "bedrooms": 3,
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Anas Tazi",
+    "phone": "0660166299",
+    "status": "Interested",
+    "budget": 1200000,
+    "city": "Fes",
+    "bedrooms": 5,
+    "notes": "Budget is flexible"
+  },
+  {
+    "name": "Sanaa Kettani",
+    "phone": "0671747733",
+    "status": "Interested",
+    "budget": 3350000,
+    "city": "Fes",
+    "bedrooms": 3,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Sanaa Fassi",
+    "phone": "0601715772",
+    "email": "sanaa.fassi@mail.ma",
+    "status": "Interested",
+    "budget": 4850000,
+    "city": "Nador",
+    "bedrooms": 4,
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Zakaria Amrani",
+    "phone": "0648769639",
+    "status": "New",
+    "city": "Tetouan",
+    "bedrooms": 5,
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Nour Berrada",
+    "phone": "0695832197",
+    "email": "nour.berrada@mail.ma",
+    "status": "Interested",
+    "budget": 4800000,
+    "city": "Oujda",
+    "bedrooms": 2,
+    "notes": "Wants a garden, near school"
+  },
+  {
+    "name": "Dounia Amrani",
+    "phone": "0691965701",
+    "status": "Interested",
+    "budget": 5650000,
+    "city": "Oujda",
+    "bedrooms": 5,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Mehdi Hilali",
+    "phone": "0635494651",
+    "status": "New",
+    "budget": 3800000,
+    "city": "Tetouan",
+    "bedrooms": 2
+  },
+  {
+    "name": "Sanaa Haddad",
+    "phone": "0640369656",
+    "status": "New",
+    "city": "Meknes",
+    "bedrooms": 3,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Othmane Naciri",
+    "phone": "0624220102",
+    "email": "othmane.naciri@yahoo.fr",
+    "status": "Contacted",
+    "budget": 1600000,
+    "city": "Kenitra",
+    "bedrooms": 2,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Chaimae El Amrani",
+    "phone": "0686876532",
+    "email": "chaimae.elamrani@outlook.com",
+    "status": "New",
+    "budget": 4850000,
+    "city": "Rabat",
+    "bedrooms": 4,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Ismail Alaoui",
+    "phone": "0609751971",
+    "status": "Closed",
+    "budget": 3850000,
+    "city": "Tetouan",
+    "bedrooms": 3,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Laila Benali",
+    "phone": "0618949058",
+    "email": "laila.benali@outlook.com",
+    "status": "Contacted",
+    "city": "Ifrane",
+    "bedrooms": 4
+  },
+  {
+    "name": "Yassine El Mansouri",
+    "phone": "0609494079",
+    "status": "Closed",
+    "budget": 3050000,
+    "city": "Kenitra",
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Tarik Bennani",
+    "phone": "0642944401",
+    "email": "tarik.bennani@gmail.com",
+    "status": "Interested",
+    "budget": 3500,
+    "city": "El Jadida",
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Dounia Cherkaoui",
+    "phone": "0680512927",
+    "status": "Visit Scheduled",
+    "budget": 8500,
+    "city": "Marrakech",
+    "bedrooms": 3,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Othmane Lahlou",
+    "phone": "0610276747",
+    "email": "othmane.lahlou@gmail.com",
+    "status": "Visit Scheduled",
+    "budget": 4050000,
+    "city": "El Jadida",
+    "bedrooms": 2,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Reda Squalli",
+    "phone": "0676580185",
+    "email": "reda.squalli@gmail.com",
+    "status": "Interested",
+    "budget": 3750000,
+    "city": "El Jadida",
+    "bedrooms": 4,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Sanaa Kabbaj",
+    "phone": "0639385258",
+    "email": "sanaa.kabbaj@mail.ma",
+    "status": "Contacted",
+    "budget": 2100000,
+    "city": "El Jadida",
+    "bedrooms": 3
+  },
+  {
+    "name": "Youssef Moussaoui",
+    "phone": "0644300910",
+    "status": "New",
+    "budget": 1050000,
+    "city": "Rabat",
+    "bedrooms": 4,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Ismail Saidi",
+    "phone": "0624471746",
+    "status": "New",
+    "budget": 5250000,
+    "city": "Rabat",
+    "bedrooms": 2,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Amine Berrada",
+    "phone": "0627173962",
+    "email": "amine.berrada@yahoo.fr",
+    "status": "New",
+    "city": "Ifrane",
+    "bedrooms": 3,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Omar El Amrani",
+    "phone": "0619470720",
+    "status": "Visit Scheduled",
+    "city": "Kenitra",
+    "bedrooms": 3
+  },
+  {
+    "name": "Othmane Fassi",
+    "phone": "0661830671",
+    "email": "othmane.fassi@mail.ma",
+    "status": "Interested",
+    "budget": 4900000,
+    "city": "Marrakech",
+    "bedrooms": 4,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Zakaria Ouazzani",
+    "phone": "0674328063",
+    "status": "Interested",
+    "budget": 4400000,
+    "city": "El Jadida",
+    "bedrooms": 4,
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Othmane Hilali",
+    "phone": "0630937618",
+    "status": "Interested",
+    "budget": 5500,
+    "city": "Rabat",
+    "bedrooms": 4,
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Kenza Ziani",
+    "phone": "0638782931",
+    "status": "Visit Scheduled",
+    "city": "Mohammedia",
+    "bedrooms": 1
+  },
+  {
+    "name": "Khadija Bouzidi",
+    "phone": "0604179291",
+    "status": "New",
+    "budget": 4000,
+    "city": "El Jadida",
+    "bedrooms": 4,
+    "notes": "Wants a garden, near school"
+  },
+  {
+    "name": "Salma Bouzidi",
+    "phone": "0698253092",
+    "status": "Contacted",
+    "budget": 2550000,
+    "city": "Tetouan",
+    "bedrooms": 2,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Karim Idrissi",
+    "phone": "0690219620",
+    "status": "New",
+    "budget": 8000,
+    "city": "Fes",
+    "bedrooms": 4,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Imane Alaoui",
+    "phone": "0624876329",
+    "status": "Contacted",
+    "budget": 4800000,
+    "city": "Casablanca",
+    "bedrooms": 2
+  },
+  {
+    "name": "Ismail Berrada",
+    "phone": "0608331819",
+    "email": "ismail.berrada@yahoo.fr",
+    "status": "Closed",
+    "budget": 4400000,
+    "city": "Essaouira",
+    "notes": "Relocating for work, needs it fast"
+  },
+  {
+    "name": "Hicham Haddad",
+    "phone": "0622005436",
+    "email": "hicham.haddad@mail.ma",
+    "status": "Visit Scheduled",
+    "budget": 11500,
+    "city": "Tangier",
+    "bedrooms": 3,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Asmae Amrani",
+    "phone": "0678113799",
+    "status": "Visit Scheduled",
+    "budget": 6000,
+    "city": "Ifrane",
+    "bedrooms": 1,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Soufiane Chraibi",
+    "phone": "0663179706",
+    "status": "Interested",
+    "budget": 6500,
+    "city": "Essaouira",
+    "bedrooms": 3,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Hajar Kabbaj",
+    "phone": "0635209042",
+    "email": "hajar.kabbaj@yahoo.fr",
+    "status": "Visit Scheduled",
+    "budget": 15000,
+    "city": "Tetouan",
+    "bedrooms": 2,
+    "notes": "Wants a garden, near school"
+  },
+  {
+    "name": "Rim El Mansouri",
+    "phone": "0616873977",
+    "status": "Contacted",
+    "budget": 1400000,
+    "city": "Meknes",
+    "bedrooms": 3,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Youssef Cherkaoui",
+    "phone": "0660078068",
+    "status": "Contacted",
+    "budget": 1800000,
+    "city": "Meknes",
+    "bedrooms": 3,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Yassine Sabri",
+    "phone": "0625431074",
+    "status": "New",
+    "city": "Ifrane",
+    "bedrooms": 4,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Rim Benali",
+    "phone": "0670165804",
+    "email": "rim.benali@outlook.com",
+    "status": "New",
+    "budget": 1250000,
+    "city": "Tetouan",
+    "bedrooms": 4,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Zineb Belkadi",
+    "phone": "0665790552",
+    "status": "Contacted",
+    "budget": 5100000,
+    "city": "Tetouan",
+    "bedrooms": 2,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Karim Ziani",
+    "phone": "0655486401",
+    "status": "Contacted",
+    "budget": 3850000,
+    "city": "Essaouira",
+    "bedrooms": 2,
+    "notes": "Relocating for work, needs it fast"
+  },
+  {
+    "name": "Zakaria El Mansouri",
+    "phone": "0695137116",
+    "email": "zakaria.elmansouri@yahoo.fr",
+    "status": "Lost",
+    "budget": 3800000,
+    "city": "Oujda",
+    "bedrooms": 5,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Ilyas Tazi",
+    "phone": "0646827567",
+    "status": "Contacted",
+    "budget": 6500,
+    "city": "Rabat",
+    "bedrooms": 3
+  },
+  {
+    "name": "Ilyas Chraibi",
+    "phone": "0679887749",
+    "email": "ilyas.chraibi@yahoo.fr",
+    "status": "New",
+    "budget": 3000000,
+    "city": "Rabat",
+    "bedrooms": 3,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Houda Berrada",
+    "phone": "0647292842",
+    "email": "houda.berrada@outlook.com",
+    "status": "Contacted",
+    "city": "Ifrane",
+    "bedrooms": 3,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Khadija Berrada",
+    "phone": "0638055257",
+    "status": "New",
+    "budget": 4050000,
+    "city": "Tangier",
+    "bedrooms": 1,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Anas Ziani",
+    "phone": "0608854749",
+    "status": "New",
+    "budget": 5300000,
+    "city": "Fes",
+    "bedrooms": 1,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Tarik Cherkaoui",
+    "phone": "0606937515",
+    "email": "tarik.cherkaoui@gmail.com",
+    "status": "Visit Scheduled",
+    "budget": 6500,
+    "city": "Nador",
+    "bedrooms": 3
+  },
+  {
+    "name": "Ismail Saidi",
+    "phone": "0686375998",
+    "status": "Lost",
+    "budget": 900000,
+    "city": "Tangier",
+    "bedrooms": 3
+  },
+  {
+    "name": "Ghita Squalli",
+    "phone": "0678137674",
+    "email": "ghita.squalli@yahoo.fr",
+    "status": "Visit Scheduled",
+    "budget": 2750000,
+    "city": "Marrakech",
+    "bedrooms": 3,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Chaimae Cherkaoui",
+    "phone": "0696106462",
+    "status": "Visit Scheduled",
+    "budget": 1700000,
+    "city": "Nador",
+    "bedrooms": 2,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Rim Belkadi",
+    "phone": "0649478730",
+    "status": "New",
+    "budget": 2250000,
+    "city": "Tetouan",
+    "bedrooms": 3
+  },
+  {
+    "name": "Khadija Fassi",
+    "phone": "0647195979",
+    "status": "Closed",
+    "budget": 12000,
+    "city": "Fes",
+    "bedrooms": 2,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Amine Saidi",
+    "phone": "0690257252",
+    "status": "Closed",
+    "city": "El Jadida",
+    "bedrooms": 2
+  },
+  {
+    "name": "Zineb Kettani",
+    "phone": "0619285544",
+    "status": "Interested",
+    "city": "Meknes",
+    "bedrooms": 1,
+    "notes": "Relocating for work, needs it fast"
+  },
+  {
+    "name": "Omar Ziani",
+    "phone": "0652132833",
+    "email": "omar.ziani@mail.ma",
+    "status": "Interested",
+    "budget": 1250000,
+    "city": "Tetouan",
+    "bedrooms": 2,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Sanaa Belkadi",
+    "phone": "0675452798",
+    "status": "Lost",
+    "city": "Mohammedia",
+    "bedrooms": 5,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Meryem Belkadi",
+    "phone": "0623216110",
+    "email": "meryem.belkadi@outlook.com",
+    "status": "New",
+    "budget": 10000,
+    "city": "Fes",
+    "bedrooms": 2,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Chaimae Bennani",
+    "phone": "0614011939",
+    "status": "New",
+    "city": "Tangier",
+    "bedrooms": 1,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Meryem Tahiri",
+    "phone": "0628938911",
+    "email": "meryem.tahiri@yahoo.fr",
+    "status": "New",
+    "budget": 2150000,
+    "city": "Agadir",
+    "bedrooms": 2
+  },
+  {
+    "name": "Laila Chraibi",
+    "phone": "0659271256",
+    "email": "laila.chraibi@outlook.com",
+    "status": "Contacted",
+    "city": "Essaouira",
+    "bedrooms": 3,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Hajar Haddad",
+    "phone": "0654801571",
+    "email": "hajar.haddad@outlook.com",
+    "status": "Visit Scheduled",
+    "budget": 1100000,
+    "city": "Tangier",
+    "bedrooms": 2,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Ilyas El Mansouri",
+    "phone": "0675207167",
+    "status": "Interested",
+    "budget": 3000000,
+    "city": "Tetouan",
+    "bedrooms": 4,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Imane Idrissi",
+    "phone": "0639613674",
+    "email": "imane.idrissi@outlook.com",
+    "status": "Interested",
+    "budget": 5100000,
+    "city": "Marrakech",
+    "bedrooms": 4,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Lina Kettani",
+    "phone": "0647732010",
+    "status": "Interested",
+    "budget": 1300000,
+    "city": "Oujda",
+    "bedrooms": 4
+  },
+  {
+    "name": "Kenza Tahiri",
+    "phone": "0687734778",
+    "status": "Contacted",
+    "budget": 4350000,
+    "city": "Casablanca",
+    "bedrooms": 4,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Hicham Ouazzani",
+    "phone": "0670028427",
+    "email": "hicham.ouazzani@mail.ma",
+    "status": "New",
+    "budget": 1150000,
+    "city": "Ifrane",
+    "bedrooms": 1,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Mehdi Benjelloun",
+    "phone": "0682806479",
+    "email": "mehdi.benjelloun@mail.ma",
+    "status": "Interested",
+    "budget": 3500000,
+    "city": "Essaouira",
+    "bedrooms": 4,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Sanaa Tahiri",
+    "phone": "0690561655",
+    "email": "sanaa.tahiri@yahoo.fr",
+    "status": "Interested",
+    "budget": 4500,
+    "city": "Agadir",
+    "bedrooms": 3,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Zakaria Bennani",
+    "phone": "0615208507",
+    "email": "zakaria.bennani@gmail.com",
+    "status": "Contacted",
+    "city": "El Jadida",
+    "bedrooms": 3,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Tarik Haddad",
+    "phone": "0696591713",
+    "email": "tarik.haddad@yahoo.fr",
+    "status": "Visit Scheduled",
+    "city": "Nador",
+    "bedrooms": 3,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Kenza Haddad",
+    "phone": "0644049639",
+    "status": "Interested",
+    "budget": 3150000,
+    "city": "Ifrane",
+    "bedrooms": 2
+  },
+  {
+    "name": "Dounia Idrissi",
+    "phone": "0651484685",
+    "status": "Interested",
+    "budget": 5500000,
+    "city": "Tetouan",
+    "bedrooms": 3,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Soufiane Squalli",
+    "phone": "0637489690",
+    "email": "soufiane.squalli@outlook.com",
+    "status": "Lost",
+    "budget": 4900000,
+    "city": "Fes",
+    "bedrooms": 4,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Ayoub Kettani",
+    "phone": "0651364424",
+    "email": "ayoub.kettani@mail.ma",
+    "status": "New",
+    "budget": 5150000,
+    "city": "Oujda",
+    "bedrooms": 3,
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Lina Lahlou",
+    "phone": "0686603242",
+    "email": "lina.lahlou@mail.ma",
+    "status": "New",
+    "budget": 1950000,
+    "city": "Rabat",
+    "bedrooms": 3
+  },
+  {
+    "name": "Amine Sabri",
+    "phone": "0615941651",
+    "status": "Contacted",
+    "budget": 5850000,
+    "city": "Ifrane",
+    "bedrooms": 5,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Mehdi Lahlou",
+    "phone": "0613915596",
+    "email": "mehdi.lahlou@yahoo.fr",
+    "status": "Lost",
+    "budget": 4100000,
+    "city": "Rabat",
+    "bedrooms": 2,
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Chaimae Chraibi",
+    "phone": "0685158673",
+    "email": "chaimae.chraibi@gmail.com",
+    "status": "New",
+    "budget": 2150000,
+    "city": "Marrakech",
+    "bedrooms": 2,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Khadija Kettani",
+    "phone": "0686451837",
+    "email": "khadija.kettani@outlook.com",
+    "status": "Interested",
+    "city": "Oujda",
+    "bedrooms": 3,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Youssef Kabbaj",
+    "phone": "0675604177",
+    "status": "Contacted",
+    "budget": 5650000,
+    "city": "Meknes",
+    "bedrooms": 3,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Asmae Belkadi",
+    "phone": "0600272063",
+    "email": "asmae.belkadi@yahoo.fr",
+    "status": "New",
+    "budget": 800000,
+    "city": "Meknes",
+    "bedrooms": 2,
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Badr Rachidi",
+    "phone": "0677242954",
+    "email": "badr.rachidi@mail.ma",
+    "status": "New",
+    "budget": 10500,
+    "city": "Rabat",
+    "bedrooms": 2,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Imane Naciri",
+    "phone": "0617342069",
+    "status": "Contacted",
+    "city": "Agadir",
+    "bedrooms": 4,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Ismail Fassi",
+    "phone": "0671333447",
+    "email": "ismail.fassi@mail.ma",
+    "status": "New",
+    "budget": 450000,
+    "city": "Marrakech",
+    "bedrooms": 3,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Mehdi Naciri",
+    "phone": "0662044397",
+    "status": "Contacted",
+    "budget": 9500,
+    "city": "Mohammedia",
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Ghita Rachidi",
+    "phone": "0666941180",
+    "status": "Visit Scheduled",
+    "budget": 3400000,
+    "city": "El Jadida",
+    "bedrooms": 2
+  },
+  {
+    "name": "Asmae Kabbaj",
+    "phone": "0665280924",
+    "email": "asmae.kabbaj@mail.ma",
+    "status": "Closed",
+    "budget": 3600000,
+    "city": "Tangier",
+    "bedrooms": 3,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Walid Bouzidi",
+    "phone": "0641502745",
+    "status": "Interested",
+    "budget": 4900000,
+    "city": "Nador",
+    "bedrooms": 4,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Ilyas Hilali",
+    "phone": "0628703203",
+    "email": "ilyas.hilali@yahoo.fr",
+    "status": "Contacted",
+    "budget": 11000,
+    "city": "Nador",
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Hamza Bouzidi",
+    "phone": "0677121513",
+    "email": "hamza.bouzidi@yahoo.fr",
+    "status": "Contacted",
+    "budget": 3550000,
+    "city": "Fes",
+    "bedrooms": 4,
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Meryem Moussaoui",
+    "phone": "0613715041",
+    "email": "meryem.moussaoui@outlook.com",
+    "status": "Lost",
+    "budget": 3750000,
+    "city": "Marrakech",
+    "bedrooms": 3,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Ghita Rachidi",
+    "phone": "0690509759",
+    "email": "ghita.rachidi@mail.ma",
+    "status": "New",
+    "budget": 900000,
+    "city": "Nador",
+    "bedrooms": 3,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Hajar Benali",
+    "phone": "0664236103",
+    "status": "Interested",
+    "budget": 3900000,
+    "city": "Casablanca",
+    "bedrooms": 3,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Othmane Lamrani",
+    "phone": "0651583776",
+    "status": "Interested",
+    "budget": 3500000,
+    "city": "Meknes",
+    "bedrooms": 2,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Zineb Rachidi",
+    "phone": "0610857327",
+    "email": "zineb.rachidi@mail.ma",
+    "status": "Visit Scheduled",
+    "budget": 16500,
+    "city": "Tetouan",
+    "bedrooms": 2,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Laila Tazi",
+    "phone": "0638649081",
+    "email": "laila.tazi@outlook.com",
+    "status": "Visit Scheduled",
+    "budget": 5500,
+    "city": "Fes",
+    "bedrooms": 4
+  },
+  {
+    "name": "Walid Idrissi",
+    "phone": "0649180172",
+    "email": "walid.idrissi@yahoo.fr",
+    "status": "Visit Scheduled",
+    "budget": 5000000,
+    "city": "Kenitra",
+    "bedrooms": 4,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Lina Bennani",
+    "phone": "0623219416",
+    "email": "lina.bennani@yahoo.fr",
+    "status": "Visit Scheduled",
+    "budget": 5000000,
+    "city": "Rabat",
+    "bedrooms": 3,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Sara Alaoui",
+    "phone": "0699564122",
+    "email": "sara.alaoui@mail.ma",
+    "status": "New",
+    "budget": 3450000,
+    "city": "Meknes",
+    "bedrooms": 1
+  },
+  {
+    "name": "Ayoub Idrissi",
+    "phone": "0683147276",
+    "email": "ayoub.idrissi@outlook.com",
+    "status": "New",
+    "budget": 3500,
+    "city": "Mohammedia",
+    "bedrooms": 3
+  },
+  {
+    "name": "Salma Berrada",
+    "phone": "0649605016",
+    "status": "New",
+    "budget": 500000,
+    "city": "Nador",
+    "bedrooms": 4,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Kenza Cherkaoui",
+    "phone": "0608069581",
+    "status": "Interested",
+    "budget": 3650000,
+    "city": "Tetouan",
+    "bedrooms": 1,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Soufiane Hilali",
+    "phone": "0637573839",
+    "email": "soufiane.hilali@outlook.com",
+    "status": "New",
+    "city": "Oujda",
+    "bedrooms": 4,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Ismail Benali",
+    "phone": "0629341722",
+    "email": "ismail.benali@yahoo.fr",
+    "status": "Visit Scheduled",
+    "budget": 4950000,
+    "city": "Mohammedia",
+    "bedrooms": 2,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Anas Amrani",
+    "phone": "0654522801",
+    "status": "New",
+    "budget": 1700000,
+    "city": "Oujda",
+    "bedrooms": 4,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Chaimae Idrissi",
+    "phone": "0628910771",
+    "email": "chaimae.idrissi@gmail.com",
+    "status": "Contacted",
+    "budget": 3500000,
+    "city": "Tetouan",
+    "bedrooms": 2,
+    "notes": "Wants a garden, near school"
+  },
+  {
+    "name": "Sanaa Amrani",
+    "phone": "0624787125",
+    "email": "sanaa.amrani@outlook.com",
+    "status": "New",
+    "city": "Ifrane",
+    "bedrooms": 5,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Mehdi Idrissi",
+    "phone": "0648214565",
+    "email": "mehdi.idrissi@mail.ma",
+    "status": "Contacted",
+    "budget": 16000,
+    "city": "Mohammedia",
+    "bedrooms": 4,
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Khadija Lamrani",
+    "phone": "0685072081",
+    "email": "khadija.lamrani@mail.ma",
+    "status": "Lost",
+    "budget": 5500000,
+    "city": "Ifrane",
+    "bedrooms": 4
+  },
+  {
+    "name": "Asmae Ouazzani",
+    "phone": "0666845504",
+    "email": "asmae.ouazzani@gmail.com",
+    "status": "Contacted",
+    "budget": 4500,
+    "city": "Meknes",
+    "bedrooms": 4,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Sanaa Kabbaj",
+    "phone": "0663410856",
+    "email": "sanaa.kabbaj@mail.ma",
+    "status": "Interested",
+    "budget": 5400000,
+    "city": "Marrakech",
+    "bedrooms": 4,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Laila Ziani",
+    "phone": "0608943468",
+    "status": "Contacted",
+    "budget": 3900000,
+    "city": "Fes",
+    "bedrooms": 2,
+    "notes": "Wants a garden, near school"
+  },
+  {
+    "name": "Nadia Moussaoui",
+    "phone": "0690753998",
+    "email": "nadia.moussaoui@mail.ma",
+    "status": "Contacted",
+    "city": "Agadir",
+    "bedrooms": 5,
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Zakaria Benjelloun",
+    "phone": "0671266110",
+    "email": "zakaria.benjelloun@outlook.com",
+    "status": "New",
+    "budget": 5100000,
+    "city": "Fes",
+    "bedrooms": 4,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Mehdi Bouzidi",
+    "phone": "0697677622",
+    "email": "mehdi.bouzidi@mail.ma",
+    "status": "Visit Scheduled",
+    "budget": 2950000,
+    "city": "Tangier",
+    "bedrooms": 2,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Mehdi Bouzidi",
+    "phone": "0602851961",
+    "email": "mehdi.bouzidi@mail.ma",
+    "status": "Visit Scheduled",
+    "budget": 19000,
+    "city": "Essaouira",
+    "bedrooms": 2,
+    "notes": "Wants a garden, near school"
+  },
+  {
+    "name": "Ghita Rachidi",
+    "phone": "0670229604",
+    "email": "ghita.rachidi@yahoo.fr",
+    "status": "New",
+    "budget": 1150000,
+    "city": "Fes",
+    "bedrooms": 5,
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Hajar Berrada",
+    "phone": "0694975679",
+    "email": "hajar.berrada@mail.ma",
+    "status": "Closed",
+    "city": "Mohammedia",
+    "bedrooms": 1,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Mehdi Haddad",
+    "phone": "0663658074",
+    "email": "mehdi.haddad@gmail.com",
+    "status": "Visit Scheduled",
+    "budget": 1350000,
+    "city": "El Jadida",
+    "bedrooms": 4
+  },
+  {
+    "name": "Anas Belkadi",
+    "phone": "0678018204",
+    "status": "Interested",
+    "budget": 6500,
+    "city": "Casablanca",
+    "bedrooms": 5,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Fatima Zahra Moussaoui",
+    "phone": "0662608564",
+    "email": "fatimazahra.moussaoui@gmail.com",
+    "status": "Visit Scheduled",
+    "budget": 4150000,
+    "city": "Essaouira",
+    "bedrooms": 2
+  },
+  {
+    "name": "Salma Idrissi",
+    "phone": "0662095200",
+    "email": "salma.idrissi@outlook.com",
+    "status": "Contacted",
+    "city": "Kenitra",
+    "bedrooms": 3,
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Othmane Idrissi",
+    "phone": "0639937886",
+    "status": "New",
+    "city": "Agadir",
+    "bedrooms": 4,
+    "notes": "Wants a garden, near school"
+  },
+  {
+    "name": "Zineb Bennani",
+    "phone": "0648913824",
+    "status": "Visit Scheduled",
+    "budget": 3450000,
+    "city": "Agadir",
+    "bedrooms": 5,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Adil Tazi",
+    "phone": "0600794200",
+    "email": "adil.tazi@mail.ma",
+    "status": "Lost",
+    "budget": 7500,
+    "city": "Mohammedia",
+    "bedrooms": 3,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Zineb Amrani",
+    "phone": "0689141612",
+    "status": "Interested",
+    "budget": 4100000,
+    "city": "Fes",
+    "bedrooms": 3,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Zineb Hilali",
+    "phone": "0643553795",
+    "email": "zineb.hilali@yahoo.fr",
+    "status": "Contacted",
+    "budget": 5500000,
+    "city": "Meknes"
+  },
+  {
+    "name": "Mehdi Saidi",
+    "phone": "0668118071",
+    "email": "mehdi.saidi@mail.ma",
+    "status": "New",
+    "budget": 18000,
+    "city": "Nador",
+    "notes": "Relocating for work, needs it fast"
+  },
+  {
+    "name": "Othmane Moussaoui",
+    "phone": "0653703045",
+    "email": "othmane.moussaoui@gmail.com",
+    "status": "Interested",
+    "city": "Tetouan",
+    "bedrooms": 4,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Imane Moussaoui",
+    "phone": "0603614987",
+    "status": "Interested",
+    "budget": 3550000,
+    "city": "Tetouan",
+    "bedrooms": 3,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Nour Chraibi",
+    "phone": "0630894870",
+    "email": "nour.chraibi@outlook.com",
+    "status": "Contacted",
+    "budget": 5150000,
+    "city": "El Jadida",
+    "bedrooms": 2,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Nadia Benali",
+    "phone": "0680304687",
+    "email": "nadia.benali@mail.ma",
+    "status": "Visit Scheduled",
+    "budget": 4750000,
+    "city": "Agadir",
+    "bedrooms": 4,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Youssef Squalli",
+    "phone": "0632541107",
+    "status": "Interested",
+    "budget": 1800000,
+    "city": "Tangier",
+    "bedrooms": 2,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Sara Rachidi",
+    "phone": "0683199717",
+    "email": "sara.rachidi@gmail.com",
+    "status": "Interested",
+    "budget": 1050000,
+    "city": "Ifrane",
+    "bedrooms": 3,
+    "notes": "Wants a garden, near school"
+  },
+  {
+    "name": "Imane Bennani",
+    "phone": "0604961108",
+    "email": "imane.bennani@gmail.com",
+    "status": "New",
+    "budget": 13000,
+    "city": "Nador",
+    "bedrooms": 4
+  },
+  {
+    "name": "Ilyas Benali",
+    "phone": "0667699150",
+    "email": "ilyas.benali@gmail.com",
+    "status": "Interested",
+    "budget": 4200000,
+    "city": "Meknes",
+    "bedrooms": 2,
+    "notes": "Budget is flexible"
+  },
+  {
+    "name": "Laila Ouazzani",
+    "phone": "0684567972",
+    "status": "Contacted",
+    "city": "Tetouan",
+    "bedrooms": 2,
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Mehdi Sabri",
+    "phone": "0627495450",
+    "status": "New",
+    "budget": 4100000,
+    "city": "Casablanca",
+    "bedrooms": 2,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Dounia Tahiri",
+    "phone": "0653331537",
+    "email": "dounia.tahiri@gmail.com",
+    "status": "New",
+    "budget": 5700000,
+    "city": "El Jadida",
+    "bedrooms": 1,
+    "notes": "Budget is flexible"
+  },
+  {
+    "name": "Ismail Belkadi",
+    "phone": "0673033793",
+    "status": "Interested",
+    "city": "Agadir",
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Yassine Cherkaoui",
+    "phone": "0615081247",
+    "status": "Interested",
+    "city": "Ifrane",
+    "bedrooms": 4,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Dounia Kabbaj",
+    "phone": "0625832302",
+    "email": "dounia.kabbaj@outlook.com",
+    "status": "Interested",
+    "budget": 3500,
+    "city": "Ifrane",
+    "bedrooms": 1,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Omar Alaoui",
+    "phone": "0652896112",
+    "email": "omar.alaoui@outlook.com",
+    "status": "New",
+    "budget": 1700000,
+    "city": "Mohammedia",
+    "bedrooms": 4,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Ayoub Chraibi",
+    "phone": "0684253042",
+    "status": "Interested",
+    "budget": 13000,
+    "city": "Kenitra",
+    "bedrooms": 3,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Dounia Hilali",
+    "phone": "0685787255",
+    "email": "dounia.hilali@outlook.com",
+    "status": "Contacted",
+    "city": "Oujda",
+    "bedrooms": 2,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Yassine Belkadi",
+    "phone": "0637363466",
+    "status": "Closed",
+    "city": "Oujda",
+    "bedrooms": 3,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Ghita Fassi",
+    "phone": "0678956776",
+    "status": "New",
+    "budget": 2250000,
+    "city": "Kenitra",
+    "bedrooms": 2,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Ghita Sabri",
+    "phone": "0651488814",
+    "status": "Interested",
+    "budget": 15000,
+    "city": "Oujda",
+    "bedrooms": 3,
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Omar Idrissi",
+    "phone": "0643928404",
+    "email": "omar.idrissi@yahoo.fr",
+    "status": "Interested",
+    "budget": 2500000,
+    "city": "Rabat",
+    "bedrooms": 1,
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Zakaria Sabri",
+    "phone": "0633738987",
+    "status": "Interested",
+    "budget": 3000,
+    "city": "Meknes",
+    "notes": "Budget is flexible"
+  },
+  {
+    "name": "Asmae Sabri",
+    "phone": "0680529240",
+    "email": "asmae.sabri@mail.ma",
+    "status": "Interested",
+    "budget": 16500,
+    "city": "Rabat",
+    "bedrooms": 3,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Zakaria Ouazzani",
+    "phone": "0690902259",
+    "email": "zakaria.ouazzani@yahoo.fr",
+    "status": "Visit Scheduled",
+    "budget": 4800000,
+    "city": "Tangier",
+    "bedrooms": 4,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Othmane Chraibi",
+    "phone": "0612182097",
+    "email": "othmane.chraibi@mail.ma",
+    "status": "New",
+    "budget": 1600000,
+    "city": "Meknes",
+    "bedrooms": 5
+  },
+  {
+    "name": "Meryem Chraibi",
+    "phone": "0605802566",
+    "email": "meryem.chraibi@gmail.com",
+    "status": "Interested",
+    "budget": 4600000,
+    "city": "Rabat",
+    "bedrooms": 3,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Salma El Amrani",
+    "phone": "0667299493",
+    "email": "salma.elamrani@outlook.com",
+    "status": "Visit Scheduled",
+    "budget": 5000,
+    "city": "Kenitra",
+    "bedrooms": 4,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Rim Fassi",
+    "phone": "0697779014",
+    "email": "rim.fassi@outlook.com",
+    "status": "New",
+    "budget": 2950000,
+    "city": "Tangier",
+    "bedrooms": 2,
+    "notes": "Budget is flexible"
+  },
+  {
+    "name": "Zakaria Belkadi",
+    "phone": "0662916032",
+    "email": "zakaria.belkadi@mail.ma",
+    "status": "Interested",
+    "budget": 1500000,
+    "city": "Mohammedia",
+    "bedrooms": 4,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Hicham Benjelloun",
+    "phone": "0618567243",
+    "status": "New",
+    "city": "El Jadida",
+    "bedrooms": 3,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Hamza El Mansouri",
+    "phone": "0604125777",
+    "status": "New",
+    "budget": 15000,
+    "city": "Casablanca",
+    "bedrooms": 4
+  },
+  {
+    "name": "Imane Ziani",
+    "phone": "0691241862",
+    "status": "Contacted",
+    "budget": 7000,
+    "city": "El Jadida",
+    "bedrooms": 4
+  },
+  {
+    "name": "Youssef Tahiri",
+    "phone": "0608164709",
+    "email": "youssef.tahiri@outlook.com",
+    "status": "New",
+    "city": "Fes",
+    "bedrooms": 4
+  },
+  {
+    "name": "Nadia Lamrani",
+    "phone": "0605313122",
+    "status": "Contacted",
+    "city": "Meknes",
+    "bedrooms": 3
+  },
+  {
+    "name": "Soufiane Haddad",
+    "phone": "0633155206",
+    "status": "Interested",
+    "budget": 1700000,
+    "city": "Rabat",
+    "bedrooms": 3,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Youssef Squalli",
+    "phone": "0613649718",
+    "status": "Visit Scheduled",
+    "budget": 2150000,
+    "city": "Tangier",
+    "bedrooms": 3,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Amine Idrissi",
+    "phone": "0650997683",
+    "status": "Interested",
+    "budget": 2500000,
+    "city": "Tetouan",
+    "bedrooms": 4,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Dounia Belkadi",
+    "phone": "0602574326",
+    "status": "Contacted",
+    "budget": 1900000,
+    "city": "Casablanca",
+    "bedrooms": 1,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Hamza Lahlou",
+    "phone": "0603553380",
+    "email": "hamza.lahlou@mail.ma",
+    "status": "Visit Scheduled",
+    "city": "Nador",
+    "bedrooms": 3,
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Reda Amrani",
+    "phone": "0613023212",
+    "email": "reda.amrani@gmail.com",
+    "status": "Interested",
+    "city": "Mohammedia",
+    "bedrooms": 5,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Hajar Lahlou",
+    "phone": "0629344973",
+    "email": "hajar.lahlou@outlook.com",
+    "status": "New",
+    "budget": 17500,
+    "city": "Kenitra",
+    "bedrooms": 4,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Yassine Tazi",
+    "phone": "0670661498",
+    "status": "Interested",
+    "budget": 3100000,
+    "city": "Agadir",
+    "bedrooms": 4,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Nour Cherkaoui",
+    "phone": "0652732300",
+    "status": "Contacted",
+    "budget": 3300000,
+    "city": "Marrakech",
+    "bedrooms": 4,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Ghita Bouzidi",
+    "phone": "0601692364",
+    "email": "ghita.bouzidi@gmail.com",
+    "status": "Visit Scheduled",
+    "budget": 2350000,
+    "city": "Meknes",
+    "bedrooms": 4,
+    "notes": "Relocating for work, needs it fast"
+  },
+  {
+    "name": "Walid Belkadi",
+    "phone": "0650249724",
+    "status": "Interested",
+    "budget": 15000,
+    "city": "Oujda",
+    "bedrooms": 1,
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Ismail Rachidi",
+    "phone": "0683626448",
+    "status": "Contacted",
+    "budget": 950000,
+    "city": "El Jadida",
+    "bedrooms": 1,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Othmane Rachidi",
+    "phone": "0636402701",
+    "email": "othmane.rachidi@outlook.com",
+    "status": "Visit Scheduled",
+    "budget": 4450000,
+    "city": "Fes",
+    "bedrooms": 2
+  },
+  {
+    "name": "Soufiane Haddad",
+    "phone": "0628179323",
+    "email": "soufiane.haddad@outlook.com",
+    "status": "Interested",
+    "budget": 8000,
+    "city": "Meknes",
+    "bedrooms": 4
+  },
+  {
+    "name": "Meryem Sabri",
+    "phone": "0641614150",
+    "status": "Contacted",
+    "city": "Ifrane",
+    "bedrooms": 3,
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Yassine Bouzidi",
+    "phone": "0638069847",
+    "status": "New",
+    "budget": 400000,
+    "city": "El Jadida",
+    "bedrooms": 1,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Asmae Amrani",
+    "phone": "0690551076",
+    "email": "asmae.amrani@mail.ma",
+    "status": "Interested",
+    "budget": 2400000,
+    "city": "Meknes",
+    "bedrooms": 3,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Sara Amrani",
+    "phone": "0605050573",
+    "status": "Lost",
+    "budget": 3250000,
+    "city": "Rabat",
+    "bedrooms": 3,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Lina Cherkaoui",
+    "phone": "0693289802",
+    "email": "lina.cherkaoui@mail.ma",
+    "status": "New",
+    "city": "Tetouan",
+    "bedrooms": 3,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Imane Benjelloun",
+    "phone": "0632116025",
+    "status": "Visit Scheduled",
+    "budget": 4600000,
+    "city": "Mohammedia",
+    "bedrooms": 2,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Zineb Lahlou",
+    "phone": "0639915668",
+    "email": "zineb.lahlou@gmail.com",
+    "status": "Contacted",
+    "budget": 1250000,
+    "city": "Essaouira",
+    "bedrooms": 4,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Reda Lahlou",
+    "phone": "0695256904",
+    "status": "New",
+    "budget": 2550000,
+    "city": "Fes",
+    "bedrooms": 3
+  },
+  {
+    "name": "Dounia Ziani",
+    "phone": "0660875243",
+    "status": "Interested",
+    "budget": 13000,
+    "city": "Tangier",
+    "bedrooms": 4,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Rim El Amrani",
+    "phone": "0697374605",
+    "email": "rim.elamrani@gmail.com",
+    "status": "Interested",
+    "budget": 2350000,
+    "city": "Tetouan",
+    "bedrooms": 2,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Hajar Benali",
+    "phone": "0608656756",
+    "status": "Contacted",
+    "budget": 3500000,
+    "city": "Essaouira",
+    "bedrooms": 1,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Karim Haddad",
+    "phone": "0659047292",
+    "status": "Interested",
+    "budget": 5850000,
+    "city": "Essaouira",
+    "bedrooms": 3,
+    "notes": "Budget is flexible"
+  },
+  {
+    "name": "Yassine Benjelloun",
+    "phone": "0626620157",
+    "status": "New",
+    "city": "Nador",
+    "bedrooms": 3,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Nadia Idrissi",
+    "phone": "0613674926",
+    "status": "Interested",
+    "budget": 4400000,
+    "city": "Kenitra"
+  },
+  {
+    "name": "Rim Benali",
+    "phone": "0678309997",
+    "status": "Interested",
+    "city": "Mohammedia",
+    "bedrooms": 3,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Omar Sabri",
+    "phone": "0651826068",
+    "status": "Contacted",
+    "budget": 4500000,
+    "city": "Tetouan",
+    "bedrooms": 4,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Laila Bouzidi",
+    "phone": "0608751029",
+    "status": "Lost",
+    "city": "Rabat",
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Anas Tazi",
+    "phone": "0603408487",
+    "email": "anas.tazi@outlook.com",
+    "status": "Contacted",
+    "budget": 1150000,
+    "city": "Kenitra",
+    "bedrooms": 1,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Tarik Bouzidi",
+    "phone": "0630324329",
+    "status": "Interested",
+    "budget": 14000,
+    "city": "Essaouira",
+    "bedrooms": 5,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Hajar Rachidi",
+    "phone": "0667146283",
+    "status": "Contacted",
+    "budget": 850000,
+    "city": "Agadir",
+    "bedrooms": 2
+  },
+  {
+    "name": "Zineb Saidi",
+    "phone": "0660931418",
+    "email": "zineb.saidi@yahoo.fr",
+    "status": "Contacted",
+    "budget": 19000,
+    "city": "Essaouira",
+    "bedrooms": 3,
+    "notes": "Wants a garden, near school"
+  },
+  {
+    "name": "Nour Naciri",
+    "phone": "0601636112",
+    "email": "nour.naciri@outlook.com",
+    "status": "Interested",
+    "budget": 14500,
+    "city": "Rabat",
+    "bedrooms": 2,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Houda Rachidi",
+    "phone": "0602562588",
+    "status": "Closed",
+    "budget": 2600000,
+    "city": "Mohammedia",
+    "bedrooms": 2,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Yassine Rachidi",
+    "phone": "0694053967",
+    "email": "yassine.rachidi@outlook.com",
+    "status": "Contacted",
+    "budget": 19000,
+    "city": "Marrakech",
+    "bedrooms": 1,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Adil Kettani",
+    "phone": "0646511131",
+    "status": "Visit Scheduled",
+    "budget": 12000,
+    "city": "Ifrane",
+    "bedrooms": 5,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Tarik Bennani",
+    "phone": "0678816093",
+    "email": "tarik.bennani@outlook.com",
+    "status": "Interested",
+    "budget": 5950000,
+    "city": "Rabat",
+    "bedrooms": 5
+  },
+  {
+    "name": "Chaimae Belkadi",
+    "phone": "0683215285",
+    "status": "Interested",
+    "budget": 650000,
+    "city": "Kenitra",
+    "bedrooms": 3
+  },
+  {
+    "name": "Chaimae Bouzidi",
+    "phone": "0647443096",
+    "email": "chaimae.bouzidi@gmail.com",
+    "status": "Contacted",
+    "budget": 1950000,
+    "city": "Meknes",
+    "bedrooms": 3,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Houda Kabbaj",
+    "phone": "0697545105",
+    "status": "Lost",
+    "city": "Nador",
+    "bedrooms": 1,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Lina Kettani",
+    "phone": "0617024376",
+    "email": "lina.kettani@outlook.com",
+    "status": "New",
+    "budget": 3750000,
+    "city": "Casablanca",
+    "bedrooms": 4,
+    "notes": "Relocating for work, needs it fast"
+  },
+  {
+    "name": "Houda Kettani",
+    "phone": "0656053134",
+    "status": "Contacted",
+    "budget": 3200000,
+    "city": "Meknes",
+    "bedrooms": 5
+  },
+  {
+    "name": "Mehdi Squalli",
+    "phone": "0678725686",
+    "email": "mehdi.squalli@gmail.com",
+    "status": "Interested",
+    "budget": 4650000,
+    "city": "Meknes",
+    "bedrooms": 1,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Salma Idrissi",
+    "phone": "0669067447",
+    "email": "salma.idrissi@gmail.com",
+    "status": "New",
+    "budget": 7500,
+    "city": "Ifrane",
+    "bedrooms": 2
+  },
+  {
+    "name": "Chaimae Lahlou",
+    "phone": "0663718923",
+    "status": "New",
+    "city": "Tetouan",
+    "bedrooms": 5,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Reda Idrissi",
+    "phone": "0606684335",
+    "status": "Interested",
+    "city": "Marrakech",
+    "bedrooms": 1,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Yassine Bennani",
+    "phone": "0635020005",
+    "email": "yassine.bennani@yahoo.fr",
+    "status": "Visit Scheduled",
+    "budget": 1100000,
+    "city": "Kenitra",
+    "bedrooms": 1,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Ilyas Bouzidi",
+    "phone": "0610825559",
+    "status": "New",
+    "budget": 2000000,
+    "city": "Fes",
+    "bedrooms": 4,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Ismail Kettani",
+    "phone": "0693371189",
+    "status": "Contacted",
+    "budget": 1200000,
+    "city": "Tangier",
+    "bedrooms": 3,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Houda Cherkaoui",
+    "phone": "0657161768",
+    "email": "houda.cherkaoui@yahoo.fr",
+    "status": "Contacted",
+    "budget": 1200000,
+    "city": "Oujda",
+    "bedrooms": 5,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Sara Berrada",
+    "phone": "0688127868",
+    "email": "sara.berrada@mail.ma",
+    "status": "Contacted",
+    "budget": 12000,
+    "city": "Tetouan",
+    "bedrooms": 2,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Lina Amrani",
+    "phone": "0688443448",
+    "email": "lina.amrani@gmail.com",
+    "status": "Contacted",
+    "budget": 1750000,
+    "city": "Fes",
+    "bedrooms": 2,
+    "notes": "Wants a garden, near school"
+  },
+  {
+    "name": "Anas Lahlou",
+    "phone": "0633810595",
+    "status": "Contacted",
+    "budget": 4000,
+    "city": "Casablanca",
+    "bedrooms": 3,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Imane Belkadi",
+    "phone": "0634240891",
+    "email": "imane.belkadi@gmail.com",
+    "status": "Contacted",
+    "city": "Nador",
+    "bedrooms": 2,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Amine Benali",
+    "phone": "0673652717",
+    "status": "Contacted",
+    "budget": 1700000,
+    "city": "El Jadida",
+    "bedrooms": 4,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Rim Berrada",
+    "phone": "0622693121",
+    "email": "rim.berrada@gmail.com",
+    "status": "Contacted",
+    "budget": 5050000,
+    "city": "Mohammedia",
+    "bedrooms": 3,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Fatima Zahra El Mansouri",
+    "phone": "0660100231",
+    "email": "fatimazahra.elmansouri@gmail.com",
+    "status": "Interested",
+    "city": "Nador",
+    "bedrooms": 2,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Khadija Saidi",
+    "phone": "0627972457",
+    "status": "New",
+    "budget": 3850000,
+    "city": "Tetouan",
+    "bedrooms": 1,
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Fatima Zahra Bennani",
+    "phone": "0686203036",
+    "status": "Contacted",
+    "city": "Kenitra",
+    "bedrooms": 5,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Khadija Kettani",
+    "phone": "0613145195",
+    "status": "Interested",
+    "city": "El Jadida",
+    "bedrooms": 3,
+    "notes": "Wants a garden, near school"
+  },
+  {
+    "name": "Ghita Kabbaj",
+    "phone": "0624945147",
+    "email": "ghita.kabbaj@outlook.com",
+    "status": "New",
+    "budget": 1500000,
+    "city": "Nador",
+    "bedrooms": 1,
+    "notes": "Relocating for work, needs it fast"
+  },
+  {
+    "name": "Amine Sabri",
+    "phone": "0677119642",
+    "email": "amine.sabri@outlook.com",
+    "status": "New",
+    "budget": 5350000,
+    "city": "Nador",
+    "bedrooms": 1
+  },
+  {
+    "name": "Badr El Amrani",
+    "phone": "0636687887",
+    "status": "Interested",
+    "budget": 3100000,
+    "city": "Marrakech",
+    "bedrooms": 3,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Hicham Moussaoui",
+    "phone": "0650305872",
+    "status": "Interested",
+    "budget": 16000,
+    "city": "Tangier",
+    "bedrooms": 2,
+    "notes": "Wants a garden, near school"
+  },
+  {
+    "name": "Nadia Kabbaj",
+    "phone": "0633021260",
+    "status": "Interested",
+    "budget": 5700000,
+    "city": "Agadir",
+    "bedrooms": 2,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Ghita Bennani",
+    "phone": "0652131096",
+    "status": "New",
+    "budget": 5000,
+    "city": "Essaouira",
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Meryem Bouzidi",
+    "phone": "0641200928",
+    "status": "New",
+    "budget": 3400000,
+    "city": "Essaouira",
+    "bedrooms": 5,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Youssef Squalli",
+    "phone": "0641862369",
+    "status": "Visit Scheduled",
+    "budget": 11000,
+    "city": "Mohammedia",
+    "bedrooms": 4
+  },
+  {
+    "name": "Reda Squalli",
+    "phone": "0605634111",
+    "status": "New",
+    "budget": 4550000,
+    "city": "Marrakech",
+    "bedrooms": 4,
+    "notes": "Relocating for work, needs it fast"
+  },
+  {
+    "name": "Ismail Lamrani",
+    "phone": "0690438303",
+    "status": "Interested",
+    "city": "Mohammedia",
+    "bedrooms": 1,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Imane Rachidi",
+    "phone": "0654683565",
+    "status": "New",
+    "city": "Tetouan",
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Omar Ouazzani",
+    "phone": "0690422711",
+    "email": "omar.ouazzani@mail.ma",
+    "status": "Lost",
+    "city": "Meknes",
+    "bedrooms": 2,
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Hajar Sabri",
+    "phone": "0625459606",
+    "email": "hajar.sabri@yahoo.fr",
+    "status": "New",
+    "budget": 4250000,
+    "city": "El Jadida",
+    "bedrooms": 2,
+    "notes": "Asked to be called after 6 pm"
+  },
+  {
+    "name": "Hajar Amrani",
+    "phone": "0671752421",
+    "status": "New",
+    "budget": 18500,
+    "city": "Tetouan",
+    "bedrooms": 2,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Tarik Kettani",
+    "phone": "0672197054",
+    "email": "tarik.kettani@mail.ma",
+    "status": "New",
+    "budget": 4900000,
+    "city": "Agadir",
+    "bedrooms": 2,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Soufiane Benali",
+    "phone": "0668740903",
+    "status": "New",
+    "budget": 3650000,
+    "city": "Tetouan",
+    "bedrooms": 4,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Youssef El Amrani",
+    "phone": "0671577871",
+    "email": "youssef.elamrani@outlook.com",
+    "status": "New",
+    "city": "Mohammedia",
+    "bedrooms": 3
+  },
+  {
+    "name": "Meryem Cherkaoui",
+    "phone": "0637147082",
+    "email": "meryem.cherkaoui@yahoo.fr",
+    "status": "Interested",
+    "budget": 2950000,
+    "city": "Rabat",
+    "bedrooms": 4,
+    "notes": "Wants to visit this weekend"
+  },
+  {
+    "name": "Khadija Saidi",
+    "phone": "0673030644",
+    "email": "khadija.saidi@yahoo.fr",
+    "status": "Interested",
+    "city": "Tangier",
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Imane El Amrani",
+    "phone": "0642016542",
+    "status": "Contacted",
+    "budget": 5950000,
+    "city": "Rabat",
+    "bedrooms": 4,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Zakaria Naciri",
+    "phone": "0689319925",
+    "status": "Closed",
+    "budget": 2650000,
+    "city": "Oujda",
+    "bedrooms": 5,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Youssef El Amrani",
+    "phone": "0672791033",
+    "status": "Visit Scheduled",
+    "budget": 2400000,
+    "city": "Nador",
+    "bedrooms": 2,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Hicham Lamrani",
+    "phone": "0650448177",
+    "email": "hicham.lamrani@gmail.com",
+    "status": "Interested",
+    "budget": 4700000,
+    "city": "Marrakech",
+    "bedrooms": 3,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Soufiane Kettani",
+    "phone": "0689286646",
+    "status": "Visit Scheduled",
+    "budget": 1500000,
+    "city": "Agadir",
+    "bedrooms": 5,
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Sanaa Kabbaj",
+    "phone": "0679817890",
+    "status": "New",
+    "budget": 500000,
+    "city": "Nador",
+    "bedrooms": 2,
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Soufiane Chraibi",
+    "phone": "0676605384",
+    "email": "soufiane.chraibi@gmail.com",
+    "status": "Visit Scheduled",
+    "budget": 1650000,
+    "city": "Tangier",
+    "bedrooms": 5,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Amine Benjelloun",
+    "phone": "0689552963",
+    "email": "amine.benjelloun@outlook.com",
+    "status": "Visit Scheduled",
+    "city": "Mohammedia",
+    "bedrooms": 3,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Lina Chraibi",
+    "phone": "0682631281",
+    "email": "lina.chraibi@mail.ma",
+    "status": "Interested",
+    "budget": 16500,
+    "city": "Tetouan",
+    "bedrooms": 1,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Amine Moussaoui",
+    "phone": "0609819602",
+    "status": "Contacted",
+    "budget": 950000,
+    "city": "Kenitra",
+    "bedrooms": 3,
+    "notes": "Budget is flexible"
+  },
+  {
+    "name": "Zakaria Berrada",
+    "phone": "0641209117",
+    "status": "Contacted",
+    "budget": 5750000,
+    "city": "Tangier",
+    "bedrooms": 3,
+    "notes": "Wants a garden, near school"
+  },
+  {
+    "name": "Omar El Amrani",
+    "phone": "0617061713",
+    "email": "omar.elamrani@outlook.com",
+    "status": "Contacted",
+    "budget": 850000,
+    "city": "Fes",
+    "bedrooms": 2,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Othmane Hilali",
+    "phone": "0655799802",
+    "status": "Visit Scheduled",
+    "budget": 1500000,
+    "city": "Agadir",
+    "bedrooms": 2,
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Amine Kabbaj",
+    "phone": "0651305231",
+    "status": "Contacted",
+    "budget": 3700000,
+    "city": "Rabat",
+    "notes": "Prefers ground floor"
+  },
+  {
+    "name": "Zineb Fassi",
+    "phone": "0668634234",
+    "email": "zineb.fassi@mail.ma",
+    "status": "Contacted",
+    "budget": 4900000,
+    "city": "Oujda",
+    "bedrooms": 2,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Omar Rachidi",
+    "phone": "0659196639",
+    "email": "omar.rachidi@mail.ma",
+    "status": "Interested",
+    "budget": 3500000,
+    "city": "Ifrane",
+    "bedrooms": 2,
+    "notes": "Relocating for work, needs it fast"
+  },
+  {
+    "name": "Ghita Hilali",
+    "phone": "0698560125",
+    "email": "ghita.hilali@mail.ma",
+    "status": "New",
+    "budget": 2000000,
+    "city": "El Jadida",
+    "bedrooms": 4,
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Meryem Kettani",
+    "phone": "0650537953",
+    "status": "New",
+    "budget": 2750000,
+    "city": "Tangier",
+    "bedrooms": 3,
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Karim Squalli",
+    "phone": "0665533077",
+    "email": "karim.squalli@gmail.com",
+    "status": "Contacted",
+    "budget": 2150000,
+    "city": "Fes",
+    "bedrooms": 5
+  },
+  {
+    "name": "Zineb Naciri",
+    "phone": "0640907426",
+    "status": "New",
+    "budget": 2450000,
+    "city": "Rabat",
+    "bedrooms": 4
+  },
+  {
+    "name": "Hicham Kabbaj",
+    "phone": "0655618579",
+    "email": "hicham.kabbaj@yahoo.fr",
+    "status": "New",
+    "budget": 3400000,
+    "city": "Kenitra",
+    "bedrooms": 3
+  },
+  {
+    "name": "Lina Benjelloun",
+    "phone": "0600215632",
+    "status": "Visit Scheduled",
+    "city": "Essaouira",
+    "bedrooms": 4
+  },
+  {
+    "name": "Ayoub Cherkaoui",
+    "phone": "0604145964",
+    "status": "Interested",
+    "budget": 4800000,
+    "city": "Nador",
+    "bedrooms": 5,
+    "notes": "Needs parking, two cars"
+  },
+  {
+    "name": "Mehdi Rachidi",
+    "phone": "0618839774",
+    "email": "mehdi.rachidi@mail.ma",
+    "status": "New",
+    "budget": 5200000,
+    "city": "Oujda",
+    "bedrooms": 2,
+    "notes": "Wants furnished apartment"
+  },
+  {
+    "name": "Yassine Lahlou",
+    "phone": "0617030376",
+    "status": "Contacted",
+    "budget": 5500,
+    "city": "Rabat",
+    "bedrooms": 3,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Kenza Idrissi",
+    "phone": "0681235679",
+    "status": "Contacted",
+    "budget": 3650000,
+    "city": "Agadir",
+    "notes": "Prefers WhatsApp messages"
+  },
+  {
+    "name": "Ayoub Lamrani",
+    "phone": "0671130724",
+    "status": "Contacted",
+    "budget": 3100000,
+    "city": "Meknes",
+    "bedrooms": 2
+  },
+  {
+    "name": "Yassine Tahiri",
+    "phone": "0626868507",
+    "status": "Visit Scheduled",
+    "budget": 1150000,
+    "city": "Kenitra",
+    "bedrooms": 3,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Ghita Idrissi",
+    "phone": "0686103131",
+    "email": "ghita.idrissi@yahoo.fr",
+    "status": "Interested",
+    "budget": 9000,
+    "city": "Casablanca",
+    "bedrooms": 4
+  },
+  {
+    "name": "Hamza Rachidi",
+    "phone": "0613473235",
+    "email": "hamza.rachidi@mail.ma",
+    "status": "Contacted",
+    "budget": 1800000,
+    "city": "Fes",
+    "bedrooms": 2,
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Ismail Benjelloun",
+    "phone": "0625122572",
+    "status": "New",
+    "budget": 4850000,
+    "city": "Essaouira",
+    "bedrooms": 2
+  },
+  {
+    "name": "Yassine Naciri",
+    "phone": "0690737100",
+    "email": "yassine.naciri@yahoo.fr",
+    "status": "New",
+    "city": "Agadir",
+    "bedrooms": 2,
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Reda Haddad",
+    "phone": "0658474570",
+    "email": "reda.haddad@mail.ma",
+    "status": "Contacted",
+    "budget": 1000000,
+    "city": "Kenitra",
+    "bedrooms": 2,
+    "notes": "Relocating for work, needs it fast"
+  },
+  {
+    "name": "Houda Belkadi",
+    "phone": "0663257039",
+    "status": "Lost",
+    "budget": 4750000,
+    "city": "Agadir",
+    "notes": "Family of five, needs 3 bathrooms"
+  },
+  {
+    "name": "Ghita Chraibi",
+    "phone": "0645569644",
+    "status": "New",
+    "budget": 2150000,
+    "city": "Essaouira",
+    "bedrooms": 3,
+    "notes": "Looking for a sea view"
+  },
+  {
+    "name": "Hamza Rachidi",
+    "phone": "0610727284",
+    "email": "hamza.rachidi@yahoo.fr",
+    "status": "Interested",
+    "budget": 3300000,
+    "city": "Kenitra",
+    "notes": "Near the tramway, please"
+  },
+  {
+    "name": "Anas Benjelloun",
+    "phone": "0607406500",
+    "status": "Interested",
+    "budget": 12000,
+    "city": "Oujda",
+    "bedrooms": 2,
+    "notes": "Investor, buying to rent"
+  },
+  {
+    "name": "Mehdi Kettani",
+    "phone": "0691430753",
+    "email": "mehdi.kettani@outlook.com",
+    "status": "Interested",
+    "budget": 7500,
+    "city": "Nador",
+    "bedrooms": 5,
+    "notes": "Said \"only new buildings\""
+  },
+  {
+    "name": "Chaimae Squalli",
+    "phone": "0692342683",
+    "email": "chaimae.squalli@mail.ma",
+    "status": "New",
+    "budget": 1500000,
+    "city": "Nador",
+    "bedrooms": 3,
+    "notes": "First home, needs bank loan"
+  },
+  {
+    "name": "Houda Tazi",
+    "phone": "0687585756",
+    "status": "Visit Scheduled",
+    "budget": 5400000,
+    "city": "Fes",
+    "bedrooms": 5,
+    "notes": "Budget is flexible"
+  },
+  {
+    "name": "Soufiane Naciri",
+    "phone": "0698529894",
+    "status": "New",
+    "budget": 3500,
+    "city": "Oujda",
+    "bedrooms": 5
+  }
+]

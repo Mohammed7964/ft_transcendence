@@ -2,11 +2,14 @@ import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import "./styles.css";
 import { StatCard } from "./components/StatCard";
-import { PipelineChart } from "./components/PipelineChart";
 import { LeadsTable } from "./components/LeadsTable";
 import { LeadDetails } from "./components/LeadDetails";
 import { AddLeadModal } from "./components/AddLeadModal";
 import { ImportExportButtons } from "./components/ImportExportButtons";
+import { LeadsBarChart, LeadsLineChart, LeadsPieChart } from "./components/AnalyticsCharts";
+import { AnalyticsFilters } from "./components/AnalyticsFilters";
+import { DEFAULT_FILTERS, downloadText, filterLeads, getPeriod, leadsByCity, leadsByStatus, leadsPerDay, leadsToCsv } from "./analytics";
+import type { Filters } from "./analytics";
 import { useAuth } from "../../auth/AuthContext";
 import { deleteLead, fetchLeads } from "../../services/crmService";
 import type { Lead } from "../../services/crmService";
@@ -21,20 +24,26 @@ export function Crm() {
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   // Changing this number loads the leads again (after an import).
   const [reloadKey, setReloadKey] = useState(0);
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
+  // Load the leads now, then again every 10 seconds (live dashboard).
   useEffect(() => {
     async function loadLeads(token: string) {
       try {
         const data = await fetchLeads(token);
         setLeads(data);
+        setLastUpdated(new Date());
+        setError("");
       } catch {
         setError("Could not load your leads. Is the backend running?");
       }
     }
 
-    if (accessToken) {
-      loadLeads(accessToken);
-    }
+    if (!accessToken) return;
+    loadLeads(accessToken);
+    const timer = setInterval(() => loadLeads(accessToken), 10000);
+    return () => clearInterval(timer);
   }, [accessToken, reloadKey]);
 
   function handleUpdated(updated: Lead) {
@@ -65,23 +74,23 @@ export function Crm() {
     }
   }
 
+  // Everything below uses only the leads that match the filters.
+  const period = getPeriod(filters, leads);
+  const filtered = filterLeads(leads, filters);
+  const cities = [...new Set(leads.map((lead) => lead.city).filter(Boolean))].sort();
+
   function countStatus(status: string) {
-    return leads.filter((lead) => lead.status === status).length;
+    return filtered.filter((lead) => lead.status === status).length;
   }
 
-  const total = leads.length;
+  const total = filtered.length;
   const closedCount = countStatus("Closed");
   const inProgress = countStatus("Contacted") + countStatus("Interested") + countStatus("Visit Scheduled");
   const conversion = total === 0 ? 0 : Math.round((closedCount / total) * 100);
 
-  const stages = [
-    { label: "New", count: countStatus("New"), color: "bg-blue-300" },
-    { label: "Contacted", count: countStatus("Contacted"), color: "bg-blue-400" },
-    { label: "Interested", count: countStatus("Interested"), color: "bg-blue-500" },
-    { label: "Visit Scheduled", count: countStatus("Visit Scheduled"), color: "bg-primary" },
-    { label: "Closed", count: closedCount, color: "bg-primary-dark" },
-    { label: "Lost", count: countStatus("Lost"), color: "bg-slate-400" },
-  ];
+  function exportCsv() {
+    downloadText(leadsToCsv(filtered), `leads-report-${period.from}-to-${period.to}.csv`);
+  }
 
   return (
     <div className="min-h-screen bg-slate-100 p-8">
@@ -118,16 +127,38 @@ export function Crm() {
         </p>
       )}
 
-      <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Total Leads" value={total} note="All your clients" />
-        <StatCard title="In Progress" value={inProgress} note="Contacted, interested or visiting" />
-        <StatCard title="Closed Deals" value={closedCount} note="Clients who signed" />
-        <StatCard title="Conversion" value={`${conversion}%`} note="Of all leads are closed" />
-      </section>
+      <div id="analytics-report">
+        <p className="analytics-print-title hidden">
+          Auto Estate · Leads report · {period.from} to {period.to}
+        </p>
 
-      <section className="mt-6">
-        <PipelineChart stages={stages} />
-      </section>
+        <section className="mt-8">
+          <AnalyticsFilters
+            filters={filters}
+            onChange={setFilters}
+            cities={cities}
+            lastUpdated={lastUpdated}
+            onExportCsv={exportCsv}
+            onExportPdf={() => window.print()}
+          />
+        </section>
+
+        <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard title="Total Leads" value={total} note="In the selected period" />
+          <StatCard title="In Progress" value={inProgress} note="Contacted, interested or visiting" />
+          <StatCard title="Closed Deals" value={closedCount} note="Clients who signed" />
+          <StatCard title="Conversion" value={`${conversion}%`} note="Of these leads are closed" />
+        </section>
+
+        <section className="mt-6">
+          <LeadsLineChart data={leadsPerDay(filtered, period.from, period.to)} />
+        </section>
+
+        <section className="mt-6 grid gap-6 lg:grid-cols-2">
+          <LeadsBarChart data={leadsByCity(filtered)} onSelectCity={(city) => setFilters({ ...filters, city })} />
+          <LeadsPieChart data={leadsByStatus(filtered)} onSelectStatus={(status) => setFilters({ ...filters, status })} />
+        </section>
+      </div>
 
       <section className="mt-6">
         <LeadsTable leads={leads} onSelect={setSelectedLead} onDeleteMany={handleDeleteMany} canDelete={canDelete} />
