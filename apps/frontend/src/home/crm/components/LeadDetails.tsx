@@ -32,11 +32,6 @@ export function LeadDetails({ lead, token, onClose, onUpdated, onDeleted, canDel
   const [deleting, setDeleting] = useState(false);
 
   async function handleDelete() {
-    if (lead.isExample) {
-      onDeleted(lead.id);
-      return;
-    }
-
     try {
       setDeleting(true);
       setError("");
@@ -50,12 +45,6 @@ export function LeadDetails({ lead, token, onClose, onUpdated, onDeleted, canDel
 
   async function handleStatusChange(event: ChangeEvent<HTMLSelectElement>) {
     const newStatus = event.target.value as LeadStatus;
-
-    if (lead.isExample) {
-      onUpdated({ ...lead, status: newStatus });
-      setError("");
-      return;
-    }
 
     try {
       setSaving(true);
