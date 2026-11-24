@@ -2,15 +2,17 @@ import {useState } from "react";
 import toast from "react-hot-toast";
 
 import { apiFetch } from "../../lib/api";
-import type {OrgMember ,NewMemberForm} from "../organization_types";
+import type {OrgMember ,NewMemberForm, Role} from "../organization_types";
 import { ROLE_OPTIONS } from "../organization_types";
 
 export const AddMemberModal = ({
   accessToken,
+  currentUserRole,
   onClose,
   onAdded,
 }: {
   accessToken: string | null;
+  currentUserRole?: Role;
   onClose: () => void;
   onAdded: (member: OrgMember) => void;
 }) => {
@@ -26,6 +28,9 @@ export const AddMemberModal = ({
     Partial<Record<keyof NewMemberForm, string>>
   >({});
   const [submitting, setSubmitting] = useState(false);
+  const availableRoleOptions = currentUserRole === "owner"
+    ? ROLE_OPTIONS
+    : [{ value: "staff" as Role, label: "Staff" }];
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -79,8 +84,8 @@ export const AddMemberModal = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl sm:p-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/40 p-3 sm:p-4">
+      <div className="my-auto max-h-[calc(100vh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl sm:max-h-[calc(100vh-2rem)] sm:p-6 lg:p-8">
         <h2 className="text-lg font-bold text-slate-900">Add team member</h2>
         <p className="mt-1 text-sm text-slate-600">
           Invite a new member to your agency.
@@ -91,7 +96,7 @@ export const AddMemberModal = ({
           noValidate
           className="mt-6 flex flex-col gap-4"
         >
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">
                 First name
@@ -204,7 +209,7 @@ export const AddMemberModal = ({
               onChange={handleChange}
               className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
             >
-              {ROLE_OPTIONS.map((opt) => (
+              {availableRoleOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
@@ -212,7 +217,7 @@ export const AddMemberModal = ({
             </select>
           </div>
 
-          <div className="mt-2 flex items-center gap-3">
+          <div className="mt-2 flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center">
             <button
               type="submit"
               disabled={submitting}
