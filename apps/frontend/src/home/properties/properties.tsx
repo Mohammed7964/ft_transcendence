@@ -36,14 +36,32 @@ const PropertyCard = ({ p }: { p: any }) => (
         </div>
     </article>
 )
+
 export const Properties = () => {
     const [properties, setProperties] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
-    useEffect(() => {
-        const load = async () => {
+    const [city, setCity] = useState("");
+    const [listingType, setListingType] = useState("");
+    const [sort, setSort] = useState("newest");
+    const [property_type, setProperty_Type] = useState("");
+    const [bedrooms, setBedrooms] = useState("")
+    const [minPrice, setMinPrice] = useState("");
+    const [maxPrice, setMaxPrice] = useState("");
+    const load = async () => {
+            setError(false)
+            setLoading(true)
             try {
-                const res = await apiFetch("/properties");
+                const params = new URLSearchParams();
+                if (city) params.set("city", city);
+                if (listingType) params.set("listing_type", listingType);
+                if (sort) params.set("sort", sort);
+                if (property_type) params.set("property_type", property_type);
+                if (bedrooms) params.set("bedrooms", bedrooms);
+                if (maxPrice) params.set("maxPrice", maxPrice);
+                if (minPrice) params.set("minPrice", minPrice);
+
+                const res = await apiFetch(`/properties?${params}`);
                 if (!res.ok)
                 {
                     throw new Error("Failed to load properties")
@@ -55,15 +73,93 @@ export const Properties = () => {
             }
             setLoading(false);
         };
-        load();
-    }, [])
+
+        useEffect(() => {
+            load();
+    }, [city, listingType, sort, property_type, bedrooms, maxPrice, minPrice])
+    const hasFilters = city !== "" || listingType !== "" || property_type !== "" || bedrooms !== "" || minPrice !== "" || maxPrice !== "";
     return (
         <div>
-            <h1>Properties</h1>
-            <p>Total: {properties.length}</p>
-            {loading && <p>Loading...</p>}
-            {!loading && !error && properties.length === 0 && <p>No properties yet</p>}
-            {error && <p>Couldn't load properties</p>}
+            <p className="text-sm text-slate-500">Dashboard / Properties</p>
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Properties</h1>
+            <p className="text-sm text-slate-600">All listings of your agency.</p>
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={city} onChange={(e) => setCity(e.target.value)}>
+                <option value="">All cities</option>
+                <option value="Marrakech">Marrakech</option>
+                <option value="Casablanca">Casablanca</option>
+                <option value="Rabat">Rabat</option>
+            </select>
+
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={listingType} onChange={(e) => setListingType(e.target.value)}>
+                <option value="">All listings</option>
+                <option value="sale">For sale</option>
+                <option value="rent">For rent</option>
+            </select>
+
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="newest">Newest first</option>
+                <option value="price_asc">Price: low to high</option>
+                <option value="price_desc">Price: high to low</option>
+            </select>
+
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={property_type} onChange={(e) => setProperty_Type(e.target.value)}>
+                <option value="">All types</option>
+                <option value="apartment">Apartment</option>
+                <option value="villa">Villa</option>
+                <option value="house">House</option>
+                <option value="riad">Riad</option>
+                <option value="land">Land</option>
+                <option value="office">Office</option>
+            </select>
+
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={bedrooms} onChange={(e) => setBedrooms(e.target.value)}>
+                <option value="">Any</option>
+                <option value="1">1+</option>
+                <option value="2">2+</option>
+                <option value="3">3+</option>
+                <option value="4">4+</option>    
+            </select>
+            
+            <input type="number" placeholder="Min price"
+                    className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"
+                    value={minPrice} onChange={(e) => {
+                        if (Number(e.target.value) >= 0) setMinPrice(e.target.value);
+                    }}/>
+            <input type="number" placeholder="Max price" 
+                    className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"
+                    value={maxPrice} onChange={(e) => {
+                        if (Number(e.target.value) >= 0) setMaxPrice(e.target.value);
+                    }}/>
+            {loading && (
+                <div className=" bg-white rounded-2xl border border-slate-200 p-8 flex flex-col items-center gap-3">
+                    <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600"/>
+                    <p className="text-sm text-slate-500">Loading properties...</p>
+                </div>
+            )}
+            {!loading && !error && properties.length === 0 && hasFilters && (
+                <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
+                    <h2 className="text-lg font-extrabold text-slate-900">No properties match</h2>
+                    <p className="text-sm text-slate-600 max-w-sm">Try changing or clearing your filters.</p>
+                    <button onClick={() => { setCity(""); setListingType(""); setProperty_Type(""); setBedrooms(""); setMaxPrice(""); setMinPrice("");}} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                        Clear all filters
+                    </button>
+                </div>
+            )}
+
+            {!loading && !error && properties.length === 0 && !hasFilters && (
+                <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
+                    <h2 className="text-lg font-extrabold text-slate-900">No properties yet</h2>
+                    <p className="text-sm text-slate-600 max-w-sm">Add your first listing. Clients and the assistant will see it once it is available.</p>
+                </div>
+            )}
+
+            {error && (
+                <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
+                    <h2 className="text-lg font-extrabold text-slate-900">Couldn't load properties</h2>
+                    <p className="text-sm text-slate-600 max-w-sm">The server did not answer. Your listings are safe. Check your connection and try again.</p>
+                    <button onClick={load}  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Try again</button>
+                </div>
+            )}
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {properties.map((p) => (
                     <PropertyCard key={p.id} p ={p} />

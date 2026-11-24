@@ -11,7 +11,7 @@ type User = {
   last_name: string;
   phone: string;
   role: string;
-  organization_id: string;
+  organization_id: string | null;
 };
 
 interface AuthContextType {
