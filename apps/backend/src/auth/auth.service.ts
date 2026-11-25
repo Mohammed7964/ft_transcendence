@@ -13,7 +13,26 @@ import { EmailService } from '../email/email/email.service';
 import { sendEmailDto } from '../dtos/email.dto';
 import { OtpService } from '../otp/otp.service';
 import { Response } from 'express';
-
+export type User = {
+  email: string;
+  id: string;
+  organization_id: string | null;
+  first_name: string;
+  last_name: string;
+  password_hash: string | null;
+  token_hash: string | null;
+  phone: string | null;
+  role: string;
+  created_at: Date;
+  updated_at: Date;
+  reset_token: string | null;
+  reset_token_expires_at: Date | null;
+  otp_attempts: number;
+  otp_expires_at: Date | null;
+  two_fa: boolean;
+  otp_hash: string | null;
+  otp_last_sent_at: Date | null;
+}| null
 @Injectable()
 export class AuthService {
   constructor(
@@ -23,7 +42,7 @@ export class AuthService {
     private Token: TokensService,
     private emailService: EmailService,
     private otpService: OtpService,
-  ) {}
+  ) { }
 
   async signup(SignUpdata: SignUpDto) {
     const { email } = SignUpdata;
@@ -39,6 +58,21 @@ export class AuthService {
     };
   }
 
+  async start2fa(user: User) {
+    if (user) {
+      await this.otpService.sendOtp(user);
+      const tempToken = this.jwt.sign(
+        { sub: user.id, twoFactorPending: true },
+        {
+          secret: this.config.getOrThrow<string>('TEMP_TOKEN_SECRET'),
+          expiresIn: '10m',
+        },
+      );
+      return { twoFactorRequired: true, tempToken };
+    }
+    else
+      throw new NotFoundException("User Not Found")
+  }
   async login(LogInData: LoginDTO) {
     const { email, password } = LogInData;
 
@@ -51,15 +85,7 @@ export class AuthService {
       throw new UnauthorizedException('incorrect email or password ');
 
     if (user.two_fa) {
-      await this.otpService.sendOtp(user);
-      const tempToken = this.jwt.sign(
-        { sub: user.id, twoFactorPending: true },
-        {
-          secret: this.config.getOrThrow<string>('TEMP_TOKEN_SECRET'),
-          expiresIn: '10m',
-        },
-      );
-      return { twoFactorRequired: true, tempToken };
+        return this.start2fa(user)
     }
 
     const { accessToken, refreshToken } = this.Token.generateTokens(
@@ -73,7 +99,7 @@ export class AuthService {
 
   async refreshToken(token: string) {
     let payload;
-    
+
     try {
       payload = this.jwt.verify(token, {
         secret: this.config.getOrThrow<string>('REFRESH_TOKEN_SECRET'),
@@ -162,12 +188,16 @@ export class AuthService {
       message: 'Password has been reset successfully',
     };
   }
-  async logout(userId: string) {
+  async logout(userId: string,res:Response) {
+    console.log('hi');
     const user = await this.userService.findUserbyId(userId);
     if (!user) {
       throw new NotFoundException('User not found');
     }
     await this.userService.updateUserToken(userId, null);
+    res.clearCookie('refreshToken', {
+      path: '/auth/refresh',
+    });
     return {
       message: 'Logged out successfully',
     };
@@ -213,8 +243,6 @@ export class AuthService {
   async enableTwoFa(userId: string) {
     const user = await this.userService.findUserbyId(userId);
     if (!user) throw new NotFoundException('User not found');
-    if (!user.password_hash)
-      throw new BadRequestException('Set a password before enabling 2FA');
     if (user.two_fa) throw new BadRequestException('2FA is already enabled');
 
     await this.userService.update2fa(userId, true);
@@ -234,16 +262,10 @@ export class AuthService {
     if (!data.googleId || !data.email)
       throw new UnauthorizedException('Invalid Google profile');
 
-    const blockIf2fa = (u: { two_fa: boolean }) => {
-      if (u.two_fa)
-        throw new UnauthorizedException(
-          'This account uses 2FA. Sign in with email and password.',
-        );
-    };
+
 
     const byGoogle = await this.userService.findUserbyGoogleID(data.googleId);
     if (byGoogle) {
-      blockIf2fa(byGoogle);
       return byGoogle;
     }
 
@@ -251,7 +273,6 @@ export class AuthService {
     if (byEmail) {
       if (!data.emailVerified)
         throw new UnauthorizedException('Google email is not verified');
-      blockIf2fa(byEmail);
       return this.userService.linkGoogle(byEmail.id, data.googleId);
     }
 

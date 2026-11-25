@@ -124,9 +124,9 @@ export class AuthController {
 
   @Post('logout')
   @UseGuards(AuthenticationGuard)
-  async logout(@Req() req: any) {
+  async logout(@Req() req: any,@Res({passthrough:true}) res:Response) {
     const userid = req.user.sub;
-    return this.auth.logout(userid);
+    return this.auth.logout(userid,res);
   }
   @UseGuards(GoogleAuthGuard)
   @Get('google/login')
