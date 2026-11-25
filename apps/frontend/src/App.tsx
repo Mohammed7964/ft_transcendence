@@ -6,16 +6,18 @@ import { NotFound } from "./Notfound/Notfound";
 import { ForgotPassword } from "./auth/ForgotPassword";
 import { ProtectedRoute } from "./auth/ProtectedRout";
 import { Dashboard } from "./home/Dashboard";
-import {Calendar} from "./home/calendar/calendar"
 import { Toaster } from "react-hot-toast";
+import { Booking } from "./home/booking/Booking"
+import { Availability } from "./home/availibility/Availability"
 import { Profile } from "./home/componenets/Profile";
 import { ResetPassword } from "./auth/RestPassword";
 import { ChangePassword } from "./auth/ChangePassword";
 import { Crm } from "./home/crm/crm";
-import { OrgSettings } from "./home/componenets/OrganizationSettings";
+import { OrgSettings } from "./organization/OrganizationSettings";
 import { TwoFactor } from "./auth/TwoFactor";
+import { Onboarding } from "./auth/Onboarding";
 import { Properties } from "./home/properties/properties";
-
+import { WhatsAppSession } from "./home/whatsapp/WhatsAppSession";
 function App() {
 
 
@@ -29,15 +31,25 @@ function App() {
         <Route path="/two-factor" element={<TwoFactor />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/onboarding"element={<Onboarding/>}/>
         <Route path="*" element={<NotFound />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Navigate to="/crm-dashboard" replace />} />
           <Route path="/crm-dashboard" element={<Dashboard><Crm /></Dashboard>} />
-          <Route path="/calendar" element={<Calendar />} />
-          <Route path="/me" element={<Profile />} />
+          <Route
+            path="/booking"
+            element={<Dashboard><Booking /></Dashboard>}
+          />
+
+          <Route
+            path="/availability"
+            element={<Dashboard><Availability /></Dashboard>}
+          />
+          <Route path="/me" element={<Dashboard> <Profile /></Dashboard>} />
           <Route path="/change-password" element={<ChangePassword />} />
-           <Route path="/organization" element={<OrgSettings/>} />
+           <Route path="/organization" element={<Dashboard><OrgSettings/> </Dashboard> } />
            <Route path="/properties" element={<Dashboard><Properties /></Dashboard>} />
+           <Route path="/whatsapp" element={<Dashboard><WhatsAppSession /></Dashboard>} />
         </Route>
       </Routes>
 

@@ -2,14 +2,16 @@ import { Body, Controller, DefaultValuePipe, Delete, Get, Param, ParseIntPipe, P
 import { AuthenticationGuard } from '../guards/authentication.guard';
 import { UsersService } from './users.service';
 import { NotFoundException } from '@nestjs/common';
-import { UpdateProfileDto } from '../dtos/updateProfile.dto';
+import { UpdateUserDto } from '../dtos/updateUser.dto';
 import { ROLES } from '../decorator/roles.decorator';
-import { AuthorizationGuard } from '../guards/authorization.guard';
-import { request } from 'http';
+import { OnboardingGuard } from '../guards/onbording.guard';
+
+
+
 @Controller('users')
 export class UsersController {
     constructor(private userService: UsersService) { }
-    @UseGuards(AuthenticationGuard)
+    @UseGuards(OnboardingGuard)
     @Get("me")
     async getProfile(@Req()req:any) {
         const userId = req.user.sub
@@ -26,29 +28,17 @@ export class UsersController {
             phone: user.phone,
             role: user.role,
             organization_id: user.organization_id,
-            two_fa:user.two_fa
+            two_fa:user.two_fa,
+            onboarding_completed:user.onboarding_completed
         };
     }
      @UseGuards(AuthenticationGuard)
      @Patch('me')
-     async updateProfile(@Body() newProfileData:UpdateProfileDto,@Req() req:any)
+     async updateProfile(@Body() newProfileData:UpdateUserDto,@Req() req:any)
      {
-        return this.userService.updateUserProfile(newProfileData,req.user.sub)
+        return this.userService.updateUser(newProfileData,req.user.sub)
      }
-     @ROLES('admin')
-     @UseGuards(AuthenticationGuard,AuthorizationGuard)
-     @Get('')
-     listUsers(@Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number)
-     {
-        return this.userService.listAllUsers(page,20);
-     }
-    @ROLES('admin')
-     @UseGuards(AuthenticationGuard,AuthorizationGuard)
-     @Delete(':id')
-     deleteUser(@Param('id') id:string,@Req() request:any)
-     {
-        const userid = request.user.sub;
-        this.userService.deleteUser(id,userid);
-     }
+    
+
 
 }

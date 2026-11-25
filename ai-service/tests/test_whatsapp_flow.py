@@ -78,6 +78,25 @@ class WhatsAppFlowTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await self.message('Hello', 'retry')).status_code, 200)
             model.assert_awaited_once()
 
+    async def test_same_customer_is_isolated_across_agency_sessions(self):
+        second_org = '44444444-4444-4444-8444-444444444444'
+        second_customer = CustomerContext(organization_id=second_org, lead_id=PROPERTY, contact_id=AGENT)
+        async def agency_context(session, chat_id, name):
+            return BackendIdentity('jwt-' + session, CUSTOMER if session == 'agency_one' else second_customer)
+        seen = []
+        async def reply(message, history):
+            seen.append((identity.get().customer.organization_id, len(history)))
+            return ChatResult(reply='Hello')
+        with patch('app.whatsapp.customer_identity', new=AsyncMock(side_effect=agency_context)), \
+             patch('app.whatsapp.chat_with_tools', new=AsyncMock(side_effect=reply)):
+            for session in ('agency_one', 'agency_two'):
+                response = await self.client.post('/whatsapp/webhook', headers={'X-Webhook-Secret': 'secret'}, json={
+                    'event': 'message', 'session': session,
+                    'payload': {'from': CHAT, 'id': 'same-id', 'body': 'Hello'}})
+                self.assertEqual(response.json()['status'], 'replied')
+        self.assertEqual(seen, [(ORG, 0), (second_org, 0)])
+        self.assertEqual(self.send.await_count, 2)
+
     async def test_missing_message_id_is_rejected(self):
         response = await self.message('Hello', '')
         self.assertEqual(response.status_code, 422)

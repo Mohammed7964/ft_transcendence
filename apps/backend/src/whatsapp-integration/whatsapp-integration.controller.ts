@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, ForbiddenException, NotFoundException, Post, Req, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, NotFoundException, Post, Req, Res, ServiceUnavailableException, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { IsString, Matches, MaxLength, IsOptional } from 'class-validator';
 import { timingSafeEqual } from 'crypto';
+import type { Response } from 'express';
 import { AuthenticationGuard } from '../guards/authentication.guard';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -45,6 +46,89 @@ export class WhatsappIntegrationController {
       update: { session_name: body.session },
     });
     return { session: result.session_name, organization_id: result.organization_id };
+  }
+
+  private owner(req: any): string {
+    if (req.user?.role !== 'owner' || !req.user.organizationId) {
+      throw new ForbiddenException('Only an agency owner can manage WhatsApp');
+    }
+    return req.user.organizationId;
+  }
+
+  private async waha(path: string, method = 'GET', body?: object): Promise<globalThis.Response> {
+    const base = this.config.get<string>('WAHA_URL') || 'http://waha:3000';
+    const key = this.config.get<string>('WAHA_API_KEY');
+    if (!key) throw new ServiceUnavailableException('WhatsApp is not configured');
+    try {
+      return await fetch(`${base.replace(/\/$/, '')}${path}`, {
+        method, headers: { 'X-Api-Key': key, 'Content-Type': 'application/json' },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch {
+      throw new ServiceUnavailableException('WhatsApp service is unavailable');
+    }
+  }
+
+  @Get('session')
+  @UseGuards(AuthenticationGuard)
+  async sessionStatus(@Req() req: any) {
+    const organizationId = this.owner(req);
+    const link = await this.prisma.whatsapp_sessions.findUnique({ where: { organization_id: organizationId } });
+    if (!link) return { status: 'NOT_CONFIGURED' };
+    const response = await this.waha(`/api/sessions/${encodeURIComponent(link.session_name)}`);
+    if (response.status === 404) return { status: 'STOPPED' };
+    if (!response.ok) throw new ServiceUnavailableException('Could not get WhatsApp status');
+    const data: any = await response.json();
+    return { status: data.status };
+  }
+
+  @Post('session/start')
+  @UseGuards(AuthenticationGuard)
+  async startSession(@Req() req: any) {
+    const organizationId = this.owner(req);
+    const sessionName = `agency_${organizationId.replace(/-/g, '')}`;
+    const link = await this.prisma.whatsapp_sessions.upsert({
+      where: { organization_id: organizationId },
+      create: { organization_id: organizationId, session_name: sessionName },
+      update: {},
+    });
+    const route = `/api/sessions/${encodeURIComponent(link.session_name)}`;
+    let response = await this.waha(route);
+    if (response.status === 404) {
+      response = await this.waha('/api/sessions/', 'POST', { name: link.session_name, start: true });
+    } else if (response.ok) {
+      const current: any = await response.json();
+      if (current.status !== 'STOPPED' && current.status !== 'FAILED') return { status: current.status };
+      response = await this.waha(`${route}/${current.status === 'FAILED' ? 'restart' : 'start'}`, 'POST');
+    }
+    if (!response.ok) throw new ServiceUnavailableException('Could not start WhatsApp session');
+    const data: any = await response.json();
+    return { status: data.status || 'STARTING' };
+  }
+
+  @Post('session/restart')
+  @UseGuards(AuthenticationGuard)
+  async restartSession(@Req() req: any) {
+    const organizationId = this.owner(req);
+    const link = await this.prisma.whatsapp_sessions.findUnique({ where: { organization_id: organizationId } });
+    if (!link) throw new NotFoundException('Start your WhatsApp session first');
+    const response = await this.waha(`/api/sessions/${encodeURIComponent(link.session_name)}/restart`, 'POST');
+    if (!response.ok) throw new ServiceUnavailableException('Could not restart WhatsApp session');
+    return { status: 'STARTING' };
+  }
+
+  @Get('session/qr')
+  @UseGuards(AuthenticationGuard)
+  async sessionQr(@Req() req: any, @Res() res: Response) {
+    const organizationId = this.owner(req);
+    const link = await this.prisma.whatsapp_sessions.findUnique({ where: { organization_id: organizationId } });
+    if (!link) throw new NotFoundException('Start your WhatsApp session first');
+    const response = await this.waha(`/api/${encodeURIComponent(link.session_name)}/auth/qr`);
+    if (!response.ok) throw new NotFoundException('QR code is not ready');
+    res.set('Cache-Control', 'no-store');
+    res.type(response.headers.get('content-type') || 'image/png');
+    res.send(Buffer.from(await response.arrayBuffer()));
   }
 
   @Post('context')

@@ -1,4 +1,4 @@
-"""One WAHA session: resolve the customer, chat, and confirm selected visits."""
+"""Route WAHA messages to the agency that owns the session."""
 import asyncio
 import hmac
 import logging
@@ -108,13 +108,13 @@ async def reply_to_message(conversation_id, message):
 @router.post('/webhook')
 async def webhook(request: Request):
     secret = os.getenv('WAHA_WEBHOOK_SECRET')
-    session = os.getenv('WAHA_SESSION', 'default')
     if not secret:
         raise HTTPException(503, 'WhatsApp is not configured')
     if not hmac.compare_digest(request.headers.get('X-Webhook-Secret', ''), secret):
         raise HTTPException(401, 'Invalid webhook secret')
     data = await request.json()
-    if data.get('event') != 'message' or data.get('session') != session:
+    session = data.get('session')
+    if data.get('event') != 'message' or not isinstance(session, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', session):
         return {'status': 'ignored'}
     payload = data.get('payload') or {}
     chat_id = payload.get('from', '')
