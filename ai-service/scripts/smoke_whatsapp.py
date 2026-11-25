@@ -95,14 +95,15 @@ async def main():
                 assert len(visits) == 1, visits
                 visit = visits[0]
                 assert visit['property_id'] == property_id
-                assert visit['leads']['visitors']['phone'] == '+' + phone
-                print('PASS owner calendar receives correct property, time, customer and phone number')
                 response = await backend.get(base + '/leads', headers=headers)
                 response.raise_for_status()
-                assert len(response.json()) == 1, response.text
+                leads = response.json()
+                assert len(leads) == 1 and leads[0]['id'] == visit['leadId'], response.text
+                assert leads[0]['phone'] == '+' + phone
+                print('PASS visit uses the correct property and customer lead')
                 print('PASS repeated sender messages reuse the same CRM lead')
                 print(json.dumps({'visit_id': visit['id'], 'property': visit['properties']['title'],
-                                  'starts_at': visit['startAt'], 'phone': visit['leads']['visitors']['phone']}))
+                                  'starts_at': visit['startAt'], 'phone': leads[0]['phone']}))
             finally:
                 response = await backend.delete(base + '/internal/ai/whatsapp/link', headers=headers)
                 response.raise_for_status()

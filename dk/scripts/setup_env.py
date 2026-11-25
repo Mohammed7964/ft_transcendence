@@ -21,6 +21,9 @@ values.update(read_env(folder / '.env'))
 root = read_env(folder.parent / '.env')
 if not values.get('GEMINI_API_KEY'):
     values['GEMINI_API_KEY'] = root.get('GEMINI_API_KEY', '')
+for key, default in {'GOOGLE_CLIENT_ID': 'local-placeholder', 'GOOGLE_CLIENT_SECRET': 'local-placeholder', 'GOOGLE_CALLBACK_URL': 'http://localhost:3000/auth/google/callback'}.items():
+    if not values.get(key):
+        values[key] = default
 for key in ('POSTGRES_PASSWORD', 'ACCESS_TOKEN_SECRET', 'REFRESH_TOKEN_SECRET',
             'TEMP_TOKEN_SECRET', 'AI_API_TOKEN', 'AI_GATEWAY_TOKEN', 'WAHA_API_KEY',
             'WAHA_WEBHOOK_SECRET', 'WAHA_DASHBOARD_PASSWORD', 'AI_RAG_PASSWORD'):

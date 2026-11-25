@@ -34,6 +34,8 @@ services:
       context: ../apps/backend
       dockerfile: ../../dk/backend.Dockerfile
     env_file: .env
+    environment:
+      WAHA_URL: http://waha:3000
     ports:
       - "3000:3000"
     depends_on:
@@ -114,7 +116,6 @@ services:
       WHATSAPP_SWAGGER_USERNAME: ${WAHA_DASHBOARD_USERNAME:-admin}
       WHATSAPP_SWAGGER_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?Run make setup}
       WHATSAPP_DEFAULT_ENGINE: WEBJS
-      WHATSAPP_START_SESSION: ${WAHA_SESSION:-default}
       WAHA_PRINT_QR: "False"
       WHATSAPP_HOOK_URL: http://ai-service:8000/whatsapp/webhook
       WHATSAPP_HOOK_EVENTS: message

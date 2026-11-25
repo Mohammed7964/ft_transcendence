@@ -26,7 +26,9 @@ You do not need to run the AI Makefile separately when using the full Docker sta
 The small backend integration is in
 `apps/backend/src/whatsapp-integration/whatsapp-integration.controller.ts`:
 
-- `POST /internal/ai/whatsapp/link`: owner login required; links session to agency once.
+- `GET /internal/ai/whatsapp/session`: owner gets their session status.
+- `POST /internal/ai/whatsapp/session/start` and `/restart`: owner controls their session.
+- `GET /internal/ai/whatsapp/session/qr`: owner gets their QR code.
 - `POST /internal/ai/whatsapp/context`: private gateway credential required;
   finds/creates the sender's contact/lead and returns a short-lived backend JWT.
 - `DELETE /internal/ai/whatsapp/link`: owner can remove their agency's link.
@@ -40,7 +42,7 @@ BOOK number → save selection → CONFIRM code → booking API → calendar
 
 The customer never provides a JWT or internal CRM/property UUID. The owner never
 sees the conversation in the platform; they see the visit in their calendar.
-The calendar API joins the visit to its property and CRM contact to include phone.
+The booking API stores the visit and associates it with the customer lead.
 
 ## Other existing endpoints
 

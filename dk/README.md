@@ -16,22 +16,10 @@ Schema changes that require data loss stop startup instead of accepting them.
 Open the platform at http://localhost:5173 and create your agency owner account.
 Add real properties and set your calendar working hours, using 30-minute slots.
 
-Link the WhatsApp session to that agency once:
-
-```sh
-make whatsapp-link
-```
-
-Enter your owner email/password (and your email OTP if enabled). This command
-uses the regular login API and saves only the session-to-agency link. It does
-not store your password. Backend access tokens are then issued automatically
-for incoming WhatsApp messages; you never copy a JWT manually.
-
-Open http://localhost:3001/dashboard. The login values are
-`WAHA_DASHBOARD_USERNAME` and `WAHA_DASHBOARD_PASSWORD` in `dk/.env`.
-Scan the session QR with your phone: WhatsApp → Linked devices → Link a device.
-Do not use the agency's own phone to test incoming messages; use another phone.
-WAHA is ready to chat when the `default` session says `WORKING`.
+Open the platform's **WhatsApp** page as the agency owner and click **Start session**.
+Scan the QR code using WhatsApp → Linked devices → Link a device. The page shows
+the connection status and provides a restart button. Each agency has its own
+session. Use another phone to send a test message to the connected number.
 
 ## Customer flow
 
@@ -41,7 +29,7 @@ WAHA is ready to chat when the `default` session says `WORKING`.
 4. The customer sends `BOOK 1` to select a numbered slot.
 5. The AI asks for `CONFIRM ABC123` with a code for that selection.
 6. Only that explicit confirmation creates a visit. The slot is checked again first.
-7. The owner sees the property, customer phone, date, and time in the calendar.
+7. The visit is stored in the backend and appears in the booking page.
 
 Calendar data refreshes every 15 seconds. No conversation is shown in the app.
 Chat history, selections, and already-handled message IDs stay in the AI's
@@ -59,8 +47,8 @@ make up                    # Rebuilds and starts them again.
 The AI API is at http://localhost:8000/docs and WAHA at http://localhost:3001.
 Both are bound to localhost. The backend is at http://localhost:3000.
 
-This is deliberately a small learning MVP: one agency, one WAHA session named
-`default`, one AI worker, text messages, and 30-minute visits. Voice, media,
+This is a small learning MVP with one WhatsApp session per agency, one AI worker,
+text messages, and 30-minute visits. Voice, media,
 conversation dashboards, and advanced sales automation are not included.
 Do not run `make fclean` unless you intend to remove the database and the linked
 WhatsApp session. The external `ai_service_data` volume is kept separately.
@@ -75,7 +63,7 @@ docker compose exec -T ai-service python -m scripts.smoke_whatsapp
 
 It creates a test agency/property, simulates Gemini and outgoing WhatsApp delivery,
 and uses the real CRM, availability and booking APIs. It checks confirmation,
-duplicate delivery, and the calendar property/time/phone data. It unlinks its
+duplicate delivery, and the visit and customer lead. It unlinks its
 test agency afterward. It sends no actual WhatsApp messages. Do not run this
 smoke test after linking your real agency: the default session already belongs
 to you and the backend will reject the test link.

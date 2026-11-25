@@ -186,7 +186,7 @@ export const Profile = () => {
         }
 
         try {
-            console.log(data)
+
             const res = await apiFetch("/users/me", {
                 method: "PATCH",
                 headers: {
