@@ -69,12 +69,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 }, []);
    const logout = async () => {
   try {
-    await fetch(`${API_URL}/auth/logout`, {
-      method: "POST",
-      headers:{
-        "Authorization":`Bearer ${accessToken}`
-      },
-    });
+    await apiFetch("/auth/logout", { method: "POST" });
   } catch (error) {
     console.error(error);
   } finally {

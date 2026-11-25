@@ -17,7 +17,7 @@ export const ProtectedRoute = () => {
   if (isLoading) return <div><Loading/></div>; 
 
   if (!accessToken) return <Navigate to="/login" replace />;
-  if(!user.organization_id)
+  if(!user?.organization_id)
     return <Navigate to="/onboarding" replace />;
   return <Outlet />;
 };

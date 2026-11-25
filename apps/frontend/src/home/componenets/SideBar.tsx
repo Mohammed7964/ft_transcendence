@@ -16,7 +16,7 @@ const CrmIcon = () => (
 );
 
 const CalendarIcon = () => (
-  <CiCalendar className="text-xl"/>
+  <CiCalendar className="text-xl" />
 );
 
 const AvailabilityIcon = () => (
@@ -31,7 +31,7 @@ const OrganizationIcon = () => (
 );
 
 const ChevronIcon = ({ className = "" }: IconProps) => (
- <MdKeyboardArrowRight  className={className}></MdKeyboardArrowRight>
+  <MdKeyboardArrowRight className={className}></MdKeyboardArrowRight>
 );
 
 type NavItem = {
@@ -45,7 +45,7 @@ const navItems: NavItem[] = [
   { name: "Booking", href: "/booking", icon: CalendarIcon },
   { name: "Availability", href: "/availability", icon: AvailabilityIcon },
   { name: "Properties", href: "/properties", icon: PropertiesIcon },
-  {name:"Organization",href:"/organization",icon:OrganizationIcon}
+  { name: "Organization", href: "/organization", icon: OrganizationIcon }
 ];
 
 interface SidebarProps {
@@ -96,11 +96,10 @@ export const Sidebar = ({ userName, userEmail }: SidebarProps) => {
 
       {/* Main sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex h-screen w-72 shrink-0 flex-col border-r border-slate-200 bg-white shadow-xl transition-all duration-300 ease-in-out md:sticky md:z-auto md:w-64 md:shadow-none ${
-          isCollapsed
-            ? "w-0 -translate-x-full opacity-0 pointer-events-none border-r-0 overflow-hidden"
-            : "opacity-100"
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 flex h-screen shrink-0 flex-col border-r border-slate-200 bg-white shadow-xl transition-all duration-300 ease-in-out md:sticky md:top-0 md:z-auto md:shadow-none ${isCollapsed
+            ? "w-0 md:w-0 -translate-x-full opacity-0 pointer-events-none border-r-0 overflow-hidden"
+            : "w-72 md:w-64 translate-x-0 opacity-100"
+          }`}
       >
         {/* Brand + Toggle button (ChatGPT style) */}
         <div className="flex items-center justify-between px-5 py-5 border-b border-slate-100">
@@ -126,11 +125,10 @@ export const Sidebar = ({ userName, userEmail }: SidebarProps) => {
                 key={item.href}
                 to={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                  isActive
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${isActive
                     ? "bg-blue-50 text-blue-600 font-semibold"
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                }`}
+                  }`}
               >
                 <Icon />
                 {item.name}
