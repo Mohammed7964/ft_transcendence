@@ -48,6 +48,9 @@ export const Properties = () => {
     const [bedrooms, setBedrooms] = useState("")
     const [minPrice, setMinPrice] = useState("");
     const [maxPrice, setMaxPrice] = useState("");
+    const [page, setPage] = useState(1);
+    const limit = 3;
+
     const load = async () => {
             setError(false)
             setLoading(true)
@@ -60,7 +63,8 @@ export const Properties = () => {
                 if (bedrooms) params.set("bedrooms", bedrooms);
                 if (maxPrice) params.set("maxPrice", maxPrice);
                 if (minPrice) params.set("minPrice", minPrice);
-
+                params.set("page", String(page));
+                params.set("limit", String(limit));
                 const res = await apiFetch(`/properties?${params}`);
                 if (!res.ok)
                 {
@@ -76,7 +80,7 @@ export const Properties = () => {
 
         useEffect(() => {
             load();
-    }, [city, listingType, sort, property_type, bedrooms, maxPrice, minPrice])
+    }, [city, listingType, sort, property_type, bedrooms, maxPrice, minPrice, page])
     const hasFilters = city !== "" || listingType !== "" || property_type !== "" || bedrooms !== "" || minPrice !== "" || maxPrice !== "";
     return (
         <div>
@@ -84,26 +88,26 @@ export const Properties = () => {
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Properties</h1>
             <p className="text-sm text-slate-600">All listings of your agency.</p>
             <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-3 items-center">
-            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={city} onChange={(e) => setCity(e.target.value)}>
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={city} onChange={(e) => {setCity(e.target.value); setPage(1);}}>
                 <option value="">All cities</option>
                 <option value="Marrakech">Marrakech</option>
                 <option value="Casablanca">Casablanca</option>
                 <option value="Rabat">Rabat</option>
             </select>
 
-            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={listingType} onChange={(e) => setListingType(e.target.value)}>
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={listingType} onChange={(e) => {setListingType(e.target.value); setPage(1);}}>
                 <option value="">All listings</option>
                 <option value="sale">For sale</option>
                 <option value="rent">For rent</option>
             </select>
 
-            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={sort} onChange={(e) => setSort(e.target.value)}>
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={sort} onChange={(e) => {setSort(e.target.value);setPage(1);}}>
                 <option value="newest">Newest first</option>
                 <option value="price_asc">Price: low to high</option>
                 <option value="price_desc">Price: high to low</option>
             </select>
 
-            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={property_type} onChange={(e) => setProperty_Type(e.target.value)}>
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={property_type} onChange={(e) => {setProperty_Type(e.target.value); setPage(1);}}>
                 <option value="">All types</option>
                 <option value="apartment">Apartment</option>
                 <option value="villa">Villa</option>
@@ -113,7 +117,7 @@ export const Properties = () => {
                 <option value="office">Office</option>
             </select>
 
-            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={bedrooms} onChange={(e) => setBedrooms(e.target.value)}>
+            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={bedrooms} onChange={(e) => {setBedrooms(e.target.value); setPage(1);}}>
                 <option value="">Any</option>
                 <option value="1">1+</option>
                 <option value="2">2+</option>
@@ -124,12 +128,12 @@ export const Properties = () => {
             <input type="number" placeholder="Min price"
                     className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"
                     value={minPrice} onChange={(e) => {
-                        if (Number(e.target.value) >= 0) setMinPrice(e.target.value);
+                        if (Number(e.target.value) >= 0) {setMinPrice(e.target.value); setPage(1);}
                     }}/>
             <input type="number" placeholder="Max price" 
                     className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"
                     value={maxPrice} onChange={(e) => {
-                        if (Number(e.target.value) >= 0) setMaxPrice(e.target.value);
+                        if (Number(e.target.value) >= 0) {setMaxPrice(e.target.value);setPage(1);}
                     }}/>
             </div>
             {loading && (
@@ -142,7 +146,7 @@ export const Properties = () => {
                 <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
                     <h2 className="text-lg font-extrabold text-slate-900">No properties match</h2>
                     <p className="text-sm text-slate-600 max-w-sm">Try changing or clearing your filters.</p>
-                    <button onClick={() => { setCity(""); setListingType(""); setProperty_Type(""); setBedrooms(""); setMaxPrice(""); setMinPrice("");}} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                    <button onClick={() => { setCity(""); setListingType(""); setProperty_Type(""); setBedrooms(""); setMaxPrice(""); setMinPrice(""); setPage(1);}} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
                         Clear all filters
                     </button>
                 </div>
@@ -166,6 +170,11 @@ export const Properties = () => {
                 {properties.map((p) => (
                     <PropertyCard key={p.id} p ={p} />
                 ))}
+            </div>
+            <div className="flex items-center justify-center gap-3 mt-6">
+                <button onClick={() => setPage(page - 1)} disabled={page === 1} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50">Previous</button>
+                <span className="text-sm text-slate-600">Page {page}</span>
+                <button onClick={() => setPage(page + 1)} disabled={properties.length < limit} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50">Next</button>
             </div>
         </div>
     );
