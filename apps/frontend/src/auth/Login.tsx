@@ -21,7 +21,11 @@ interface InputProps {
   autoComplete?: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
-
+const GOOGLE_ERRORS: Record<string, string> = {
+  cancelled: "Google sign-in was cancelled.",
+  unverified: "Your Google email is not verified.",
+  google: "Google sign-in failed. Please try again.",
+};
 const InputLogin = ({
   name,
   type,
@@ -67,6 +71,14 @@ export const Login = () => {
     password: "",
   });
 
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    const code = searchParams.get("error");
+    if (!code) return;
+    toast.error(GOOGLE_ERRORS[code] ?? GOOGLE_ERRORS.google);
+    setSearchParams({}, { replace: true }); // remove ?error from the URL so a refresh doesn't repeat the toast
+  }, []);
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setCredentials({
       ...credentials,
@@ -77,15 +89,7 @@ export const Login = () => {
   const { setAccessToken, setUser } = useAuth();
 
   const handleSubmit = async (e: React.ChangeEvent<HTMLFormElement>) => {
-    
     e.preventDefault();
-  
-
-    // useEffect(() => {
-    //   if (searchParams.get("error")) {
-    //     toast.error("Google sign-in failed. Please try again.");
-    //   }
-    // }, [searchParams]);
     try {
       const response = await apiFetch("/auth/login", {
         method: "POST",
@@ -104,7 +108,6 @@ export const Login = () => {
         return;
       }
 
-      // 2FA required: go to the code page
       if (data.twoFactorRequired) {
         toast.success("We sent a verification code to your email.");
         navigate("/two-factor", {

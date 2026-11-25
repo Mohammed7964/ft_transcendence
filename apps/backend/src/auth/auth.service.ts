@@ -32,7 +32,7 @@ export type User = {
   two_fa: boolean;
   otp_hash: string | null;
   otp_last_sent_at: Date | null;
-}| null
+} | null;
 @Injectable()
 export class AuthService {
   constructor(
@@ -42,7 +42,7 @@ export class AuthService {
     private Token: TokensService,
     private emailService: EmailService,
     private otpService: OtpService,
-  ) { }
+  ) {}
 
   async signup(SignUpdata: SignUpDto) {
     const { email } = SignUpdata;
@@ -58,20 +58,16 @@ export class AuthService {
     };
   }
 
-  async start2fa(user: User) {
-    if (user) {
-      await this.otpService.sendOtp(user);
-      const tempToken = this.jwt.sign(
-        { sub: user.id, twoFactorPending: true },
-        {
-          secret: this.config.getOrThrow<string>('TEMP_TOKEN_SECRET'),
-          expiresIn: '10m',
-        },
-      );
-      return { twoFactorRequired: true, tempToken };
-    }
-    else
-      throw new NotFoundException("User Not Found")
+  async start2fa(user: any) {
+    await this.otpService.sendOtp(user);
+    const tempToken = this.jwt.sign(
+      { sub: user.id, twoFactorPending: true },
+      {
+        secret: this.config.getOrThrow<string>('TEMP_TOKEN_SECRET'),
+        expiresIn: '10m',
+      },
+    );
+    return { twoFactorRequired: true as const, tempToken };
   }
   async login(LogInData: LoginDTO) {
     const { email, password } = LogInData;
@@ -85,7 +81,7 @@ export class AuthService {
       throw new UnauthorizedException('incorrect email or password ');
 
     if (user.two_fa) {
-        return this.start2fa(user)
+      return this.start2fa(user);
     }
 
     const { accessToken, refreshToken } = this.Token.generateTokens(
@@ -188,8 +184,8 @@ export class AuthService {
       message: 'Password has been reset successfully',
     };
   }
-  async logout(userId: string,res:Response) {
-    console.log('hi');
+  async logout(userId: string, res: Response) {
+
     const user = await this.userService.findUserbyId(userId);
     if (!user) {
       throw new NotFoundException('User not found');
@@ -262,18 +258,20 @@ export class AuthService {
     if (!data.googleId || !data.email)
       throw new UnauthorizedException('Invalid Google profile');
 
-
-
     const byGoogle = await this.userService.findUserbyGoogleID(data.googleId);
     if (byGoogle) {
-      return byGoogle;
+      return byGoogle.two_fa ? this.start2fa(byGoogle) : byGoogle;
     }
 
     const byEmail = await this.userService.findUserbyEmail(data.email);
     if (byEmail) {
       if (!data.emailVerified)
         throw new UnauthorizedException('Google email is not verified');
-      return this.userService.linkGoogle(byEmail.id, data.googleId);
+      const linked = await this.userService.linkGoogle(
+        byEmail.id,
+        data.googleId,
+      );
+      return byEmail.two_fa ? this.start2fa(byEmail) : linked;
     }
 
     return this.userService.createGoogleUser(data);
