@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   UseGuards,
+  UseFilters,
   Req,
   Res,
   HttpCode,
@@ -26,7 +27,7 @@ import { OnboardingGuard } from '../guards/onbording.guard';
 import { OnboardingDto } from '../dtos/Onboarding.dto';
 import { TokensService } from '../tokens/tokens.service';
 import { ConfigService } from '@nestjs/config';
-
+import {GoogleAuthExceptionFilter} from "../auth/filters/google-auth.filter"
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -124,33 +125,44 @@ export class AuthController {
 
   @Post('logout')
   @UseGuards(AuthenticationGuard)
-  async logout(@Req() req: any,@Res({passthrough:true}) res:Response) {
+  async logout(@Req() req: any, @Res({ passthrough: true }) res: Response) {
     const userid = req.user.sub;
-    return this.auth.logout(userid,res);
+    return this.auth.logout(userid, res);
   }
   @UseGuards(GoogleAuthGuard)
   @Get('google/login')
   async googleLogin() {
     return { message: 'Google login endpoint' };
   }
+  
   @UseGuards(GoogleAuthGuard)
+  @UseFilters(GoogleAuthExceptionFilter)
   @Get('google/callback')
   async googleCallback(@Req() req: any, @Res() res: Response) {
     const front =
       this.config.get<string>('FRONTEND_URL') ?? 'http://localhost:5173';
-
-    const user = await this.auth.validateGoogleUser(req.user);
-    const { refreshToken } = this.token.generateTokens(
-      user.id,
-      user.organization_id,
-      user.role,
-    );
-    await this.token.saveToken(refreshToken, user.id);
-    this.auth.setRefreshCookie(res, refreshToken);
-
-    return res.redirect(
-      `${front}${user.organization_id ? '/dashboard' : '/onboarding'}`,
-    );
+    try {
+      const user = await this.auth.validateGoogleUser(req.user);
+      if ('twoFactorRequired' in user) {
+        return res.redirect(`${front}/two-factor#tempToken=${user.tempToken}`);
+      }
+      const { refreshToken } = this.token.generateTokens(
+        user.id,
+        user.organization_id,
+        user.role,
+      );
+      await this.token.saveToken(refreshToken, user.id);
+      this.auth.setRefreshCookie(res, refreshToken);
+      return res.redirect(
+        `${front}${user.organization_id ? '/dashboard' : '/onboarding'}`,
+      );
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Google authentication failed';
+      return res.redirect(
+        `${front}/login?error=${encodeURIComponent(message)}`,
+      );
+    }
   }
 
   @UseGuards(OnboardingGuard)
