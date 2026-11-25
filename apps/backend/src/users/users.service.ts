@@ -196,7 +196,6 @@ export class UsersService {
       where: { id: userId },
       data: {
         google_id: googleId,
-        password_hash: null, 
         token_hash: null,
       },
     });

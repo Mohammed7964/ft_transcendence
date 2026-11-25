@@ -44,9 +44,9 @@ function App() {
             path="/availability"
             element={<Dashboard><Availability /></Dashboard>}
           />
-          <Route path="/me" element={<Profile />} />
+          <Route path="/me" element={<Dashboard> <Profile /></Dashboard>} />
           <Route path="/change-password" element={<ChangePassword />} />
-           <Route path="/organization" element={<OrgSettings/>} />
+           <Route path="/organization" element={<Dashboard><OrgSettings/> </Dashboard> } />
            {/* <Route path="/properties" element={<Dashboard><Properties/></Dashboard>} /> */}
         </Route>
       </Routes>
