@@ -26,13 +26,12 @@ export class OrganizationService {
       },
     });
     if (!User) throw new NotFoundException('User Not Found');
+    if(!User.password_hash)
+        throw new NotFoundException('Set your password via "Forgot Password" to delete the organization.');
     if (User.password_hash) {
       const isMatch = await bcrypt.compare(userPassword, User.password_hash);
       if (!isMatch) throw new ForbiddenException('Incorrect password');
     }
-    if(User.google_id)
-        //send otp later
-         throw new ForbiddenException('you need otp');
     const org = await this.getOrganizationById(id);
     if (!org) throw new NotFoundException('Organization Not Found');
     await this.prisma.organizations.delete({
