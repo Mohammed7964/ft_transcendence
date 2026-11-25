@@ -77,19 +77,20 @@ export const Login = () => {
   const { setAccessToken, setUser } = useAuth();
 
   const handleSubmit = async (e: React.ChangeEvent<HTMLFormElement>) => {
+    
     e.preventDefault();
-    const [searchParams] = useSearchParams();
+  
 
-    useEffect(() => {
-      if (searchParams.get("error")) {
-        toast.error("Google sign-in failed. Please try again.");
-      }
-    }, [searchParams]);
+    // useEffect(() => {
+    //   if (searchParams.get("error")) {
+    //     toast.error("Google sign-in failed. Please try again.");
+    //   }
+    // }, [searchParams]);
     try {
       const response = await apiFetch("/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
+        // credentials: "include",
         body: JSON.stringify(credentials),
       });
 

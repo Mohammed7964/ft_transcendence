@@ -51,9 +51,9 @@ export const OrgSettings = () => {
   const Username = `${user?.first_name} ${user?.last_name}`;
   return (
     <div className="flex min-h-screen min-w-0 bg-slate-100">
-      <Sidebar userName={Username} userEmail={user.email}></Sidebar>
+      {/* <Sidebar userName={Username} userEmail={user.email}></Sidebar> */}
 
-      <main className="min-w-0 flex overflow-x-hidden p-4 sm:p-6 lg:p-8">
+      <main className="min-w-0 flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-8">
         <div className="mx-auto w-full max-w-6xl">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
