@@ -14,7 +14,6 @@ export type Lead = {
   score: string;
   created_at: string;
   notes?: string;
-  isExample?: boolean;
 };
 
 
