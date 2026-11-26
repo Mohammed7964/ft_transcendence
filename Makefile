@@ -1,4 +1,4 @@
-all up down logs fclean re:
+all setup up whatsapp-link status down logs fclean re:
 	@$(MAKE) -C dk $@
 
-.PHONY: all up down logs fclean re
+.PHONY: all setup up whatsapp-link status down logs fclean re

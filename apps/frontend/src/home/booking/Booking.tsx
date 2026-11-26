@@ -8,7 +8,6 @@ import { BookingHeader } from "./BookingHeader";
 import { BookingStats } from "./BookingStats";
 import { BookingToolbar } from "./BookingToolbar";
 import { CreateVisitModal } from "./CreateVisitModal";
-import { InsightCard } from "./InsightCard";
 import { VisitDetails } from "./VisitDetails";
 import { WeekCalendar } from "./WeekCalendar";
 import type { CalendarDay } from "./WeekCalendar";
@@ -140,11 +139,6 @@ export const Booking = () => {
           </aside>
         </section>
 
-        <section className="grid gap-3 md:grid-cols-3">
-          <InsightCard title="Private Chauffeur Assigned" text="Dispatch status from the live visit workflow." />
-          <InsightCard title="IoT Digital Pass Validated" text="Property access details remain backend controlled." />
-          <InsightCard title="Automated Feedback Trigger" text="Follow-up actions can be attached to completed visits." />
-        </section>
       </div>
       {createOpen && (
         <CreateVisitModal

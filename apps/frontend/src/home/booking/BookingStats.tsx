@@ -5,8 +5,8 @@ type BookingStatsProps = { visits: Visit[] };
 export function BookingStats({ visits }: BookingStatsProps) {
   const count = (status: string) => visits.filter((visit) => visit.status.toLowerCase() === status).length;
   const cards = [
-    ["Today's visits", count("confirmed"), "Scheduled"],
-    ["AI auto-booked", `${visits.length ? Math.round((count("confirmed") / visits.length) * 100) : 0}%`, "Autonomous"],
+    ["Today's visits", visits.filter((visit) => new Date(visit.startAt).toDateString() === new Date().toDateString() && visit.status.toLowerCase() !== "cancelled").length, "Scheduled"],
+    ["Confirmed", count("confirmed"), "Visits"],
     ["Pending approvals", count("pending"), "Requests"],
     ["Cancelled", count("cancelled"), "Records"],
   ];

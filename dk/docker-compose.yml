@@ -8,7 +8,7 @@ services:
       context: ./nginx
       dockerfile: nginx.Dockerfile
     ports:
-      - "5173:443"          # the only port exposed to the host
+      - "5173:443"          # the only port exposed to the host (HTTPS)
     depends_on:
       - frontend
       - backend
@@ -41,12 +41,20 @@ services:
       context: ../apps/backend
       dockerfile: ../../dk/backend.Dockerfile
     env_file: .env
+    environment:
+      WAHA_URL: http://waha:3000
     volumes:
       - ../apps/backend:/app
       - /app/node_modules
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
     networks:
       - frontend_net
       - backend_net
@@ -63,7 +71,7 @@ services:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
     networks:
       - backend_net
     restart: unless-stopped
@@ -75,17 +83,27 @@ services:
       dockerfile: Dockerfile
     env_file: .env
     environment:
+      RAG_ENABLED: ${RAG_ENABLED:-true}
+      AI_RAG_DATABASE_URL: postgresql://ai_user:${AI_RAG_PASSWORD:?Run make setup}@ai-rag-db:5432/ai_knowledge
       BACKEND_URL: http://backend:3000
-      AI_RAG_DATABASE_URL: postgresql://ai_user:${AI_RAG_PASSWORD}@ai-rag-db:5432/ai_knowledge
+      PROPERTY_SOURCE: backend
+      BOOKING_ENABLED: "true"
+      AI_DATABASE_PATH: /app/data/conversations.db
+      WAHA_URL: http://waha:3000
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     volumes:
       - ../ai-service/app:/app/app
-      - ai_data:/app/data
+      - ai_service_data:/app/data
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
       ai-rag-db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     networks:
       - frontend_net
       - backend_net
@@ -97,7 +115,7 @@ services:
     environment:
       POSTGRES_DB: ai_knowledge
       POSTGRES_USER: ai_user
-      POSTGRES_PASSWORD: ${AI_RAG_PASSWORD}
+      POSTGRES_PASSWORD: ${AI_RAG_PASSWORD:?Run make setup}
     volumes:
       - ai_rag_data:/var/lib/postgresql/data
       - ../ai-service/database/rag.sql:/docker-entrypoint-initdb.d/01-rag.sql:ro
@@ -105,7 +123,31 @@ services:
       test: ["CMD-SHELL", "pg_isready -U ai_user -d ai_knowledge"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+    networks:
+      - backend_net
+    restart: unless-stopped
+
+  waha:                     # WhatsApp gateway (reached only inside Docker)
+    container_name: waha
+    image: ${WAHA_IMAGE:-devlikeapro/waha:latest}
+    environment:
+      WAHA_API_KEY: ${WAHA_API_KEY:?Run make setup}
+      WHATSAPP_API_KEY: ${WAHA_API_KEY:?Run make setup}
+      WAHA_DASHBOARD_USERNAME: ${WAHA_DASHBOARD_USERNAME:-admin}
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?Run make setup}
+      WHATSAPP_SWAGGER_USERNAME: ${WAHA_DASHBOARD_USERNAME:-admin}
+      WHATSAPP_SWAGGER_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?Run make setup}
+      WHATSAPP_DEFAULT_ENGINE: NOWEB
+      WAHA_PRINT_QR: "False"
+      WHATSAPP_HOOK_URL: http://ai-service:8000/whatsapp/webhook
+      WHATSAPP_HOOK_EVENTS: message
+      WHATSAPP_HOOK_CUSTOM_HEADERS: X-Webhook-Secret:${WAHA_WEBHOOK_SECRET:?Run make setup}
+    volumes:
+      - waha_sessions:/app/.sessions
+    depends_on:
+      ai-service:
+        condition: service_healthy
     networks:
       - backend_net
     restart: unless-stopped
@@ -118,5 +160,8 @@ networks:
 
 volumes:
   db_data:
-  ai_data:
   ai_rag_data:
+  waha_sessions:
+  ai_service_data:
+    external: true
+    name: ai_service_data
