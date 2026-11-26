@@ -16,7 +16,8 @@ import { Crm } from "./home/crm/crm";
 import { OrgSettings } from "./organization/OrganizationSettings";
 import { TwoFactor } from "./auth/TwoFactor";
 import { Onboarding } from "./auth/Onboarding";
-// import { Properties } from "./home/properties/Properties";
+import { Properties } from "./home/properties/Properties";
+import { PropertyDetail } from "./home/properties/PropertyDetail";   
 function App() {
 
 
@@ -47,7 +48,8 @@ function App() {
           <Route path="/me" element={<Dashboard> <Profile /></Dashboard>} />
           <Route path="/change-password" element={<ChangePassword />} />
            <Route path="/organization" element={<Dashboard><OrgSettings/> </Dashboard> } />
-           {/* <Route path="/properties" element={<Dashboard><Properties/></Dashboard>} /> */}
+           <Route path="/properties" element={<Dashboard><Properties/></Dashboard>} />
+           <Route path="/properties/:id" element={<Dashboard><PropertyDetail /></Dashboard>} /> 
         </Route>
       </Routes>
 
