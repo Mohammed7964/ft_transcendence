@@ -75,7 +75,7 @@ export const OrgSettings = () => {
                 onSaved={setOrgName}
               />
               <div className="w-full min-w-0 overflow-x-auto">
-                <table className="w-full min-w-175">
+                
                   <TeamMembersCard
                     members={members}
                     currentUserId={user?.id}
@@ -100,7 +100,7 @@ export const OrgSettings = () => {
                       )
                     }
                   />
-                </table>
+      
               </div>
 
               {currentUserRole === "owner" && (
