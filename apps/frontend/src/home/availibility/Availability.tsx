@@ -7,6 +7,8 @@ import type { AvailabilityRule, CalendarException } from "./availabilityApi";
 import { CustomSelect } from "../booking/CustomSelect";
 import { CustomDatePicker } from "../booking/CustomDatePicker";
 import { CustomTimePicker } from "../booking/CustomTimePicker";
+import { weeklyRulesSchema, exceptionSchema } from "./availabilitySchemas"
+import { visitSchema } from "./visitSchema"
 
 const DURATION_OPTIONS = [
   { value: 15, label: "15 minutes" },
@@ -79,11 +81,11 @@ export const Availability = () => {
   const save = async () => {
     if (!user?.id) return;
 
-    const invalidRule = rules.find((rule) => rule.startTime >= rule.endTime);
-    if (invalidRule) {
-      const errorMessage = "Start time must be before end time";
-      setError(errorMessage);
-      toast.error(errorMessage, { position: "top-right" });
+    const parsed = weeklyRulesSchema.safeParse({ slotDuration: duration, rules });
+    if (!parsed.success) {
+      const msg = parsed.error.issues[0].message;
+      setError(msg);
+      toast.error(msg, { position: "top-right" });
       return;
     }
 
@@ -121,6 +123,11 @@ export const Availability = () => {
     setAdding(true);
     setError(null);
     setMessage(null);
+    const parsed = exceptionSchema.safeParse({ date, startTime, endTime, reason });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0].message, { position: "top-right" });
+      return;
+    }
     try {
       const created = await createException({
         userId: user.id,

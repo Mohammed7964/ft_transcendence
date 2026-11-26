@@ -12,20 +12,37 @@ import { nanoid } from 'nanoid';
 import { EmailService } from '../email/email/email.service';
 import { sendEmailDto } from '../dtos/email.dto';
 import { OtpService } from '../otp/otp.service';
-
+import { Response } from 'express';
+export type User = {
+  email: string;
+  id: string;
+  organization_id: string | null;
+  first_name: string;
+  last_name: string;
+  password_hash: string | null;
+  token_hash: string | null;
+  phone: string | null;
+  role: string;
+  created_at: Date;
+  updated_at: Date;
+  reset_token: string | null;
+  reset_token_expires_at: Date | null;
+  otp_attempts: number;
+  otp_expires_at: Date | null;
+  two_fa: boolean;
+  otp_hash: string | null;
+  otp_last_sent_at: Date | null;
+} | null;
 @Injectable()
 export class AuthService {
-
   constructor(
     private jwt: JwtService,
     private config: ConfigService,
     private userService: UsersService,
     private Token: TokensService,
     private emailService: EmailService,
-    private otpService: OtpService
-  ) {
-
-  }
+    private otpService: OtpService,
+  ) {}
 
   async signup(SignUpdata: SignUpDto) {
     const { email } = SignUpdata;
@@ -41,26 +58,30 @@ export class AuthService {
     };
   }
 
+  async start2fa(user: any) {
+    await this.otpService.sendOtp(user);
+    const tempToken = this.jwt.sign(
+      { sub: user.id, twoFactorPending: true },
+      {
+        secret: this.config.getOrThrow<string>('TEMP_TOKEN_SECRET'),
+        expiresIn: '10m',
+      },
+    );
+    return { twoFactorRequired: true as const, tempToken };
+  }
   async login(LogInData: LoginDTO) {
     const { email, password } = LogInData;
 
     const user = await this.userService.findUserbyEmail(email);
-    if (!user) throw new UnauthorizedException('incorrect email or password ');
+    if (!user || !user.password_hash)
+      throw new UnauthorizedException('incorrect email or password ');
 
     const isMatch = await bcrypt.compare(password, user.password_hash);
-    if (!isMatch) throw new UnauthorizedException('incorrect email or password ');
-
+    if (!isMatch)
+      throw new UnauthorizedException('incorrect email or password ');
 
     if (user.two_fa) {
-      await this.otpService.sendOtp(user);
-      const tempToken = this.jwt.sign(
-        { sub: user.id, twoFactorPending: true },
-        {
-          secret: this.config.getOrThrow<string>('TEMP_TOKEN_SECRET'),
-          expiresIn: '10m',
-        },
-      );
-      return { twoFactorRequired: true, tempToken };
+      return this.start2fa(user);
     }
 
     const { accessToken, refreshToken } = this.Token.generateTokens(
@@ -73,14 +94,13 @@ export class AuthService {
   }
 
   async refreshToken(token: string) {
-
     let payload;
+
     try {
       payload = this.jwt.verify(token, {
         secret: this.config.getOrThrow<string>('REFRESH_TOKEN_SECRET'),
       });
     } catch {
-
       throw new UnauthorizedException('invalid refresh token');
     }
     const user = await this.userService.findUserbyId(payload.sub);
@@ -100,9 +120,20 @@ export class AuthService {
     await this.Token.saveToken(refreshToken, payload.sub);
     return { accessToken, refreshToken };
   }
+  setRefreshCookie(res: Response, refreshToken: string) {
+    res.cookie('refreshToken', refreshToken, {
+      httpOnly: true,
+      secure: false, // true in prod (https)
+      sameSite: 'strict',
+      path: '/auth/refresh',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+  }
   async changePassword(chpassdata: changePasswordDto, userId: string) {
     const user = await this.userService.findUserbyId(userId);
-    if (!user) throw new NotFoundException('there is no user with this id');
+    if (!user) throw new NotFoundException('User not found');
+    if (!user.password_hash)
+      throw new BadRequestException('No password set, use forgot password');
     const isMatch = await bcrypt.compare(
       chpassdata.OldPassword,
       user.password_hash,
@@ -153,12 +184,16 @@ export class AuthService {
       message: 'Password has been reset successfully',
     };
   }
-  async logout(userId: string) {
+  async logout(userId: string, res: Response) {
+
     const user = await this.userService.findUserbyId(userId);
     if (!user) {
       throw new NotFoundException('User not found');
     }
     await this.userService.updateUserToken(userId, null);
+    res.clearCookie('refreshToken', {
+      path: '/auth/refresh',
+    });
     return {
       message: 'Logged out successfully',
     };
@@ -173,13 +208,12 @@ export class AuthService {
       throw new UnauthorizedException('Session expired, log in again');
     }
     if (!payload.twoFactorPending) throw new UnauthorizedException();
-    const user = await this.userService.findUserbyId(payload.sub)
-    if (!user)
-      throw new NotFoundException("User not Found")
-    await this.otpService.sendOtp(user)
+    const user = await this.userService.findUserbyId(payload.sub);
+    if (!user) throw new NotFoundException('User not Found');
+    await this.otpService.sendOtp(user);
     return {
-      message: "Check your email. The otp code expires in 10 minutes."
-    }
+      message: 'Check your email. The otp code expires in 10 minutes.',
+    };
   }
   async verifyLoginOtp(tempToken: string, code: string) {
     let payload;
@@ -219,5 +253,47 @@ export class AuthService {
     await this.userService.update2fa(userId, false);
     await this.userService.clearOtp(userId);
     return { message: '2FA disabled successfully' };
+  }
+  async validateGoogleUser(data: any) {
+    if (!data.googleId || !data.email)
+      throw new UnauthorizedException('Invalid Google profile');
+
+    const byGoogle = await this.userService.findUserbyGoogleID(data.googleId);
+    if (byGoogle) {
+      return byGoogle.two_fa ? this.start2fa(byGoogle) : byGoogle;
+    }
+
+    const byEmail = await this.userService.findUserbyEmail(data.email);
+    if (byEmail) {
+      if (!data.emailVerified)
+        throw new UnauthorizedException('Google email is not verified');
+      const linked = await this.userService.linkGoogle(
+        byEmail.id,
+        data.googleId,
+      );
+      return byEmail.two_fa ? this.start2fa(byEmail) : linked;
+    }
+
+    return this.userService.createGoogleUser(data);
+  }
+  async completeOnboarding(userId: string, orgName: string, phone?: string) {
+    const user = await this.userService.findUserbyId(userId);
+    if (!user) throw new NotFoundException('User not found');
+    if (user.organization_id)
+      throw new BadRequestException('Already onboarded');
+
+    const updated = await this.userService.completeOnboarding(
+      userId,
+      orgName,
+      phone,
+    );
+
+    const { accessToken, refreshToken } = this.Token.generateTokens(
+      updated.id,
+      updated.organization_id,
+      updated.role,
+    );
+    await this.Token.saveToken(refreshToken, updated.id);
+    return { accessToken, refreshToken };
   }
 }

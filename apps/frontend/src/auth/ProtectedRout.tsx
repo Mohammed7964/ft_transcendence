@@ -12,11 +12,12 @@ export const Loading = () => {
   );
 };
 export const ProtectedRoute = () => {
-  const { accessToken, isLoading } = useAuth();
+  const { accessToken, isLoading,user } = useAuth();
 
   if (isLoading) return <div><Loading/></div>; 
 
   if (!accessToken) return <Navigate to="/login" replace />;
-
+  if(!user?.organization_id)
+    return <Navigate to="/onboarding" replace />;
   return <Outlet />;
 };

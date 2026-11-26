@@ -7,6 +7,7 @@ import type { AvailabilitySlot, Lead, Property } from "./bookingApi";
 import { dateKey, formatTime } from "./bookingHelpers";
 import { CustomSelect } from "./CustomSelect";
 import { CustomDatePicker } from "./CustomDatePicker";
+import { visitSchema } from "../availibility/visitSchema"
 
 const DURATION_OPTIONS = [
   { value: 15, label: "15 minutes" },
@@ -84,7 +85,17 @@ export function CreateVisitModal({ onClose, onCreated }: CreateVisitModalProps) 
 
     setCreating(true);
     setError(null);
-
+    const parsed = visitSchema.safeParse({
+      property_id: propertyId,
+      lead_id: leadId,
+      starts_at: selectedSlot,
+      duration_minutes: duration,
+      customer_notes: notes || undefined,
+    });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0].message);
+      return;
+    }
     try {
       await createVisit(
         {
@@ -96,7 +107,7 @@ export function CreateVisitModal({ onClose, onCreated }: CreateVisitModalProps) 
           duration_minutes: duration,
           customer_notes: notes.trim() || undefined,
         },
-        user?.organization_id,
+        user?.organizationId,
       );
 
       toast.success("Visit scheduled successfully!", {
