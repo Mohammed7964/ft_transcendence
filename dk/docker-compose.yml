@@ -15,14 +15,17 @@ services:
       - ai-service
     networks:
       - frontend_net
-    restart: always
+    restart: unless-stopped
 
   frontend:
     container_name: frontend
     build:
       context: ../apps/frontend
       dockerfile: ../../dk/frontend.Dockerfile
-    env_file: .env
+    environment:              # only what the frontend needs (no secrets)
+      VITE_API_URL: ${VITE_API_URL}
+      HMR_CLIENT_PORT: ${HMR_CLIENT_PORT}
+      CHOKIDAR_USEPOLLING: ${CHOKIDAR_USEPOLLING:-true}
     volumes:
       - ../apps/frontend:/app
       - /app/node_modules
@@ -30,7 +33,7 @@ services:
       - backend
     networks:
       - frontend_net
-    restart: always
+    restart: unless-stopped
 
   backend:
     container_name: backend
@@ -47,7 +50,7 @@ services:
     networks:
       - frontend_net
       - backend_net
-    restart: always
+    restart: unless-stopped
 
   postgres:
     container_name: postgres
@@ -63,7 +66,7 @@ services:
       retries: 10
     networks:
       - backend_net
-    restart: always
+    restart: unless-stopped
 
   ai-service:
     container_name: ai-service
@@ -79,12 +82,14 @@ services:
       - ../ai-service/app:/app/app
       - ai_data:/app/data
     depends_on:
-      - backend
-      - ai-rag-db
+      backend:
+        condition: service_started
+      ai-rag-db:
+        condition: service_healthy
     networks:
       - frontend_net
       - backend_net
-    restart: always
+    restart: unless-stopped
 
   ai-rag-db:
     container_name: ai-rag-db
@@ -96,9 +101,14 @@ services:
     volumes:
       - ai_rag_data:/var/lib/postgresql/data
       - ../ai-service/database/rag.sql:/docker-entrypoint-initdb.d/01-rag.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_user -d ai_knowledge"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
       - backend_net
-    restart: always
+    restart: unless-stopped
 
 networks:
   frontend_net:
