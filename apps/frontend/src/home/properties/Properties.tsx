@@ -1,5 +1,24 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "../../lib/api";
+import { Link } from "react-router-dom";
+
+export type Property = {
+    id: string;
+    title: string;
+    description: string | null;
+    property_type: string;
+    listing_type: string;
+    price: string;
+    country: string;
+    city: string;
+    address: string | null;
+    bedrooms: number | null;
+    bathrooms: number | null;
+    area: string | null;
+    status: string;
+    created_at: string;
+    updated_at: string;
+};
 
 const statusStyle: Record<string, string> = {
     available: "bg-green-100 text-green-800",
@@ -8,7 +27,7 @@ const statusStyle: Record<string, string> = {
     rented: "bg-slate-100 text-slate-800",
     hidden: "bg-gray-100 text-gray-800"
 }
-const PropertyCard = ({ p }: { p: any }) => (
+const PropertyCard = ({ p }: { p: Property }) => (
     <article className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition flex flex-col">
         {/* "place of the pic" */}
         <div className="relative h-48 bg-slate-200 rounded-t-2xl">
@@ -22,7 +41,9 @@ const PropertyCard = ({ p }: { p: any }) => (
         {/* {body} */}
         <div className="p-4 flex flex-col gap-2 flex-1">
             <p className="text-lg font-extrabold tracking-tight text-slate-900">{Number(p.price).toLocaleString("en-US")} MAD</p>
-            <h2 className="text-[15px] font-semibold text-slate-900">{p.title}</h2>
+            <h2 className="text-[15px] font-semibold text-slate-900">
+                <Link to={`/properties/${p.id}`}>{p.title}</Link>
+            </h2>
             <p className="text-[13px] text-slate-500">{p.city}</p>
             <div className="flex gap-4 text-[13px] text-slate-700">
                 <span>{p.bedrooms} beds</span>
@@ -38,7 +59,7 @@ const PropertyCard = ({ p }: { p: any }) => (
 )
 
 export const Properties = () => {
-    const [properties, setProperties] = useState<any[]>([]);
+    const [properties, setProperties] = useState<Property[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
     const [city, setCity] = useState("");
@@ -51,36 +72,38 @@ export const Properties = () => {
     const [page, setPage] = useState(1);
     const limit = 3;
 
-    const load = async () => {
-            setError(false)
-            setLoading(true)
-            try {
-                const params = new URLSearchParams();
-                if (city) params.set("city", city);
-                if (listingType) params.set("listing_type", listingType);
-                if (sort) params.set("sort", sort);
-                if (property_type) params.set("property_type", property_type);
-                if (bedrooms) params.set("bedrooms", bedrooms);
-                if (maxPrice) params.set("maxPrice", maxPrice);
-                if (minPrice) params.set("minPrice", minPrice);
-                params.set("page", String(page));
-                params.set("limit", String(limit));
-                const res = await apiFetch(`/properties?${params}`);
-                if (!res.ok)
-                {
-                    throw new Error("Failed to load properties")
-                }
-                const data = await res.json();
-                setProperties(data)
-            } catch{
-                setError(true);
-            }
-            setLoading(false);
-        };
+    const [retry, setRetry] = useState(0);
 
-        useEffect(() => {
+    useEffect(() => {
+        const load = async () => {
+
+                try {
+                    const params = new URLSearchParams();
+                    if (city) params.set("city", city);
+                    if (listingType) params.set("listing_type", listingType);
+                    if (sort) params.set("sort", sort);
+                    if (property_type) params.set("property_type", property_type);
+                    if (bedrooms) params.set("bedrooms", bedrooms);
+                    if (maxPrice) params.set("maxPrice", maxPrice);
+                    if (minPrice) params.set("minPrice", minPrice);
+                    params.set("page", String(page));
+                    params.set("limit", String(limit));
+                    const res = await apiFetch(`/properties?${params}`);
+                    if (!res.ok)
+                    {
+                        throw new Error("Failed to load properties")
+                    }
+                    const data = await res.json();
+                    setProperties(data)
+                    setError(false)
+                } catch{
+                    setProperties([]);   // remove cards l9dam
+                    setError(true);
+                }
+                setLoading(false);
+            };
             load();
-    }, [city, listingType, sort, property_type, bedrooms, maxPrice, minPrice, page])
+    }, [city, listingType, sort, property_type, bedrooms, maxPrice, minPrice, page, retry])
     const hasFilters = city !== "" || listingType !== "" || property_type !== "" || bedrooms !== "" || minPrice !== "" || maxPrice !== "";
     return (
         <div>
@@ -163,7 +186,7 @@ export const Properties = () => {
                 <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
                     <h2 className="text-lg font-extrabold text-slate-900">Couldn't load properties</h2>
                     <p className="text-sm text-slate-600 max-w-sm">The server did not answer. Your listings are safe. Check your connection and try again.</p>
-                    <button onClick={load}  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Try again</button>
+                    <button onClick={() => setRetry(retry + 1)}  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Try again</button>
                 </div>
             )}
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
