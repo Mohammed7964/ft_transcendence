@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
-  UseGuards,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StaffUserDto } from '../dtos/StaffUserDto';
@@ -27,7 +26,7 @@ export class OrganizationService {
     });
     if (!User) throw new NotFoundException('User Not Found');
     if(!User.password_hash)
-        throw new NotFoundException('Set your password via "Forgot Password" to delete the organization.');
+        throw new BadRequestException('Set your password via "Forgot Password" to delete the organization.');
     if (User.password_hash) {
       const isMatch = await bcrypt.compare(userPassword, User.password_hash);
       if (!isMatch) throw new ForbiddenException('Incorrect password');
