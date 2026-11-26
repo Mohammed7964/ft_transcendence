@@ -1,13 +1,9 @@
-// Turns the text of a CSV file into a list of rows.
-// The first line is the header: each row becomes { name: "...", phone: "...", ... }.
-// Handles values in quotes: "Big flat, sea view" and "He said ""maybe""".
 export function parseCsv(text: string): Record<string, string>[] {
   const lines: string[][] = [];
   let row: string[] = [];
   let cell = "";
   let inQuotes = false;
 
-  // Excel sometimes adds an invisible character at the start of the file.
   if (text.startsWith("﻿")) {
     text = text.slice(1);
   }
@@ -41,7 +37,6 @@ export function parseCsv(text: string): Record<string, string>[] {
   row.push(cell);
   lines.push(row);
 
-  // Remove empty lines at the end of the file.
   while (lines.length > 0 && lines[lines.length - 1].every((value) => value.trim() === "")) {
     lines.pop();
   }

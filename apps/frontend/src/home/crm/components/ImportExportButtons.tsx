@@ -34,7 +34,7 @@ export function ImportExportButtons({ token, canImport, onImported }: ImportExpo
 
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    event.target.value = ""; // lets you choose the same file again later
+    event.target.value = "";
     if (!file) return;
 
     try {

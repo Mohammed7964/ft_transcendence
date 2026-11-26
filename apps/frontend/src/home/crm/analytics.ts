@@ -1,12 +1,11 @@
 import type { Lead } from "../../services/crmService";
 
-// What the user chose in the filter bar.
 export type Filters = {
   range: "7" | "30" | "90" | "all" | "custom";
-  from: string; // "YYYY-MM-DD", only used when range is "custom"
+  from: string;
   to: string;
-  city: string; // "" means all cities
-  status: string; // "" means all statuses
+  city: string;
+  status: string;
 };
 
 export const DEFAULT_FILTERS: Filters = { range: "30", from: "", to: "", city: "", status: "" };
@@ -20,7 +19,6 @@ export const STATUS_COLORS: Record<string, string> = {
   Lost: "#94a3b8",
 };
 
-// A date as "YYYY-MM-DD" in the user's own time zone.
 function dayKey(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -28,7 +26,6 @@ function dayKey(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
-// The first and last day of the chosen period.
 export function getPeriod(filters: Filters, leads: Lead[]) {
   const today = new Date();
 
@@ -46,7 +43,6 @@ export function getPeriod(filters: Filters, leads: Lead[]) {
   return { from: dayKey(start), to: dayKey(today) };
 }
 
-// Step 1: keep only the leads that match the filters.
 export function filterLeads(leads: Lead[], filters: Filters) {
   const { from, to } = getPeriod(filters, leads);
 
@@ -59,9 +55,6 @@ export function filterLeads(leads: Lead[], filters: Filters) {
   });
 }
 
-// Step 2: group and count.
-
-// New leads for every day of the period (days with 0 leads are kept).
 export function leadsPerDay(leads: Lead[], from: string, to: string) {
   const counts: Record<string, number> = {};
   for (const lead of leads) {
@@ -80,7 +73,6 @@ export function leadsPerDay(leads: Lead[], from: string, to: string) {
   return result;
 }
 
-// Leads per city, biggest first, at most 8 cities.
 export function leadsByCity(leads: Lead[]) {
   const counts: Record<string, number> = {};
   for (const lead of leads) {
@@ -94,7 +86,6 @@ export function leadsByCity(leads: Lead[]) {
     .slice(0, 8);
 }
 
-// Leads per status, in the pipeline order (empty statuses are skipped).
 export function leadsByStatus(leads: Lead[]) {
   return Object.keys(STATUS_COLORS)
     .map((status) => ({
@@ -104,7 +95,6 @@ export function leadsByStatus(leads: Lead[]) {
     .filter((item) => item.leads > 0);
 }
 
-// Step 5: the filtered leads as a CSV file (same rules as the backend export).
 function csvCell(value: unknown) {
   if (value === null || value === undefined) {
     return "";

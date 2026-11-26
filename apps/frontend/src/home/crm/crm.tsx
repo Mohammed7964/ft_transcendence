@@ -16,18 +16,15 @@ import type { Lead } from "../../services/crmService";
 
 export function Crm() {
   const { accessToken, user } = useAuth();
-  // Only owners and moderators may delete leads (the backend enforces it too).
   const canDelete = user?.role === "owner" || user?.role === "moderator";
   const [leads, setLeads] = useState<Lead[]>([]);
   const [error, setError] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
-  // Changing this number loads the leads again (after an import).
   const [reloadKey, setReloadKey] = useState(0);
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  // Load the leads now, then again every 10 seconds (live dashboard).
   useEffect(() => {
     async function loadLeads(token: string) {
       try {
@@ -59,14 +56,10 @@ export function Crm() {
   async function handleDeleteMany(toDelete: Lead[]) {
     const deletedIds: string[] = [];
     for (const lead of toDelete) {
-      try {
-        if (accessToken) {
-          await deleteLead(lead.id, accessToken);
-        }
-        deletedIds.push(lead.id);
-      } catch {
-        // keep the lead in the list if the server refused to delete it
-      }
+      const deleted = accessToken
+        ? await deleteLead(lead.id, accessToken).then(() => true, () => false)
+        : true;
+      if (deleted) deletedIds.push(lead.id);
     }
     setLeads(leads.filter((lead) => !deletedIds.includes(lead.id)));
     if (deletedIds.length < toDelete.length) {
@@ -74,7 +67,6 @@ export function Crm() {
     }
   }
 
-  // Everything below uses only the leads that match the filters.
   const period = getPeriod(filters, leads);
   const filtered = filterLeads(leads, filters);
   const cities = [...new Set(leads.map((lead) => lead.city).filter(Boolean))].sort();
