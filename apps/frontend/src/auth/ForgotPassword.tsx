@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { MdOutlineMarkEmailUnread } from "react-icons/md";
 import { Link } from "react-router-dom";
-
 import toast from "react-hot-toast";
 import { apiFetch } from "../lib/api";
-
-
+import {z} from "zod" 
 
 const BackToLogin = () => (
   <p className="mt-8 border-t border-slate-100 pt-6 text-center text-sm">
@@ -21,9 +19,21 @@ const BackToLogin = () => (
 export const ForgotPassword = () => {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const emailSchema =z.string().pipe(
+            z.email({
+                error: "Enter a valid email address",
+            }),
+        )
+ 
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const forgotPassword = async () => {
+       const res = emailSchema.safeParse(email)
+       if(!res.success)
+      {
+        toast.error(res.error.issues[0].message)
+        return;
+      }
       try {
         const res = await apiFetch("/auth/forgot-password", {
           method: "POST",

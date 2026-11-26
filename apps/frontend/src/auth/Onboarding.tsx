@@ -58,7 +58,7 @@ const inputFields: {
     name: "phone",
     type: "tel",
     label: "Phone number",
-    placeholder: "0600000000 or +212600000000",
+    placeholder: "0[5,6,7]/+212",
     autoComplete: "tel",
     hint: "Moroccan number starting with 05, 06, 07 or +212.",
   },
