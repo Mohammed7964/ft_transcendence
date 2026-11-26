@@ -30,14 +30,8 @@ export function LeadDetails({ lead, token, onClose, onUpdated }: LeadDetailsProp
   async function handleStatusChange(event: ChangeEvent<HTMLSelectElement>) {
     const newStatus = event.target.value as LeadStatus;
 
-    if (lead.isExample) {
-      onUpdated({ ...lead, status: newStatus });
-      setError("");
-      return;
-    }
-
+    setSaving(true);
     try {
-      setSaving(true);
       setError("");
       const updated = await updateLead(lead.id, { status: newStatus }, token);
       onUpdated(updated);

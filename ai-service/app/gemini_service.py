@@ -99,7 +99,7 @@ async def chat_with_tools(message: str, history: list[ChatMessage] | None = None
                         system_instruction=system_prompt(),
                         tools=[search_properties, get_availability, search_agency_knowledge],
                         automatic_function_calling=types.AutomaticFunctionCallingConfig(
-                            maximum_remote_calls=3
+                            maximum_remote_calls=6
                         ),
                     ),
                 ),

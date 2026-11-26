@@ -1,5 +1,6 @@
 import os
-from datetime import date, datetime
+from datetime import date, datetime, time
+from zoneinfo import ZoneInfo
 from uuid import UUID
 
 import httpx
@@ -13,10 +14,13 @@ async def get_availability(property_id: str, preferred_date: str) -> dict:
     """Ask the backend for visit slots. Never calculate availability here."""
     try:
         UUID(property_id)
-        date.fromisoformat(preferred_date)
+        visit_date = date.fromisoformat(preferred_date)
     except ValueError:
         return {"error": "Use a real property UUID and a date in YYYY-MM-DD format."}
 
+    # Use the AI container’s current timezone data when asking the backend for slots.
+    offset = datetime.combine(visit_date, time(12), ZoneInfo("Africa/Casablanca")).strftime("%z")
+    timezone = offset[:3] + ":" + offset[3:]
     base_url = os.getenv("BACKEND_URL", "http://localhost:3000")
     headers = backend_headers()
 
@@ -34,7 +38,7 @@ async def get_availability(property_id: str, preferred_date: str) -> dict:
                 json={
                     "property_id": property_id,
                     "preferred_date": preferred_date,
-                    "timezone": "Africa/Casablanca",
+                    "timezone": timezone,
                 },
             )
         response.raise_for_status()
