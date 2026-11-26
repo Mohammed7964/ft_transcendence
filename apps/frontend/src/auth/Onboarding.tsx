@@ -4,9 +4,8 @@ import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { apiFetch, updateAccessToken } from "../lib/api";
 import { useAuth } from "../auth/AuthContext";
-import { InputField } from "./SignUp"; // adjust the path if needed
+import { InputField } from "./SignUp";
 
-// Same rules as the backend OnboardingDto
 const PHONE_REGEX = /^(?:0|\+212)[5-7]\d{8}$/;
 const normalizeOrganizationName = (value: string) =>
   value.trim().replace(/\s+/g, " ");
@@ -59,7 +58,7 @@ const inputFields: {
     name: "phone",
     type: "tel",
     label: "Phone number",
-    placeholder: "0600000000 or +212600000000",
+    placeholder: "0[5,6,7]/+212",
     autoComplete: "tel",
     hint: "Moroccan number starting with 05, 06, 07 or +212.",
   },
@@ -123,7 +122,6 @@ export const Onboarding = () => {
         return;
       }
 
- 
       updateAccessToken(data.accessToken);
 
       const meResponse = await apiFetch("/users/me");
@@ -142,7 +140,10 @@ export const Onboarding = () => {
       setSubmitting(false);
     }
   };
-
+  const handleSignOut = async () => {
+    await logout();
+    navigate("/login", { replace: true });
+  };
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4 py-12">
       <div className="w-full max-w-lg rounded-2xl border border-slate-100 bg-white p-8 shadow-xl sm:p-10">
@@ -178,8 +179,12 @@ export const Onboarding = () => {
             {submitting ? "Creating your agency..." : "Continue"}
           </button>
         </form>
-
-    
+        <button
+          onClick={handleSignOut}
+          className="mt-1 w-full rounded-lg bg-white px-6 py-3 text-sm font-semibold text-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          Sign out
+        </button>
       </div>
     </div>
   );
