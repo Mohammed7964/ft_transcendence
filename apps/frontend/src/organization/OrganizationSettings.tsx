@@ -76,29 +76,34 @@ export const OrgSettings = () => {
                 accessToken={accessToken}
                 onSaved={setOrgName}
               />
-
-              <TeamMembersCard
-                members={members}
-                currentUserId={user?.id}
-                currentUserRole={currentUserRole}
-                accessToken={accessToken}
-                onAddClick={() => setShowAddModal(true)}
-                onRemoved={(id) =>
-                  setMembers((prev) => prev.filter((m) => m.id !== id))
-                }
-                onRoleChanged={(id, role) =>
-                  setMembers((prev) =>
-                    prev.map((m) => (m.id === id ? { ...m, role } : m)),
-                  )
-                }
-                onMemberChanged={(updatedMember) =>
-                  setMembers((prev) =>
-                    prev.map((member) =>
-                      member.id === updatedMember.id ? updatedMember : member,
-                    ),
-                  )
-                }
-              />
+              <div className="w-full min-w-0 overflow-x-auto">
+                <table className="w-full min-w-175">
+                  <TeamMembersCard
+                    members={members}
+                    currentUserId={user?.id}
+                    currentUserRole={currentUserRole}
+                    accessToken={accessToken}
+                    onAddClick={() => setShowAddModal(true)}
+                    onRemoved={(id) =>
+                      setMembers((prev) => prev.filter((m) => m.id !== id))
+                    }
+                    onRoleChanged={(id, role) =>
+                      setMembers((prev) =>
+                        prev.map((m) => (m.id === id ? { ...m, role } : m)),
+                      )
+                    }
+                    onMemberChanged={(updatedMember) =>
+                      setMembers((prev) =>
+                        prev.map((member) =>
+                          member.id === updatedMember.id
+                            ? updatedMember
+                            : member,
+                        ),
+                      )
+                    }
+                  />
+                </table>
+              </div>
 
               {currentUserRole === "owner" && (
                 <OwnerSettingsCard accessToken={accessToken} />

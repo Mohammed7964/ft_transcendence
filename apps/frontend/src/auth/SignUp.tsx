@@ -1,18 +1,11 @@
 import { useState } from "react";
-import { isValidPhoneNumber } from "libphonenumber-js/max";
+
 import toast from "react-hot-toast";
 import { Link, useNavigate } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import { GoogleButton, OrDivider } from "./GoogleButton";
+import { signUpSchema } from "./schemas/SignUp.schema";
 
-interface SignUpData {
-  organizationName: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  password: string;
-  phone: string;
-}
 
 type InputFieldConfig = {
   name: keyof SignUpData;
@@ -55,9 +48,9 @@ const inputFields: InputFieldConfig[] = [
     name: "phone",
     type: "tel",
     label: "Phone number",
-    placeholder: "+212600000000",
+    placeholder: "06/+212",
     autoComplete: "tel",
-    hint: "Include your country code, e.g. +212.",
+    hint: "maroccans numbers only",
   },
   {
     name: "password",
@@ -70,60 +63,6 @@ const inputFields: InputFieldConfig[] = [
 ];
 type Field = keyof SignUpData;
 type Errors = Partial<Record<Field, string>>;
-
-const normalizeOrganizationName = (value: string) =>
-  value.trim().replace(/\s+/g, " ");
-
-const EMAIL_REGEX =
-  /^[a-zA-Z0-9][a-zA-Z0-9_.-]+[a-zA-Z0-9]@[a-zA-Z]+\.[a-z]{1,3}$/;
-
-const validateName = (value: string, label: string): string | undefined => {
-  if (!value) return `${label} is required`;
-  if (value.length < 2) return `${label} must be at least 2 characters`;
-  if (value.length > 100) return `${label} must be at most 100 characters`;
-  if (/\s/.test(value)) return `${label} must not contain spaces`;
-  return undefined;
-};
-
-const validate = (data: SignUpData): Errors => {
-  const errors: Errors = {};
-
-  const agency = normalizeOrganizationName(data.organizationName);
-  if (!agency) errors.organizationName = "Agency name is required";
-  else if (agency.length < 2)
-    errors.organizationName = "Agency name must be at least 2 characters";
-  else if (agency.length > 150)
-    errors.organizationName = "Agency name must be at most 150 characters";
-
-  errors.firstName = validateName(data.firstName, "First name");
-  errors.lastName = validateName(data.lastName, "Last name");
-
-  if (!data.email) errors.email = "Email is required";
-  else if (data.email.length > 255)
-    errors.email = "Email must be at most 255 characters";
-  else if (!EMAIL_REGEX.test(data.email))
-    errors.email = "Enter a valid email address";
-
-  if (!data.phone) errors.phone = "Phone number is required";
-  else if (!isValidPhoneNumber(data.phone))
-    errors.phone =
-      "Enter a valid phone number with country code, e.g. +212600000000";
-
-  const { password } = data;
-  if (!password) errors.password = "Password is required";
-  else if (password.length < 8)
-    errors.password = "Password must be at least 8 characters";
-  else if (password.length > 128)
-    errors.password = "Password must be at most 128 characters";
-  else if (!/[A-Z]/.test(password))
-    errors.password = "Password must contain at least one uppercase letter";
-  else if (!/[a-z]/.test(password))
-    errors.password = "Password must contain at least one lowercase letter";
-  else if (!/[0-9]/.test(password))
-    errors.password = "Password must contain at least one number";
-
-  return errors;
-};
 
 interface InputProps {
   name: Field;
@@ -208,16 +147,28 @@ export const SignUp = () => {
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const newErrors = validate(formData);
-    setErrors(newErrors);
+    const result = signUpSchema.safeParse(formData);
 
-    const hasErrors = Object.values(newErrors).some(Boolean);
-    if (hasErrors) return;
+    if (!result.success) {
+      const newErrors: Errors = {};
 
-    const payload: SignUpData = {
-      ...formData,
-      organizationName: normalizeOrganizationName(formData.organizationName),
-    };
+      for (const issue of result.error.issues) {
+        const field = issue.path[0] as Field;
+
+        if (field && !newErrors[field]) {
+          newErrors[field] = issue.message;
+        }
+      }
+
+      setErrors(newErrors);
+      return;
+    }
+
+    setErrors({});
+
+   
+
+    const payload: SignUpData = result.data
     try {
       const response = await apiFetch("/auth/sign-up", {
         method: "POST",
@@ -286,8 +237,8 @@ export const SignUp = () => {
             Create account
           </button>
         </form>
-           <OrDivider />
-            <GoogleButton label="Sign in with Google" />
+        <OrDivider />
+        <GoogleButton label="Sign in with Google" />
         <p className="mt-8 border-t border-slate-100 pt-6 text-center text-sm text-slate-600">
           Already have an account?{" "}
           <Link
