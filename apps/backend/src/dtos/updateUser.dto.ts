@@ -1,6 +1,5 @@
 import {
     IsString,
-    IsPhoneNumber,
     MinLength,
     Matches,
     MaxLength,
@@ -29,11 +28,12 @@ export class UpdateUserDto {
     @IsOptional()
     lastName?: string;
 
-    @Matches(/^\+?[1-9]\d{7,14}$/, {
-        message: 'Phone number must contain only digits',
+
+    @IsString()
+    @IsNotEmpty()
+    @Matches(/^(?:0|\+212)[5-7]\d{8}$/, {
+        message: 'Phone number must be a valid Moroccan number starting with 05, 06, 07, or +212',
     })
-    @IsOptional()
-    @IsPhoneNumber()
     phone?: string;
 
 }

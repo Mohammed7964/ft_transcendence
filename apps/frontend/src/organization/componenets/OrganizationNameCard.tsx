@@ -118,7 +118,7 @@ return (
           </div>
         ) : (
           <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center">
-            <p className="min-w-0 break-words text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            <p className="min-w-0 wrap-break-word  text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
               {name}
             </p>
             {canEdit && (
