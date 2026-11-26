@@ -1,18 +1,11 @@
 import { useEffect, useState } from "react";
-import { isValidPhoneNumber } from "libphonenumber-js/max";
 import { useAuth } from "../../auth/AuthContext";
 import { Loading } from "../../auth/ProtectedRout";
 import toast from "react-hot-toast";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
-
-interface ProfileData {
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone: string;
-}
-
+import type { ProfileData } from "../../auth/schemas/profile.schema";
+import { profileSchema } from "../../auth/schemas/profile.schema";
 type Field = keyof ProfileData;
 type Errors = Partial<Record<Field, string>>;
 
@@ -25,29 +18,6 @@ interface FieldProps {
     error?: string;
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
-
-
-const validateName = (value: string, label: string): string | undefined => {
-    if (!value) return `${label} is required`;
-    if (value.length < 2) return `${label} must be at least 2 characters`;
-    if (value.length > 100) return `${label} must be at most 100 characters`;
-    if (/\s/.test(value)) return `${label} must not contain spaces`;
-    return undefined;
-};
-
-const validate = (data: ProfileData): Errors => {
-    const errors: Errors = {};
-
-    errors.firstName = validateName(data.firstName, "First name");
-    errors.lastName = validateName(data.lastName, "Last name");
-
-    if (!data.phone) errors.phone = "Phone number is required";
-    else if (!isValidPhoneNumber(data.phone))
-        errors.phone =
-            "Enter a valid phone number with country code, e.g. +212600000000";
-
-    return errors;
-};
 
 const Field = ({ name, type, value, label, onChange, disabled, error }: FieldProps) => (
     <div>
@@ -174,54 +144,68 @@ export const Profile = () => {
     const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
 
-        const newErrors = validate(data);
-        setErrors(newErrors);
-        const hasErrors = Object.values(newErrors).some(Boolean);
-        if (hasErrors) return;
+        const result = profileSchema.safeParse(data);
 
-        const payload = {
-            firstName: data.firstName,
-            lastName: data.lastName,
-            phone: data.phone
+        if (!result.success) {
+            const newErrors: Errors = {};
+
+            for (const issue of result.error.issues) {
+                const field = issue.path[0] as Field;
+
+                if (field && !newErrors[field]) {
+                    newErrors[field] = issue.message;
+                }
+            }
+
+            setErrors(newErrors);
+            return;
         }
 
-        try {
+        setErrors({});
 
+        const payload = {
+            firstName: result.data.firstName,
+            lastName: result.data.lastName,
+            phone: result.data.phone,
+        };
+
+        try {
             const res = await apiFetch("/users/me", {
                 method: "PATCH",
                 headers: {
                     Authorization: `Bearer ${accessToken}`,
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
                 },
                 body: JSON.stringify(payload),
-            })
+            });
+
+            const message = await res.json();
+
             if (!res.ok) {
-                toast.error("something went wrong please try again ")
-                return
+                toast.error(
+                    Array.isArray(message.message)
+                        ? message.message[0]
+                        : message.message || "Something went wrong",
+                );
+                return;
             }
-            const message = await res.json()
+
             if (message.success) {
-                toast.success(message.message)
+                toast.success(message.message);
                 setSaved(true);
+
                 if (user) {
                     setUser({
                         ...user,
-                        first_name: data.firstName,
-                        last_name: data.lastName,
-                        phone: data.phone,
+                        first_name: result.data.firstName,
+                        last_name: result.data.lastName,
+                        phone: result.data.phone,
                     });
                 }
             }
-            else {
-                const messageobj = message.message;
-                messageobj.map((msg: string) => {
-                    toast.error(msg)
-                })
-            }
-        } catch (error) {
-            toast.error("something went wrong please try again")
+        } catch {
+            toast.error("Something went wrong, please try again");
         }
-
     };
 
     const initials = `${data.firstName[0] ?? ""}${data.lastName[0] ?? ""}`;

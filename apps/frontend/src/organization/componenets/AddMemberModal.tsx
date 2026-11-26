@@ -1,10 +1,10 @@
-import {useState } from "react";
+import { useState } from "react";
 import toast from "react-hot-toast";
 
 import { apiFetch } from "../../lib/api";
-import type {OrgMember ,NewMemberForm, Role} from "../organization_types";
+import type { OrgMember, NewMemberForm, Role } from "../organization_types";
 import { ROLE_OPTIONS } from "../organization_types";
-
+import { addMemberSchema } from "../../auth/schemas/addMember.schema";
 export const AddMemberModal = ({
   accessToken,
   currentUserRole,
@@ -38,25 +38,30 @@ export const AddMemberModal = ({
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const validate = (): typeof errors => {
-    const next: typeof errors = {};
-    if (!form.firstName.trim()) next.firstName = "First name is required";
-    if (!form.lastName.trim()) next.lastName = "Last name is required";
-    if (!form.email.trim()) next.email = "Email is required";
-    if (!form.phone.trim()) next.phone = "Phone number is required";
-    if (!form.password || form.password.length < 8)
-      next.password = "Password must be at least 8 characters";
-    return next;
-  };
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const next = validate();
-    setErrors(next);
-    if (Object.values(next).some(Boolean)) return;
+    const result = addMemberSchema.safeParse(form);
 
+    if (!result.success) {
+      const nextErrors: typeof errors = {};
+
+      for (const issue of result.error.issues) {
+        const field = issue.path[0] as keyof NewMemberForm;
+
+        if (field && !nextErrors[field]) {
+          nextErrors[field] = issue.message;
+        }
+      }
+
+      setErrors(nextErrors);
+      return;
+    }
+
+    setErrors({});
     setSubmitting(true);
+
     try {
       const res = await apiFetch("/organization/users", {
         method: "POST",
@@ -64,10 +69,11 @@ export const AddMemberModal = ({
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(form),
+        body: JSON.stringify(result.data),
       });
 
       const body = await res.json();
+
       if (!res.ok) {
         toast.error(body.message ?? "Could not add this team member");
         return;
@@ -82,7 +88,6 @@ export const AddMemberModal = ({
       setSubmitting(false);
     }
   };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/40 p-3 sm:p-4">
       <div className="my-auto max-h-[calc(100vh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl sm:max-h-[calc(100vh-2rem)] sm:p-6 lg:p-8">
@@ -105,11 +110,10 @@ export const AddMemberModal = ({
                 name="firstName"
                 value={form.firstName}
                 onChange={handleChange}
-                className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
-                  errors.firstName
-                    ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
-                    : "border-slate-300 focus:border-blue-600 focus:ring-blue-600/20"
-                }`}
+                className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 ${errors.firstName
+                  ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                  : "border-slate-300 focus:border-blue-600 focus:ring-blue-600/20"
+                  }`}
               />
               {errors.firstName && (
                 <p className="mt-1.5 text-xs text-red-600">
@@ -126,11 +130,10 @@ export const AddMemberModal = ({
                 name="lastName"
                 value={form.lastName}
                 onChange={handleChange}
-                className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
-                  errors.lastName
-                    ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
-                    : "border-slate-300 focus:border-blue-600 focus:ring-blue-600/20"
-                }`}
+                className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 ${errors.lastName
+                  ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                  : "border-slate-300 focus:border-blue-600 focus:ring-blue-600/20"
+                  }`}
               />
               {errors.lastName && (
                 <p className="mt-1.5 text-xs text-red-600">{errors.lastName}</p>
@@ -147,11 +150,10 @@ export const AddMemberModal = ({
               type="email"
               value={form.email}
               onChange={handleChange}
-              className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
-                errors.email
-                  ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
-                  : "border-slate-300 focus:border-blue-600 focus:ring-blue-600/20"
-              }`}
+              className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 ${errors.email
+                ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                : "border-slate-300 focus:border-blue-600 focus:ring-blue-600/20"
+                }`}
             />
             {errors.email && (
               <p className="mt-1.5 text-xs text-red-600">{errors.email}</p>
@@ -168,11 +170,10 @@ export const AddMemberModal = ({
               value={form.phone}
               onChange={handleChange}
               placeholder="+212600000000"
-              className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
-                errors.phone
-                  ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
-                  : "border-slate-300 focus:border-blue-600 focus:ring-blue-600/20"
-              }`}
+              className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 ${errors.phone
+                ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                : "border-slate-300 focus:border-blue-600 focus:ring-blue-600/20"
+                }`}
             />
             {errors.phone && (
               <p className="mt-1.5 text-xs text-red-600">{errors.phone}</p>
@@ -188,11 +189,10 @@ export const AddMemberModal = ({
               type="password"
               value={form.password}
               onChange={handleChange}
-              className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
-                errors.password
-                  ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
-                  : "border-slate-300 focus:border-blue-600 focus:ring-blue-600/20"
-              }`}
+              className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 ${errors.password
+                ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                : "border-slate-300 focus:border-blue-600 focus:ring-blue-600/20"
+                }`}
             />
             {errors.password && (
               <p className="mt-1.5 text-xs text-red-600">{errors.password}</p>
