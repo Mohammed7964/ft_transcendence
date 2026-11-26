@@ -124,7 +124,7 @@ export class AuthController {
   }
 
   @Post('logout')
-  @UseGuards(AuthenticationGuard)
+  @UseGuards(OnboardingGuard)
   async logout(@Req() req: any, @Res({ passthrough: true }) res: Response) {
     const userid = req.user.sub;
     return this.auth.logout(userid, res);

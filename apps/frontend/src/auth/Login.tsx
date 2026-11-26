@@ -7,6 +7,16 @@ import { apiFetch } from "../lib/api";
 import { GoogleButton, OrDivider } from "./GoogleButton";
 import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
+import { z } from "zod"
+const loginSchema = z.object({
+  email: z.email({
+    error: "Enter a valid email address",
+  }),
+
+  password: z.string().min(1, {
+    error: "Password is required",
+  }),
+});
 interface Credentials {
   email: string;
   password: string;
@@ -89,12 +99,18 @@ export const Login = () => {
   const { setAccessToken, setUser } = useAuth();
 
   const handleSubmit = async (e: React.ChangeEvent<HTMLFormElement>) => {
+
     e.preventDefault();
+    const result = loginSchema.safeParse(credentials);
+
+    if (!result.success) {
+      toast.error(result.error.issues[0].message);
+      return;
+    }
     try {
       const response = await apiFetch("/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // credentials: "include",
         body: JSON.stringify(credentials),
       });
 

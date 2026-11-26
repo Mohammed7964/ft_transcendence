@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 import { useAuth } from "./AuthContext"
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../lib/api";
-
+import {z } from "zod"
 interface Passwords {
   OldPassword: string;
   NewPassword: string;
@@ -12,20 +12,24 @@ interface Passwords {
 
 type Field = keyof Passwords;
 type Errors = Partial<Record<Field, string>>;
+export const PasswordSchema = z
+  .string()
+  .min(1, "New password is required")
+  .min(8, "Password must be at least 8 characters")
+  .max(128, "Password must be at most 128 characters")
+  .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+  .regex(/[a-z]/, "Password must contain at least one lowercase letter")
+  .regex(/[0-9]/, "Password must contain at least one number");
 
 const validateNewPassword = (password: string): string | undefined => {
-  if (!password) return "New password is required";
-  if (password.length < 8) return "Password must be at least 8 characters";
-  if (password.length > 128) return "Password must be at most 128 characters";
-  if (!/[A-Z]/.test(password))
-    return "Password must contain at least one uppercase letter";
-  if (!/[a-z]/.test(password))
-    return "Password must contain at least one lowercase letter";
-  if (!/[0-9]/.test(password))
-    return "Password must contain at least one number";
+  const result = PasswordSchema.safeParse(password);
+
+  if (!result.success) {
+    return result.error.issues[0].message;
+  }
+
   return undefined;
 };
-
 const validate = (data: Passwords): Errors => {
   const errors: Errors = {};
 
