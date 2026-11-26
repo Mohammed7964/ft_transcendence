@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "../../lib/api";
+import { Link } from "react-router-dom";
 
-type Property = {
+export type Property = {
     id: string;
     title: string;
     description: string | null;
@@ -40,7 +41,9 @@ const PropertyCard = ({ p }: { p: Property }) => (
         {/* {body} */}
         <div className="p-4 flex flex-col gap-2 flex-1">
             <p className="text-lg font-extrabold tracking-tight text-slate-900">{Number(p.price).toLocaleString("en-US")} MAD</p>
-            <h2 className="text-[15px] font-semibold text-slate-900">{p.title}</h2>
+            <h2 className="text-[15px] font-semibold text-slate-900">
+                <Link to={`/properties/${p.id}`}>{p.title}</Link>
+            </h2>
             <p className="text-[13px] text-slate-500">{p.city}</p>
             <div className="flex gap-4 text-[13px] text-slate-700">
                 <span>{p.bedrooms} beds</span>
