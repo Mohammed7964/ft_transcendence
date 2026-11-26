@@ -37,7 +37,7 @@ export const PropertyDetail = () => {
     if (notFound) return <p>This property isn't available</p>;
     if (error || !property) return <p>Couldn't load property</p>;
     return (
-        <div>
+        <div className="p-8">
             <p className="text-sm text-slate-500">
                 <Link to="/properties">Properties</Link>
             </p>
