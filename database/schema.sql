@@ -138,6 +138,7 @@ CREATE TABLE IF NOT EXISTS "whatsapp_sessions" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "organization_id" uuid UNIQUE NOT NULL REFERENCES "organizations" ("id") ON DELETE CASCADE ON UPDATE NO ACTION,
     "session_name" varchar(255) UNIQUE NOT NULL,
+    "booking_enabled" boolean NOT NULL DEFAULT true,
     "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

@@ -16,7 +16,6 @@ export type Lead = {
   notes?: string;
 };
 
-
 export async function fetchLeads(token: string): Promise<Lead[]> {
   const res = await apiFetch(`/leads`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -24,7 +23,6 @@ export async function fetchLeads(token: string): Promise<Lead[]> {
   if (!res.ok) throw new Error("Failed to load leads");
   return res.json();
 }
-
 
 export async function createLead(data: Partial<Lead>, token: string): Promise<Lead> {
   const res = await apiFetch(`/leads`, {
@@ -57,12 +55,8 @@ export async function updateLead(id: string, data: Partial<Lead>, token: string)
         message = payload.message;
       }
     } catch {
-      try {
-        const text = await res.text();
-        if (text) message = text;
-      } catch {
-        // ignore
-      }
+      const text = await res.text().catch(() => "");
+      if (text) message = text;
     }
     throw new Error(message);
   }
@@ -89,7 +83,6 @@ export async function downloadLeads(format: "csv" | "json", token: string): Prom
   });
   if (!res.ok) throw new Error("Failed to export leads");
 
-  // Turn the answer into a file and click a hidden link to download it.
   const file = await res.blob();
   const url = URL.createObjectURL(file);
   const link = document.createElement("a");

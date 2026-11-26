@@ -33,7 +33,6 @@ function shortDate(day: string) {
   return new Date(day + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-// Line: new leads per day.
 export function LeadsLineChart({ data }: { data: { day: string; leads: number }[] }) {
   return (
     <Card title="New leads per day" note="Hover the line to see each day">
@@ -50,7 +49,6 @@ export function LeadsLineChart({ data }: { data: { day: string; leads: number }[
   );
 }
 
-// Bar: leads by city. Clicking a bar filters the dashboard on that city.
 export function LeadsBarChart({
   data,
   onSelectCity,
@@ -80,7 +78,6 @@ export function LeadsBarChart({
   );
 }
 
-// Pie: leads by status. Clicking a slice filters the dashboard on that status.
 export function LeadsPieChart({
   data,
   onSelectStatus,
