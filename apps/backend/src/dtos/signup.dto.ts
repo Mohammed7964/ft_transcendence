@@ -29,9 +29,7 @@ export class SignUpDto {
   lastName: string;
 
 
-  @Matches(/^[a-zA-Z0-9][a-zA-Z0-9_.-]+[a-zA-Z0-9]@[a-zA-Z]+\.[a-z]{1,3}$/, {
-    message: 'must be a valid email',
-  })
+ 
   @MaxLength(255)
   @IsEmail()
   email: string;
@@ -51,10 +49,11 @@ export class SignUpDto {
   password: string;
 
 
-  @Matches(/^[+()\d\s.-]{7,20}$/, {
-    message: 'Phone number must be a valid international or local number',
-  })
+  
   @IsString()
   @IsNotEmpty()
+  @Matches(/^(?:0|\+212)[5-7]\d{8}$/, {
+    message: 'Phone number must be a valid Moroccan number starting with 05, 06, 07, or +212',
+  })
   phone: string;
 }

@@ -1,11 +1,12 @@
 FROM oven/bun:1
 
-RUN apt-get update && apt-get install -y openssl
+RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-COPY package.json ./
-RUN bun install
+# Copy manifests first so the install layer is cached
+COPY package.json bun.lock* bun.lockb* ./
+RUN bun install --frozen-lockfile
 
 COPY . .
 
