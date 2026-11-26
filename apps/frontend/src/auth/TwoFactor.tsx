@@ -4,48 +4,50 @@ import toast from "react-hot-toast";
 import { useAuth } from "./AuthContext";
 import { apiFetch } from "../lib/api";
 
-export const fetchMe = async (accessToken: string) => {
-  const res = await apiFetch("/users/me", {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  return res.json();
-};
 const COOLDOWN = 10;
+
+const getMessage = (json: any, fallback: string) =>
+  (Array.isArray(json?.message) ? json.message[0] : json?.message) || fallback;
 
 export const TwoFactor = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { setAccessToken, setUser } = useAuth();
 
-  // tempToken can change if the server ever returns a new one
   const state = location.state as { tempToken?: string; email?: string } | null;
-  const tempToken = state?.tempToken;
+
+  const [tempToken] = useState<string | undefined>(() => {
+    const fromHash = new URLSearchParams(location.hash.slice(1)).get(
+      "tempToken",
+    );
+    return state?.tempToken ?? fromHash ?? undefined;
+  });
+  const email = state?.email;
 
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(COOLDOWN); // a code was just sent at login
+  const [secondsLeft, setSecondsLeft] = useState(COOLDOWN); // a code was just sent
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     inputRef.current?.focus();
+    if (location.hash) {
+      window.history.replaceState(null, "", location.pathname);
+    }
   }, []);
 
-  // countdown for the resend button
+
   useEffect(() => {
     if (secondsLeft <= 0) return;
     const id = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
     return () => clearTimeout(id);
   }, [secondsLeft]);
 
-  // opened the page directly (no temp token): back to login
   if (!tempToken) return <Navigate to="/login" replace />;
-
-  const getMessage = (json: any, fallback: string) =>
-    (Array.isArray(json?.message) ? json.message[0] : json?.message) || fallback;
 
   const handleVerify = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (code.length !== 6) return;
+    if (code.length !== 6 || loading) return;
     setLoading(true);
     try {
       const res = await apiFetch("/auth/2fa/verify", {
@@ -59,7 +61,7 @@ export const TwoFactor = () => {
       if (!res.ok) {
         const msg = getMessage(json, "Invalid code");
         toast.error(msg);
-        // session or code is dead: go back to login
+
         if (res.status === 401 && /session expired/i.test(msg)) {
           navigate("/login", { replace: true });
         }
@@ -68,9 +70,19 @@ export const TwoFactor = () => {
       }
 
       setAccessToken(json.accessToken);
-      setUser(await fetchMe(json.accessToken));
+      const meRes = await apiFetch("/users/me");
+      if (!meRes.ok) {
+        toast.error("Something went wrong. Please sign in again.");
+        navigate("/login", { replace: true });
+        return;
+      }
+      const me = await meRes.json();
+      setUser(me);
+
       toast.success("Welcome back! You're now signed in.");
-      navigate("/dashboard", { replace: true });
+      navigate(me.organization_id ? "/dashboard" : "/onboarding", {
+        replace: true,
+      });
     } catch {
       toast.error("Something went wrong, please try again");
     } finally {
@@ -89,7 +101,6 @@ export const TwoFactor = () => {
 
       if (!res.ok) {
         toast.error(getMessage(json, "Could not resend the code"));
-        // if the backend tells us how long to wait, use it
         const wait = json?.retryAfter ?? json?.message?.retryAfter;
         if (typeof wait === "number") setSecondsLeft(wait);
         return;
@@ -112,7 +123,7 @@ export const TwoFactor = () => {
         <p className="mt-2 text-sm text-slate-600">
           Enter the 6-digit code we sent to{" "}
           <span className="font-medium text-slate-900">
-            {state?.email ?? "your email"}
+            {email ?? "your email"}
           </span>
           . It expires in 10 minutes.
         </p>

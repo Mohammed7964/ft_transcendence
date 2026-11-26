@@ -51,7 +51,7 @@ export const OrgSettings = () => {
   const Username = `${user?.first_name} ${user?.last_name}`;
   return (
     <div className="flex min-h-screen min-w-0 bg-slate-100">
-      <Sidebar userName={Username} userEmail={user.email}></Sidebar>
+      {/* <Sidebar userName={Username} userEmail={user.email}></Sidebar> */}
 
       <main className="min-w-0 flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-8">
         <div className="mx-auto w-full max-w-6xl">
@@ -76,29 +76,34 @@ export const OrgSettings = () => {
                 accessToken={accessToken}
                 onSaved={setOrgName}
               />
-
-              <TeamMembersCard
-                members={members}
-                currentUserId={user?.id}
-                currentUserRole={currentUserRole}
-                accessToken={accessToken}
-                onAddClick={() => setShowAddModal(true)}
-                onRemoved={(id) =>
-                  setMembers((prev) => prev.filter((m) => m.id !== id))
-                }
-                onRoleChanged={(id, role) =>
-                  setMembers((prev) =>
-                    prev.map((m) => (m.id === id ? { ...m, role } : m)),
-                  )
-                }
-                onMemberChanged={(updatedMember) =>
-                  setMembers((prev) =>
-                    prev.map((member) =>
-                      member.id === updatedMember.id ? updatedMember : member,
-                    ),
-                  )
-                }
-              />
+              <div className="w-full min-w-0 overflow-x-auto">
+                <table className="w-full min-w-175">
+                  <TeamMembersCard
+                    members={members}
+                    currentUserId={user?.id}
+                    currentUserRole={currentUserRole}
+                    accessToken={accessToken}
+                    onAddClick={() => setShowAddModal(true)}
+                    onRemoved={(id) =>
+                      setMembers((prev) => prev.filter((m) => m.id !== id))
+                    }
+                    onRoleChanged={(id, role) =>
+                      setMembers((prev) =>
+                        prev.map((m) => (m.id === id ? { ...m, role } : m)),
+                      )
+                    }
+                    onMemberChanged={(updatedMember) =>
+                      setMembers((prev) =>
+                        prev.map((member) =>
+                          member.id === updatedMember.id
+                            ? updatedMember
+                            : member,
+                        ),
+                      )
+                    }
+                  />
+                </table>
+              </div>
 
               {currentUserRole === "owner" && (
                 <OwnerSettingsCard accessToken={accessToken} />

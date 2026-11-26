@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect ,useLayoutEffect} from "
 import type { ReactNode } from "react";
 import toast from "react-hot-toast";
 
-import { apiFetch, configureApiAuth, updateAccessToken ,refreshAccessToken,API_URL} from "../lib/api";
+import { apiFetch, configureApiAuth, updateAccessToken ,refreshAccessToken} from "../lib/api";
 type User = {
   two_fa?: boolean;
   id: string;
@@ -11,7 +11,7 @@ type User = {
   last_name: string;
   phone: string;
   role: string;
-  organization_id: string;
+  organization_id: string | null;
 };
 
 interface AuthContextType {
@@ -69,12 +69,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 }, []);
    const logout = async () => {
   try {
-    await fetch(`${API_URL}/auth/logout`, {
-      method: "POST",
-      headers:{
-        "Authorization":`Bearer ${accessToken}`
-      },
-    });
+    await apiFetch("/auth/logout", { method: "POST" });
   } catch (error) {
     console.error(error);
   } finally {
