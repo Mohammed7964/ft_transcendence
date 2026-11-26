@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "../../lib/api";
 import { Link } from "react-router-dom";
+import { LinkIcon } from "lucide-react";
 
 export type Property = {
     id: string;
@@ -71,7 +72,7 @@ export const Properties = () => {
     const [maxPrice, setMaxPrice] = useState("");
     const [page, setPage] = useState(1);
     const limit = 3;
-
+    const [hasNext, setHasnext] = useState(false);
     const [retry, setRetry] = useState(0);
 
     useEffect(() => {
@@ -95,6 +96,14 @@ export const Properties = () => {
                     }
                     const data = await res.json();
                     setProperties(data)
+                    if (data.lenght < limit){
+                        setHasnext(false);
+                    }else {
+                        params.set("page", String(page + 1));
+                        const nextRes = await apiFetch(`/properties?${params}`);
+                        const nextData = nextRes.ok ? await nextRes.json() : [];
+                        setHasnext(nextData.lenght > 0);
+                    }
                     setError(false)
                 } catch{
                     setProperties([]);   // remove cards l9dam
@@ -106,7 +115,7 @@ export const Properties = () => {
     }, [city, listingType, sort, property_type, bedrooms, maxPrice, minPrice, page, retry])
     const hasFilters = city !== "" || listingType !== "" || property_type !== "" || bedrooms !== "" || minPrice !== "" || maxPrice !== "";
     return (
-        <div>
+        <div className="p-8">
             <p className="text-sm text-slate-500">Dashboard / Properties</p>
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Properties</h1>
             <p className="text-sm text-slate-600">All listings of your agency.</p>
