@@ -2,16 +2,11 @@ import { useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 
+import { PasswordSchema } from "./ChangePassword";
 const validatePassword = (password: string): string | undefined => {
-  if (!password) return "Password is required";
-  if (password.length < 8) return "Password must be at least 8 characters";
-  if (password.length > 128) return "Password must be at most 128 characters";
-  if (!/[A-Z]/.test(password))
-    return "Password must contain at least one uppercase letter";
-  if (!/[a-z]/.test(password))
-    return "Password must contain at least one lowercase letter";
-  if (!/[0-9]/.test(password))
-    return "Password must contain at least one number";
+  const res = PasswordSchema.safeParse(password)
+  if(!res.success)
+    return res.error.issues[0].message;
   return undefined;
 };
 
