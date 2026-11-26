@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { useAuth } from "./AuthContext"
+import { useAuth } from "./AuthContext";
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../lib/api";
+import { GoogleButton, OrDivider } from "./GoogleButton";
+import { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 interface Credentials {
   email: string;
   password: string;
@@ -18,8 +21,12 @@ interface InputProps {
   autoComplete?: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
-
- const InputLogin = ({
+const GOOGLE_ERRORS: Record<string, string> = {
+  cancelled: "Google sign-in was cancelled.",
+  unverified: "Your Google email is not verified.",
+  google: "Google sign-in failed. Please try again.",
+};
+const InputLogin = ({
   name,
   type,
   value,
@@ -58,14 +65,20 @@ export const fetchMe = async (accessToken: string) => {
   return res.json();
 };
 export const Login = () => {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
   const [credentials, setCredentials] = useState<Credentials>({
     email: "",
     password: "",
   });
 
- 
+  const [searchParams, setSearchParams] = useSearchParams();
 
+  useEffect(() => {
+    const code = searchParams.get("error");
+    if (!code) return;
+    toast.error(GOOGLE_ERRORS[code] ?? GOOGLE_ERRORS.google);
+    setSearchParams({}, { replace: true }); // remove ?error from the URL so a refresh doesn't repeat the toast
+  }, []);
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setCredentials({
       ...credentials,
@@ -73,44 +86,47 @@ export const Login = () => {
     });
   };
 
-  const { setAccessToken, setUser} = useAuth();
+  const { setAccessToken, setUser } = useAuth();
 
   const handleSubmit = async (e: React.ChangeEvent<HTMLFormElement>) => {
-  e.preventDefault();
-  try {
-    const response = await apiFetch("/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify(credentials),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      const msg = Array.isArray(data.message) ? data.message[0] : data.message;
-      toast.error(msg || "Failed to login");
-      return;
-    }
-
-    // 2FA required: go to the code page
-    if (data.twoFactorRequired) {
-      toast.success("We sent a verification code to your email.");
-      navigate("/two-factor", {
-        state: { tempToken: data.tempToken, email: credentials.email },
-        replace: true,
+    e.preventDefault();
+    try {
+      const response = await apiFetch("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // credentials: "include",
+        body: JSON.stringify(credentials),
       });
-      return;
-    }
 
-    setAccessToken(data.accessToken);
-    setUser(await fetchMe(data.accessToken));
-    toast.success("Welcome back! You're now signed in.");
-    navigate("/dashboard");
-  } catch (error) {
-    toast.error(error instanceof Error ? error.message : "Something went wrong");
-  }
-};
+      const data = await response.json();
+
+      if (!response.ok) {
+        const msg = Array.isArray(data.message)
+          ? data.message[0]
+          : data.message;
+        toast.error(msg || "Failed to login");
+        return;
+      }
+
+      if (data.twoFactorRequired) {
+        toast.success("We sent a verification code to your email.");
+        navigate("/two-factor", {
+          state: { tempToken: data.tempToken, email: credentials.email },
+          replace: true,
+        });
+        return;
+      }
+
+      setAccessToken(data.accessToken);
+      setUser(await fetchMe(data.accessToken));
+      toast.success("Welcome back! You're now signed in.");
+      navigate("/dashboard");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Something went wrong",
+      );
+    }
+  };
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-slate-100 bg-white p-8 shadow-xl sm:p-10">
@@ -142,13 +158,12 @@ export const Login = () => {
             onChange={handleChange}
           />
 
-            <Link
-              to="/forgot-password"
-              className="text-sm font-medium text-blue-600 transition-colors hover:text-blue-700"
-            >
-              Forgot password?
-            </Link>
-          
+          <Link
+            to="/forgot-password"
+            className="text-sm font-medium text-blue-600 transition-colors hover:text-blue-700"
+          >
+            Forgot password?
+          </Link>
 
           <button
             type="submit"
@@ -157,7 +172,10 @@ export const Login = () => {
             Sign in
           </button>
         </form>
-
+        <div className="mt-6 flex flex-col gap-6">
+          <OrDivider />
+          <GoogleButton label="Sign in with Google" />
+        </div>
         <p className="mt-8 border-t border-slate-100 pt-6 text-center text-sm text-slate-600">
           Don't have an account?{" "}
           <Link

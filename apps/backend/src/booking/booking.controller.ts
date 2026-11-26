@@ -26,9 +26,10 @@ export class BookingController {
     }
     return this.bookingService.createVisitFromAI(createVisitDto, organizationId);
   }
+  
   @Get('visits')
   getVisits(@Req() req:any) {
-    return this.bookingService.getVisits(req.user.organization_id);
+    return this.bookingService.getVisits(req.user.organizationId);
   }
   @Patch('visits/:id/reschedule')
   reschedule( @Param('id') id: string, @Body() body: RescheduleVisitDto) {
