@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import { GoogleButton, OrDivider } from "./GoogleButton";
 import { signUpSchema } from "./schemas/SignUp.schema";
-
+import type { SignUpData } from "./schemas/SignUp.schema";
 
 type InputFieldConfig = {
   name: keyof SignUpData;

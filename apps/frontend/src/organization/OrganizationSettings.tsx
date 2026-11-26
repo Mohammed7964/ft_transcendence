@@ -7,7 +7,7 @@ import { Spinner } from "./componenets/Spinner";
 import { OrganizationNameCard } from "./componenets/OrganizationNameCard";
 import { AddMemberModal } from "./componenets/AddMemberModal";
 import { TeamMembersCard } from "./componenets/TeamMembersCard";
-import { Sidebar } from "../home/componenets/SideBar";
+
 import { OwnerSettingsCard } from "./componenets/OwnerSettingsCard";
 
 export const OrgSettings = () => {
@@ -48,11 +48,9 @@ export const OrgSettings = () => {
   }, [accessToken]);
 
   const currentUserRole = user?.role as Role | undefined;
-  const Username = `${user?.first_name} ${user?.last_name}`;
+ 
   return (
     <div className="flex min-h-screen min-w-0 bg-slate-100">
-      {/* <Sidebar userName={Username} userEmail={user.email}></Sidebar> */}
-
       <main className="min-w-0 flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-8">
         <div className="mx-auto w-full max-w-6xl">
           <div>
@@ -77,7 +75,7 @@ export const OrgSettings = () => {
                 onSaved={setOrgName}
               />
               <div className="w-full min-w-0 overflow-x-auto">
-                <table className="w-full min-w-175">
+                
                   <TeamMembersCard
                     members={members}
                     currentUserId={user?.id}
@@ -102,7 +100,7 @@ export const OrgSettings = () => {
                       )
                     }
                   />
-                </table>
+      
               </div>
 
               {currentUserRole === "owner" && (
