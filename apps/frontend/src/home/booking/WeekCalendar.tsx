@@ -98,7 +98,7 @@ export function WeekCalendar({
                   .map((visit) => {
                     const visitDate = new Date(visit.startAt);
                     const top =
-                      (visitDate.getHours() - 8) * 56 +
+                      visitDate.getHours() * 56 +
                       visitDate.getMinutes() * 0.93;
 
                     return (
@@ -111,7 +111,7 @@ export function WeekCalendar({
                       >
                         <b className="uppercase text-blue-700">{visit.status}</b>
                         <span className="mt-1 block truncate font-semibold">
-                          {visit.property_id.slice(0, 8)}...
+                          {visit.properties?.title || `${visit.property_id.slice(0, 8)}...`}
                         </span>
                         <span className="block text-slate-500">
                           {formatTime(visit.startAt)}
