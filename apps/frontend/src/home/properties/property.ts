@@ -25,3 +25,10 @@ export const statusStyle: Record<string, string> = {
     rented: "bg-slate-100 text-slate-800",
     hidden: "bg-gray-100 text-gray-800",
 };
+
+// Same lists as the backend DTO (@IsIn). If you add a type, add it in both places.
+export const PROPERTY_TYPES = ["apartment", "villa", "house", "riad", "land", "office"];
+export const LISTING_TYPES = [
+    { value: "sale", label: "For sale" },
+    { value: "rent", label: "For rent" },
+];

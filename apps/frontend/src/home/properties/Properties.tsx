@@ -94,8 +94,15 @@ export const Properties = () => {
     return (
         <div className="p-8">
             <p className="text-sm text-slate-500">Dashboard / Properties</p>
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Properties</h1>
-            <p className="text-sm text-slate-600">All listings of your agency.</p>
+            <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+                <div>
+                    <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Properties</h1>
+                    <p className="text-sm text-slate-600">All listings of your agency.</p>
+                </div>
+                <Link to="/properties/new" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                    Add property
+                </Link>
+            </div>
             <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-3 items-center">
             <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={city} onChange={(e) => {setCity(e.target.value); setPage(1);}}>
                 <option value="">All cities</option>
@@ -183,7 +190,7 @@ export const Properties = () => {
             <div className="flex items-center justify-center gap-3 mt-6">
                 <button onClick={() => setPage(page - 1)} disabled={page === 1} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50">Previous</button>
                 <span className="text-sm text-slate-600">Page {page}</span>
-                <button onClick={() => setPage(page + 1)} disabled={properties.length < limit} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50">Next</button>
+                <button onClick={() => setPage(page + 1)} disabled={!hasNext} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50">Next</button>
             </div>
         </div>
     );

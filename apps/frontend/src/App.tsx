@@ -17,6 +17,8 @@ import { OrgSettings } from "./organization/OrganizationSettings";
 import { TwoFactor } from "./auth/TwoFactor";
 import { Onboarding } from "./auth/Onboarding";
 import { Properties } from "./home/properties/Properties"
+import { PropertyDetail } from "./home/properties/PropertyDetail"
+import { PropertyForm } from "./home/properties/PropertyForm"
 function App() {
 
 
@@ -48,6 +50,10 @@ function App() {
           <Route path="/change-password" element={<ChangePassword />} />
            <Route path="/organization" element={<Dashboard><OrgSettings/> </Dashboard> } />
            <Route path="/properties" element={<Dashboard><Properties/></Dashboard>} />
+           {/* key: new and edit use the same component; a different key makes React start with a fresh, empty form */}
+           <Route path="/properties/new" element={<Dashboard><PropertyForm key="new" /></Dashboard>} />
+           <Route path="/properties/:id" element={<Dashboard><PropertyDetail /></Dashboard>} />
+           <Route path="/properties/:id/edit" element={<Dashboard><PropertyForm key="edit" /></Dashboard>} />
         </Route>
       </Routes>
 
