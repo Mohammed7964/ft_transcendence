@@ -1,7 +1,9 @@
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../lib/api";
-import { canManageProperties, statusStyle, type Property } from "./property";
+import { canManageProperties, restoreProperty, statusStyle, type Property } from "./property";
+import { ConfirmModal } from "./ConfirmModal";
 import { useAuth } from "../../auth/AuthContext";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
 
@@ -42,6 +44,9 @@ export const PropertyDetail = () => {
     const [notFound, setNotfound] = useState(false);
     const { user } = useAuth();
     const canManage = canManageProperties(user?.role); // owner / moderator
+    const navigate = useNavigate();
+    const [confirmOpen, setConfirmOpen] = useState(false); // archive modal
+    const [busy, setBusy] = useState(false); // archive / restore request running
 
     useEffect(() => {
         const load = async () => {
@@ -64,6 +69,35 @@ export const PropertyDetail = () => {
         };
         load();
     }, [id]);
+
+    // Archive = DELETE /properties/:id. The backend only sets status to "hidden",
+    // nothing is really deleted, so it can be restored later.
+    const handleArchive = async () => {
+        setBusy(true);
+        try {
+            const res = await apiFetch(`/properties/${id}`, { method: "DELETE" });
+            if (!res.ok) throw new Error("Archive failed");
+            toast.success("Property archived", { position: "top-right" });
+            navigate("/properties");
+        } catch {
+            toast.error("Couldn't archive the property. Try again.", { position: "top-right" });
+            setBusy(false);
+            setConfirmOpen(false);
+        }
+    };
+
+    const handleRestore = async () => {
+        if (!id) return;
+        setBusy(true);
+        const restored = await restoreProperty(id).catch(() => null); // network error -> null
+        if (restored) {
+            setProperty(restored); // show the new status without reloading the page
+            toast.success("Property restored", { position: "top-right" });
+        } else {
+            toast.error("Couldn't restore the property. Try again.", { position: "top-right" });
+        }
+        setBusy(false);
+    };
 
     if (loading) {
         return (
@@ -94,6 +128,21 @@ export const PropertyDetail = () => {
             </p>
 
             {!canManage && <ViewOnlyBanner />}
+            {property.status === "hidden" && (
+                <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                    This property is archived. It is hidden from the list and from clients.
+                </p>
+            )}
+
+            <ConfirmModal
+                open={confirmOpen}
+                title="Archive this property?"
+                text="It will be hidden from the list and from clients. You can restore it later from the Hidden tab."
+                confirmLabel="Archive"
+                busy={busy}
+                onConfirm={handleArchive}
+                onCancel={() => setConfirmOpen(false)}
+            />
 
             {/* Header: badges + title + address */}
             <div className="flex flex-col gap-2">
@@ -110,10 +159,22 @@ export const PropertyDetail = () => {
                 </div>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">{property.title}</h1>
+                    {/* hidden (not disabled) for staff */}
                     {canManage && (
-                        <Link to={`/properties/${property.id}/edit`} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50">
-                            Edit
-                        </Link>
+                        <div className="flex gap-2">
+                            <Link to={`/properties/${property.id}/edit`} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+                                Edit
+                            </Link>
+                            {property.status === "hidden" ? (
+                                <button onClick={handleRestore} disabled={busy} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                                    Restore
+                                </button>
+                            ) : (
+                                <button onClick={() => setConfirmOpen(true)} className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">
+                                    Archive
+                                </button>
+                            )}
+                        </div>
                     )}
                 </div>
                 <p className="text-sm text-slate-600">

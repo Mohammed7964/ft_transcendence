@@ -3,6 +3,8 @@ import { IsString, IsNotEmpty, IsNumber, IsPositive, IsIn, IsOptional, IsInt, Mi
 // Allowed values, shared with UpdatePropertyDto so both stay in sync.
 export const PROPERTY_TYPES = ['apartment', 'villa', 'house', 'riad', 'land', 'office'];
 export const LISTING_TYPES = ['sale', 'rent'];
+// 'hidden' = archived: not shown in the normal list, can be restored.
+export const PROPERTY_STATUSES = ['available', 'reserved', 'sold', 'rented', 'hidden'];
 
 // The Max / MaxLength limits match the column sizes in prisma/schema.prisma.
 // Without them, a too-long value would pass validation and crash in Postgres (500).
