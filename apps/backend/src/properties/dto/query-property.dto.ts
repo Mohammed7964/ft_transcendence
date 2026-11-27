@@ -1,6 +1,7 @@
 import { IsOptional, IsString, IsIn, IsNumber, Min, IsInt } from "class-validator";
 import { Type } from "class-transformer";
 import { PaginationDto } from "../../dtos/Pagination.dto";
+import { PROPERTY_STATUSES } from "./create-property.dto";
 
 export class QueryPropertyDto extends PaginationDto {
     @IsOptional()
@@ -16,7 +17,7 @@ export class QueryPropertyDto extends PaginationDto {
     property_type?: string;
 
     @IsOptional()
-    @IsIn(['available','reserved','sold','rented','hidden'])
+    @IsIn(PROPERTY_STATUSES)
     status?: string;
 
     @IsOptional()
