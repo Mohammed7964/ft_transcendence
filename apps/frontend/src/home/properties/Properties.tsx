@@ -1,32 +1,9 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "../../lib/api";
 import { Link } from "react-router-dom";
+import { statusStyle, type Property } from "./property";
 
-export type Property = {
-    id: string;
-    title: string;
-    description: string | null;
-    property_type: string;
-    listing_type: string;
-    price: string;
-    country: string;
-    city: string;
-    address: string | null;
-    bedrooms: number | null;
-    bathrooms: number | null;
-    area: string | null;
-    status: string;
-    created_at: string;
-    updated_at: string;
-};
 
-const statusStyle: Record<string, string> = {
-    available: "bg-green-100 text-green-800",
-    reserved: "bg-amber-100 text-amber-800",
-    sold: "bg-slate-100 text-slate-800",
-    rented: "bg-slate-100 text-slate-800",
-    hidden: "bg-gray-100 text-gray-800"
-}
 const PropertyCard = ({ p }: { p: Property }) => (
     <article className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition flex flex-col">
         {/* "place of the pic" */}
@@ -95,18 +72,19 @@ export const Properties = () => {
                     }
                     const data = await res.json();
                     setProperties(data)
-                    if (data.lenght < limit){
+                    if (data.length < limit){
                         setHasnext(false);
                     }else {
                         params.set("page", String(page + 1));
                         const nextRes = await apiFetch(`/properties?${params}`);
                         const nextData = nextRes.ok ? await nextRes.json() : [];
-                        setHasnext(nextData.lenght > 0);
+                        setHasnext(nextData.length > 0);
                     }
                     setError(false)
                 } catch{
                     setProperties([]);   // remove cards l9dam
                     setError(true);
+                    setHasnext(false);
                 }
                 setLoading(false);
             };

@@ -1,7 +1,36 @@
 import { useParams, Link } from "react-router-dom";
-import type { Property } from "./Properties";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../lib/api";
+import { statusStyle, type Property } from "./property";
+
+// Box dyal state (loading / 404 / error), b7al list
+const StateBox = ({ title, text }: { title: string; text: string }) => (
+    <div className="p-8">
+        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
+            <h2 className="text-lg font-extrabold text-slate-900">{title}</h2>
+            <p className="text-sm text-slate-600 max-w-sm">{text}</p>
+            <Link to="/properties" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
+                Back to properties
+            </Link>
+        </div>
+    </div>
+);
+
+// Wa7d mn "Key facts" (label sghir + value kbira)
+const Fact = ({ label, value }: { label: string; value: string }) => (
+    <div className="rounded-xl bg-slate-50 p-4">
+        <p className="text-xs text-slate-500">{label}</p>
+        <p className="mt-1 text-xl font-extrabold text-slate-900">{value}</p>
+    </div>
+);
+
+// Wa7d mn "All details" (label limen, value lisr)
+const Detail = ({ label, value }: { label: string; value: string }) => (
+    <div className="flex justify-between border-b border-slate-100 py-3 text-sm">
+        <dt className="text-slate-500">{label}</dt>
+        <dd className="font-semibold text-slate-900 capitalize">{value}</dd>
+    </div>
+);
 
 export const PropertyDetail = () => {
     const { id } = useParams();
@@ -9,39 +38,121 @@ export const PropertyDetail = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
     const [notFound, setNotfound] = useState(false);
+
     useEffect(() => {
-    const load = async () => {
-        try {
-            const res = await apiFetch(`/properties/${id}`);
-            if (res.status === 404 || res.status === 400)
-            {
-                setNotfound(true);
-                setLoading(false)
-                return;
+        const load = async () => {
+            try {
+                const res = await apiFetch(`/properties/${id}`);
+                if (res.status === 404 || res.status === 400) {
+                    setNotfound(true);
+                    setLoading(false);
+                    return;
+                }
+                if (!res.ok) {
+                    throw new Error("Failed to load property");
+                }
+                const data = await res.json();
+                setProperty(data);
+            } catch {
+                setError(true);
             }
-            if (!res.ok)
-            {
-                throw new Error("Failed to load properties");
-            }
-            const data = await res.json();
-            setProperty(data)
-        } catch {
-            setError(true);
-        }
-        setLoading(false);
-    };
-    load();
+            setLoading(false);
+        };
+        load();
     }, [id]);
 
-    if (loading) return <p>Loading...</p>;
-    if (notFound) return <p>This property isn't available</p>;
-    if (error || !property) return <p>Couldn't load property</p>;
+    if (loading) {
+        return (
+            <div className="p-8">
+                <div className="bg-white rounded-2xl border border-slate-200 p-8 flex flex-col items-center gap-3">
+                    <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
+                    <p className="text-sm text-slate-500">Loading property...</p>
+                </div>
+            </div>
+        );
+    }
+    if (notFound) {
+        return <StateBox title="This property isn't available" text="It was archived, or it belongs to another agency." />;
+    }
+    if (error || !property) {
+        return <StateBox title="We couldn't load this property" text="The server did not answer. Try again in a moment." />;
+    }
+
+    // 7sab sghir: price l m² (ghir ila area kayna)
+    const price = Number(property.price);
+    const pricePerM2 = property.area ? Math.round(price / Number(property.area)) : null;
+
     return (
-        <div className="p-8">
+        <div className="p-8 flex flex-col gap-6">
+            {/* Breadcrumb */}
             <p className="text-sm text-slate-500">
-                <Link to="/properties">Properties</Link>
+                <Link to="/properties" className="hover:text-slate-900">Properties</Link> / {property.title}
             </p>
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">{property.title}</h1>
+
+            {/* Header: badges + title + address */}
+            <div className="flex flex-col gap-2">
+                <div className="flex flex-wrap gap-2">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${statusStyle[property.status]}`}>
+                        {property.status}
+                    </span>
+                    <span className="rounded-full px-2.5 py-1 text-xs font-semibold bg-slate-100 text-slate-700">
+                        {property.listing_type === "sale" ? "For sale" : "For rent"}
+                    </span>
+                    <span className="rounded-full px-2.5 py-1 text-xs font-semibold bg-slate-100 text-slate-700 capitalize">
+                        {property.property_type}
+                    </span>
+                </div>
+                <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">{property.title}</h1>
+                <p className="text-sm text-slate-600">
+                    {property.address && `${property.address}, `}{property.city}, {property.country}
+                </p>
+            </div>
+
+            {/* Body: 2 colonnes (main + aside) */}
+            <div className="grid gap-6 lg:grid-cols-3 items-start">
+                <div className="lg:col-span-2 flex flex-col gap-6">
+                    {/* Key facts */}
+                    <section className="bg-white rounded-2xl border border-slate-200 p-6">
+                        <h2 className="mb-4 text-lg font-extrabold text-slate-900">Key facts</h2>
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                            <Fact label="Bedrooms" value={property.bedrooms !== null ? String(property.bedrooms) : "—"} />
+                            <Fact label="Bathrooms" value={property.bathrooms !== null ? String(property.bathrooms) : "—"} />
+                            <Fact label="Area" value={property.area ? `${Number(property.area)} m²` : "—"} />
+                            <Fact label="Price per m²" value={pricePerM2 ? `${pricePerM2.toLocaleString("en-US")} MAD` : "—"} />
+                        </div>
+                    </section>
+
+                    {/* Description (ghir ila kayna) */}
+                    {property.description && (
+                        <section className="bg-white rounded-2xl border border-slate-200 p-6">
+                            <h2 className="mb-3 text-lg font-extrabold text-slate-900">Description</h2>
+                            <p className="text-sm leading-relaxed text-slate-600 max-w-prose">{property.description}</p>
+                        </section>
+                    )}
+
+                    {/* All details */}
+                    <section className="bg-white rounded-2xl border border-slate-200 p-6">
+                        <h2 className="mb-3 text-lg font-extrabold text-slate-900">All details</h2>
+                        <dl className="grid gap-x-8 sm:grid-cols-2">
+                            <Detail label="Property type" value={property.property_type} />
+                            <Detail label="Listing type" value={property.listing_type} />
+                            <Detail label="City" value={property.city} />
+                            <Detail label="Country" value={property.country} />
+                            <Detail label="Created" value={new Date(property.created_at).toLocaleDateString("en-GB")} />
+                            <Detail label="Last updated" value={new Date(property.updated_at).toLocaleDateString("en-GB")} />
+                        </dl>
+                    </section>
+                </div>
+
+                {/* Aside: price */}
+                <aside className="bg-white rounded-2xl border border-slate-200 p-6">
+                    <p className="text-sm text-slate-500">Price</p>
+                    <p className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">
+                        {price.toLocaleString("en-US")} MAD
+                        {property.listing_type === "rent" && <span className="text-base font-semibold text-slate-500"> / month</span>}
+                    </p>
+                </aside>
+            </div>
         </div>
     );
-}
+};
