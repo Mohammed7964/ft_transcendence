@@ -97,17 +97,18 @@ export function CreateVisitModal({ onClose, onCreated }: CreateVisitModalProps) 
       return;
     }
     try {
+      const selectedLead = leads.find((l) => l.id === leadId);
       await createVisit(
         {
           property_id: propertyId,
           lead_id: leadId,
-          contact_id: leadId,
+          contact_id: selectedLead?.visitor_id ?? leadId,
           agent_id: slot.agent_id,
           starts_at: selectedSlot,
           duration_minutes: duration,
           customer_notes: notes.trim() || undefined,
         },
-        user?.organizationId,
+        user?.organization_id ?? undefined,
       );
 
       toast.success("Visit scheduled successfully!", {
