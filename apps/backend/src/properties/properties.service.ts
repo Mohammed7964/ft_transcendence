@@ -3,7 +3,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreatePropertyDto } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { QueryPropertyDto } from './dto/query-property.dto';
-import { get } from 'http';
 
 @Injectable()
 export class PropertiesService {
@@ -41,11 +40,15 @@ export class PropertiesService {
             skip: (page - 1) * limit,
             take: limit,
             orderBy: orderBy,
+            // only the cover (display_order 0) for the cards
+            include: { property_images: { orderBy: { display_order: 'asc' }, take: 1 } },
         });
     }
     async findOne(propertyId: string, organizationId: string){
         return this.prisma.properties.findFirst({
             where: { id: propertyId, organization_id: organizationId},
+            // all images, cover first
+            include: { property_images: { orderBy: { display_order: 'asc' } } },
         });
     }
     async create(dto: CreatePropertyDto, organizationId: string){
