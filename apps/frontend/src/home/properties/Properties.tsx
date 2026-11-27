@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "../../lib/api";
 import { Link } from "react-router-dom";
-import { statusStyle, type Property } from "./property";
+import { canManageProperties, statusStyle, type Property } from "./property";
+import { useAuth } from "../../auth/AuthContext";
+import { ViewOnlyBanner } from "./ViewOnlyBanner";
 
 
 const PropertyCard = ({ p }: { p: Property }) => (
@@ -50,6 +52,8 @@ export const Properties = () => {
     const limit = 3;
     const [hasNext, setHasnext] = useState(false);
     const [retry, setRetry] = useState(0);
+    const { user } = useAuth();
+    const canManage = canManageProperties(user?.role); // owner / moderator
 
     useEffect(() => {
         const load = async () => {
@@ -99,10 +103,14 @@ export const Properties = () => {
                     <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Properties</h1>
                     <p className="text-sm text-slate-600">All listings of your agency.</p>
                 </div>
-                <Link to="/properties/new" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
-                    Add property
-                </Link>
+                {/* hidden (not disabled) for staff */}
+                {canManage && (
+                    <Link to="/properties/new" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                        Add property
+                    </Link>
+                )}
             </div>
+            {!canManage && <div className="mb-4"><ViewOnlyBanner /></div>}
             <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-3 items-center">
             <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={city} onChange={(e) => {setCity(e.target.value); setPage(1);}}>
                 <option value="">All cities</option>

@@ -1,7 +1,9 @@
 import { useParams, Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../lib/api";
-import { statusStyle, type Property } from "./property";
+import { canManageProperties, statusStyle, type Property } from "./property";
+import { useAuth } from "../../auth/AuthContext";
+import { ViewOnlyBanner } from "./ViewOnlyBanner";
 
 // Box dyal state (loading / 404 / error), b7al list
 const StateBox = ({ title, text }: { title: string; text: string }) => (
@@ -38,6 +40,8 @@ export const PropertyDetail = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
     const [notFound, setNotfound] = useState(false);
+    const { user } = useAuth();
+    const canManage = canManageProperties(user?.role); // owner / moderator
 
     useEffect(() => {
         const load = async () => {
@@ -89,6 +93,8 @@ export const PropertyDetail = () => {
                 <Link to="/properties" className="hover:text-slate-900">Properties</Link> / {property.title}
             </p>
 
+            {!canManage && <ViewOnlyBanner />}
+
             {/* Header: badges + title + address */}
             <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap gap-2">
@@ -104,9 +110,11 @@ export const PropertyDetail = () => {
                 </div>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">{property.title}</h1>
-                    <Link to={`/properties/${property.id}/edit`} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50">
-                        Edit
-                    </Link>
+                    {canManage && (
+                        <Link to={`/properties/${property.id}/edit`} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+                            Edit
+                        </Link>
+                    )}
                 </div>
                 <p className="text-sm text-slate-600">
                     {property.address && `${property.address}, `}{property.city}, {property.country}

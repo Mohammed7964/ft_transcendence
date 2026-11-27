@@ -3,7 +3,9 @@ import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { apiFetch } from "../../lib/api";
-import { LISTING_TYPES, PROPERTY_TYPES, type Property } from "./property";
+import { canManageProperties, LISTING_TYPES, PROPERTY_TYPES, type Property } from "./property";
+import { useAuth } from "../../auth/AuthContext";
+import { ViewOnlyBanner } from "./ViewOnlyBanner";
 
 // One form for both pages:
 //   /properties/new       -> no :id in the URL -> create (POST)
@@ -129,6 +131,8 @@ export const PropertyForm = () => {
     const [loading, setLoading] = useState(isEdit); // only the edit page loads data first
     const [notFound, setNotFound] = useState(false);
     const [saving, setSaving] = useState(false);
+    const { user } = useAuth();
+    const canManage = canManageProperties(user?.role);
 
     // Edit mode: load the property once and put it in the form
     useEffect(() => {
@@ -193,6 +197,16 @@ export const PropertyForm = () => {
         }
     };
 
+    // Staff who type /properties/new in the address bar: no form for them.
+    // (Even if they forced it, the backend would answer 403.)
+    if (!canManage) {
+        return (
+            <div className="p-8 flex flex-col gap-4 max-w-xl">
+                <ViewOnlyBanner />
+                <Link to="/properties" className="text-sm font-semibold text-blue-600 hover:text-blue-700">Back to properties</Link>
+            </div>
+        );
+    }
     if (loading) {
         return (
             <div className="p-8">

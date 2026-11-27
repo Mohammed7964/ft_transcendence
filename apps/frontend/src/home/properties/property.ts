@@ -32,3 +32,8 @@ export const LISTING_TYPES = [
     { value: "sale", label: "For sale" },
     { value: "rent", label: "For rent" },
 ];
+
+// Roles allowed to create / edit / archive / upload. Same list as @ROLES('owner', 'moderator')
+// on the backend. Hiding buttons is only for UX: the backend guard is the real protection.
+export const canManageProperties = (role: string | undefined) =>
+    role === "owner" || role === "moderator";
