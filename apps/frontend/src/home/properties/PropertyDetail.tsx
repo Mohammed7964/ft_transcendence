@@ -102,7 +102,12 @@ export const PropertyDetail = () => {
                         {property.property_type}
                     </span>
                 </div>
-                <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">{property.title}</h1>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">{property.title}</h1>
+                    <Link to={`/properties/${property.id}/edit`} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+                        Edit
+                    </Link>
+                </div>
                 <p className="text-sm text-slate-600">
                     {property.address && `${property.address}, `}{property.city}, {property.country}
                 </p>
