@@ -1,5 +1,12 @@
-import { apiFetch } from "../../lib/api";
+import { API_URL, apiFetch } from "../../lib/api";
 
+
+// One row of the property_images table. display_order 0 = the cover.
+export type PropertyImage = {
+    id: string;
+    image_url: string; // path on the backend, e.g. "/properties/images/file/<uuid>.jpg"
+    display_order: number;
+};
 
 export type Property = {
     id: string;
@@ -17,6 +24,8 @@ export type Property = {
     status: string;
     created_at: string;
     updated_at: string;
+    // The list sends only the cover, the detail page sends all images (cover first)
+    property_images?: PropertyImage[];
 };
 
 
@@ -49,3 +58,11 @@ export const restoreProperty = async (id: string): Promise<Property | null> => {
     });
     return res.ok ? res.json() : null;
 };
+
+// image_url is a path on the backend: add the backend address in front for <img src>.
+export const imageSrc = (image: PropertyImage) => `${API_URL}${image.image_url}`;
+
+// Same limits as the backend (property-images.service.ts). Checked here first for a quick message.
+export const MAX_IMAGES = 10;
+export const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
+export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];

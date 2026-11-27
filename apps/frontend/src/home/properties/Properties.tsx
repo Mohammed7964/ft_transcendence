@@ -1,48 +1,53 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "../../lib/api";
 import { Link } from "react-router-dom";
-import { canManageProperties, restoreProperty, statusStyle, type Property } from "./property";
+import { canManageProperties, imageSrc, restoreProperty, statusStyle, type Property } from "./property";
 import toast from "react-hot-toast";
 import { useAuth } from "../../auth/AuthContext";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
 
 
 // onRestore is only given on the Hidden tab, for owner / moderator
-const PropertyCard = ({ p, onRestore }: { p: Property; onRestore?: () => void }) => (
-    <article className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition flex flex-col">
-        {/* "place of the pic" */}
-        <div className="relative h-48 bg-slate-200 rounded-t-2xl">
-            <span className={`absolute top-3 left-3 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${statusStyle[p.status]}`}>{p.status}</span>
-            <span className="absolute top-3 right-3 rounded-full px-2.5 py-1 text-xs font-semibold bg-white text-slate-900">
-                {p.listing_type === "sale" ? "For sale" : "For rent"}
-            </span>
-        </div>
+const PropertyCard = ({ p, onRestore }: { p: Property; onRestore?: () => void }) => {
+    const cover = p.property_images?.[0]; // the list only sends the cover
+    return (
+        <article className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition flex flex-col">
+            {/* "place of the pic" */}
+            <div className="relative h-48 bg-slate-200 rounded-t-2xl overflow-hidden">
+                {cover && <img src={imageSrc(cover)} alt={p.title} loading="lazy" className="h-full w-full object-cover" />}
+                <span className={`absolute top-3 left-3 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${statusStyle[p.status]}`}>{p.status}</span>
+                <span className="absolute top-3 right-3 rounded-full px-2.5 py-1 text-xs font-semibold bg-white text-slate-900">
+                    {p.listing_type === "sale" ? "For sale" : "For rent"}
+                </span>
+            </div>
         
 
-        {/* {body} */}
-        <div className="p-4 flex flex-col gap-2 flex-1">
-            <p className="text-lg font-extrabold tracking-tight text-slate-900">{Number(p.price).toLocaleString("en-US")} MAD</p>
-            <h2 className="text-[15px] font-semibold text-slate-900">
-                <Link to={`/properties/${p.id}`}>{p.title}</Link>
-            </h2>
-            <p className="text-[13px] text-slate-500">{p.city}</p>
-            <div className="flex gap-4 text-[13px] text-slate-700">
-                <span>{p.bedrooms} beds</span>
-                <span>{p.bathrooms} baths</span>
-                {p.area && <span>{p.area} m²</span>}
+            {/* {body} */}
+            <div className="p-4 flex flex-col gap-2 flex-1">
+                <p className="text-lg font-extrabold tracking-tight text-slate-900">{Number(p.price).toLocaleString("en-US")} MAD</p>
+                <h2 className="text-[15px] font-semibold text-slate-900">
+                    <Link to={`/properties/${p.id}`}>{p.title}</Link>
+                </h2>
+                <p className="text-[13px] text-slate-500">{p.city}</p>
+                <div className="flex gap-4 text-[13px] text-slate-700">
+                    {/* bedrooms / bathrooms / area can be null: show them only when they exist */}
+                    {p.bedrooms !== null && <span>{p.bedrooms} beds</span>}
+                    {p.bathrooms !== null && <span>{p.bathrooms} baths</span>}
+                    {p.area && <span>{Number(p.area)} m²</span>}
+                </div>
+                {/* {footer} */}
+                <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                    <span>{p.property_type}</span>
+                    {onRestore && (
+                        <button onClick={onRestore} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
+                            Restore
+                        </button>
+                    )}
+                </div>
             </div>
-            {/* {footer} */}
-            <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>{p.property_type}</span>
-                {onRestore && (
-                    <button onClick={onRestore} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
-                        Restore
-                    </button>
-                )}
-            </div>
-        </div>
-    </article>
-)
+        </article>
+    );
+};
 
 export const Properties = () => {
     const [properties, setProperties] = useState<Property[]>([]);

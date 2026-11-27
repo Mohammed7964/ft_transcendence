@@ -3,7 +3,8 @@ import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { apiFetch } from "../../lib/api";
-import { canManageProperties, LISTING_TYPES, PROPERTY_TYPES, type Property } from "./property";
+import { canManageProperties, LISTING_TYPES, PROPERTY_TYPES, type Property, type PropertyImage } from "./property";
+import { PropertyImages } from "./PropertyImages";
 import { useAuth } from "../../auth/AuthContext";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
 
@@ -131,6 +132,7 @@ export const PropertyForm = () => {
     const [loading, setLoading] = useState(isEdit); // only the edit page loads data first
     const [notFound, setNotFound] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [loadedImages, setLoadedImages] = useState<PropertyImage[]>([]); // edit mode: photos already saved
     const { user } = useAuth();
     const canManage = canManageProperties(user?.role);
 
@@ -145,7 +147,9 @@ export const PropertyForm = () => {
                 } else if (!res.ok) {
                     throw new Error("Failed to load property");
                 } else {
-                    setValues(toFormValues(await res.json()));
+                    const data: Property = await res.json();
+                    setValues(toFormValues(data));
+                    setLoadedImages(data.property_images ?? []);
                 }
             } catch {
                 setErrors({ general: "We couldn't load this property. Try again in a moment." });
@@ -303,6 +307,13 @@ export const PropertyForm = () => {
                     </Link>
                 </div>
             </form>
+
+            {/* Photos need a property id, so they only exist on the edit page */}
+            {isEdit ? (
+                <PropertyImages propertyId={id} initialImages={loadedImages} />
+            ) : (
+                <p className="text-sm text-slate-500 max-w-3xl">You can add photos after creating the property (Edit page).</p>
+            )}
         </div>
     );
 };
