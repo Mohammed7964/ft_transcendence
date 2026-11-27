@@ -5,6 +5,7 @@ type CustomTimePickerProps = {
   value: string; // "HH:MM" e.g. "09:00" or ""
   onChange: (value: string) => void;
   placeholder?: string;
+  minTime?: string; // "HH:MM"
   stepMinutes?: number; // default 30
   align?: "left" | "right";
   fullWidth?: boolean;
@@ -28,6 +29,7 @@ export function CustomTimePicker({
   value,
   onChange,
   placeholder = "--:--",
+  minTime,
   stepMinutes = 30,
   align = "left",
   fullWidth = true,
@@ -43,6 +45,7 @@ export function CustomTimePicker({
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
     const val = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    if (minTime && val <= minTime) continue;
     options.push({
       value: val,
       label: formatTimeDisplay(val),

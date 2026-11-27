@@ -151,15 +151,6 @@ for (const rule of rules) {
     if (!check_lead_id) {
       throw new NotFoundException('Lead not found for the given lead ID and organization');
     }
-    const check_contact_id = await this.prisma.visitors.findFirst({
-      where: {
-        id: dto.contact_id,
-        organization_id: organizationId,
-      },
-    });
-    if (!check_contact_id) {
-      throw new NotFoundException('Contact not found for the given contact ID and organization');
-    }
 
     const startsAt = new Date(dto.starts_at);
     const duration = dto.duration_minutes || 30;
@@ -256,7 +247,7 @@ for (const rule of rules) {
     return this.prisma.visit.findMany({
       where: { properties: { organization_id: organizationId } },
       include: {
-        leads: true,
+        leads: { include: { visitors: true } },
         properties: true,
         // Never return the user's password or tokens.
         users: { select: { id: true, first_name: true, last_name: true } },
@@ -270,6 +261,9 @@ for (const rule of rules) {
       throw new NotFoundException('Visit not found for the given ID');
     }
     const startDate = new Date(startsAt);
+    if (isNaN(startDate.getTime()) || startDate <= new Date()) {
+      throw new BadRequestException('Cannot reschedule a visit to a past date or time.');
+    }
     const endDate = new Date(startDate.getTime() + 30 * 60 * 1000);
     const existingConflict = await this.prisma.visit.findFirst({
       where: {
