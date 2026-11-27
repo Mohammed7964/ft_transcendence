@@ -2,7 +2,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../lib/api";
-import { canManageProperties, restoreProperty, statusStyle, type Property } from "./property";
+import { canManageProperties, imageSrc, restoreProperty, statusStyle, type Property, type PropertyImage } from "./property";
 import { ConfirmModal } from "./ConfirmModal";
 import { useAuth } from "../../auth/AuthContext";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
@@ -35,6 +35,29 @@ const Detail = ({ label, value }: { label: string; value: string }) => (
         <dd className="font-semibold text-slate-900 capitalize">{value}</dd>
     </div>
 );
+
+// Big photo + small thumbnails; clicking a thumbnail shows it big.
+const Gallery = ({ images, title }: { images: PropertyImage[]; title: string }) => {
+    const [selected, setSelected] = useState(0); // index of the big photo (0 = cover)
+    if (images.length === 0) return null;
+    const big = images[Math.min(selected, images.length - 1)];
+    return (
+        <section className="flex flex-col gap-3">
+            <div className="h-80 overflow-hidden rounded-2xl bg-slate-200">
+                <img src={imageSrc(big)} alt={title} className="h-full w-full object-cover" />
+            </div>
+            {images.length > 1 && (
+                <div className="flex gap-2 overflow-x-auto">
+                    {images.map((image, index) => (
+                        <button key={image.id} onClick={() => setSelected(index)} className={`h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 ${index === selected ? "border-blue-600" : "border-transparent"}`}>
+                            <img src={imageSrc(image)} alt={`Photo ${index + 1}`} className="h-full w-full object-cover" />
+                        </button>
+                    ))}
+                </div>
+            )}
+        </section>
+    );
+};
 
 export const PropertyDetail = () => {
     const { id } = useParams();
@@ -181,6 +204,8 @@ export const PropertyDetail = () => {
                     {property.address && `${property.address}, `}{property.city}, {property.country}
                 </p>
             </div>
+
+            <Gallery images={property.property_images ?? []} title={property.title} />
 
             {/* Body: 2 colonnes (main + aside) */}
             <div className="grid gap-6 lg:grid-cols-3 items-start">
