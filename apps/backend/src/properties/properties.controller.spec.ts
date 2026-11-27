@@ -1,27 +1,105 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { PropertiesController } from './properties.controller';
 import { PropertiesService } from './properties.service';
+import { PropertyImagesService } from './property-images.service';
 import { AuthenticationGuard } from '../guards/authentication.guard';
 import { AuthorizationGuard } from '../guards/authorization.guard';
+import { ROLES_KEY } from '../decorator/roles.decorator';
+
+// FileInterceptor (Multer) is not what we test here, so we replace it by an
+// interceptor that does nothing. This also avoids loading Express in the test.
+jest.mock('@nestjs/platform-express', () => ({
+    FileInterceptor: () => class { intercept(_context: any, next: any) { return next.handle(); } },
+}));
+
+const AGENCY_A = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+// What AuthenticationGuard puts in req.user after checking the JWT
+const reqFrom = (role: string) => ({ user: { sub: 'user-1', organizationId: AGENCY_A, role } });
 
 describe('PropertiesController', () => {
-  let controller: PropertiesController;
+    let controller: PropertiesController;
+    const properties = { findAll: jest.fn(), findOne: jest.fn(), create: jest.fn(), update: jest.fn(), archive: jest.fn() };
+    const images = { upload: jest.fn(), remove: jest.fn() };
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [PropertiesController],
-      providers: [{ provide: PropertiesService, useValue: {} }],
-    })
-      .overrideGuard(AuthenticationGuard)
-      .useValue({ canActivate: () => true })
-      .overrideGuard(AuthorizationGuard)
-      .useValue({ canActivate: () => true })
-      .compile();
+    beforeEach(async () => {
+        jest.resetAllMocks();
+        const module: TestingModule = await Test.createTestingModule({
+            controllers: [PropertiesController],
+            providers: [
+                { provide: PropertiesService, useValue: properties },
+                { provide: PropertyImagesService, useValue: images },
+            ],
+        })
+            // Guards are tested separately below; here we test the controller logic
+            .overrideGuard(AuthenticationGuard)
+            .useValue({ canActivate: () => true })
+            .overrideGuard(AuthorizationGuard)
+            .useValue({ canActivate: () => true })
+            .compile();
 
-    controller = module.get<PropertiesController>(PropertiesController);
-  });
+        controller = module.get<PropertiesController>(PropertiesController);
+    });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
+    it('passes the organization from the token to the service', async () => {
+        properties.findAll.mockResolvedValue([]);
+        await controller.getAll({} as any, reqFrom('staff'));
+        expect(properties.findAll).toHaveBeenCalledWith(AGENCY_A, {});
+    });
+
+    it('answers 404 (not 403) when the property is not in the user agency', async () => {
+        properties.findOne.mockResolvedValue(null);
+        properties.update.mockResolvedValue(null);
+        properties.archive.mockResolvedValue(null);
+        await expect(controller.getOne('p-1', reqFrom('owner'))).rejects.toThrow(NotFoundException);
+        await expect(controller.update('p-1', {}, reqFrom('owner'))).rejects.toThrow(NotFoundException);
+        await expect(controller.archive('p-1', reqFrom('owner'))).rejects.toThrow(NotFoundException);
+    });
+
+    it('answers 404 for images of a property in another agency', async () => {
+        images.upload.mockResolvedValue(null);
+        images.remove.mockResolvedValue(null);
+        await expect(controller.uploadImage('p-1', undefined, reqFrom('owner'))).rejects.toThrow(NotFoundException);
+        await expect(controller.deleteImage('p-1', 'img-1', reqFrom('owner'))).rejects.toThrow(NotFoundException);
+    });
+
+    it('refuses image file names that we did not generate (path traversal)', () => {
+        const res: any = { setHeader: jest.fn(), sendFile: jest.fn() };
+        expect(() => controller.serveImage('../../.env', res)).toThrow(NotFoundException);
+        expect(res.sendFile).not.toHaveBeenCalled();
+    });
+});
+
+describe('Property roles (staff is read-only)', () => {
+    const reflector = new Reflector();
+    const guard = new AuthorizationGuard(reflector);
+    const proto = PropertiesController.prototype;
+
+    // A fake ExecutionContext: the guard only needs the handler, the class and the request
+    const contextFor = (handler: Function, role: string): any => ({
+        getHandler: () => handler,
+        getClass: () => PropertiesController,
+        switchToHttp: () => ({ getRequest: () => reqFrom(role) }),
+    });
+
+    const writeRoutes = [proto.create, proto.update, proto.archive, proto.uploadImage, proto.deleteImage];
+
+    it('every write route requires owner or moderator', () => {
+        for (const handler of writeRoutes)
+            expect(reflector.get(ROLES_KEY, handler)).toEqual(['owner', 'moderator']);
+    });
+
+    it('staff is refused on write routes, owner and moderator pass', () => {
+        for (const handler of writeRoutes) {
+            expect(() => guard.canActivate(contextFor(handler, 'staff'))).toThrow(ForbiddenException);
+            expect(guard.canActivate(contextFor(handler, 'owner'))).toBe(true);
+            expect(guard.canActivate(contextFor(handler, 'moderator'))).toBe(true);
+        }
+    });
+
+    it('read routes have no role limit (staff can read)', () => {
+        expect(reflector.get(ROLES_KEY, proto.getAll)).toBeUndefined();
+        expect(reflector.get(ROLES_KEY, proto.getOne)).toBeUndefined();
+    });
 });
