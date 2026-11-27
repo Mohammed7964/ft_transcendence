@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "../../lib/api";
 import { Link } from "react-router-dom";
-import { LinkIcon } from "lucide-react";
 
 export type Property = {
     id: string;
