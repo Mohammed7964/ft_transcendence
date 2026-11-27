@@ -1,3 +1,5 @@
+import { apiFetch } from "../../lib/api";
+
 
 export type Property = {
     id: string;
@@ -37,3 +39,13 @@ export const LISTING_TYPES = [
 // on the backend. Hiding buttons is only for UX: the backend guard is the real protection.
 export const canManageProperties = (role: string | undefined) =>
     role === "owner" || role === "moderator";
+
+// Restore an archived property. Returns the updated property, or null if it failed.
+export const restoreProperty = async (id: string): Promise<Property | null> => {
+    const res = await apiFetch(`/properties/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "available" }),
+    });
+    return res.ok ? res.json() : null;
+};

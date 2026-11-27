@@ -1,5 +1,5 @@
 import { IsString, IsNotEmpty, IsNumber, IsPositive, IsIn, IsOptional, IsInt, Min, Max, MaxLength, ValidateIf } from "class-validator";
-import { PROPERTY_TYPES, LISTING_TYPES } from "./create-property.dto";
+import { PROPERTY_TYPES, LISTING_TYPES, PROPERTY_STATUSES } from "./create-property.dto";
 
 // Same rules as CreatePropertyDto, but every field is optional:
 // PATCH only sends the fields that changed.
@@ -73,4 +73,11 @@ export class UpdatePropertyDto
     @IsPositive()
     @Max(99999999)
     area?: number;
+
+    // Lets the UI restore an archived property: PATCH { "status": "available" }.
+    // (Archiving itself is DELETE /properties/:id.)
+    @IsString()
+    @IsIn(PROPERTY_STATUSES)
+    @skipIfMissing('status')
+    status?: string;
 }
