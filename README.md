@@ -69,3 +69,13 @@ bun ./node_modules/jest/bin/jest.js src/properties   # works on any Node version
 curl -H "Authorization: Bearer $TOKEN" "http://localhost:3000/properties?city=Marrakech&sort=price_asc"
 curl -X POST -H "Authorization: Bearer $TOKEN" -F "file=@photo.jpg" http://localhost:3000/properties/<id>/images
 ```
+
+## Resources
+
+### AI usage
+<!-- Each team member: describe how AI was used for your part (subject, Chapter VI). -->
+
+**Properties slice (Badr):** I built the Properties backend and the catalogue
+(filters, sorting, pagination) myself, with Claude as a tutor for explanations,
+reviews and debugging. To finish on time, I used Claude Code to implement the
+remaining features from my specification, then reviewed, tested and documented them.
