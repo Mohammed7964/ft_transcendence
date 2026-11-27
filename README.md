@@ -2,3 +2,70 @@
 AI-powered real estate CRM &amp; automation platform — manage leads, properties, and viewings from one clean dashboard, with AI-driven follow-ups and a built-in calendar &amp; notification system.
 
 Start the Docker + WhatsApp MVP: see [dk/README.md](dk/README.md).
+
+## Properties
+
+The agency's listings: a catalogue with search, a detail page, a create/edit form, archiving, and photos.
+Code: [apps/backend/src/properties](apps/backend/src/properties) and [apps/frontend/src/home/properties](apps/frontend/src/home/properties).
+A beginner-friendly walkthrough of every file is in [docs/properties-explained.md](docs/properties-explained.md).
+
+### Features
+
+- **Catalogue** `/properties`: filters (city, sale/rent, type, bedrooms, min/max price), sort (newest, price up/down), pagination, loading / empty / error states.
+- **Active / Hidden tabs**: archived properties are hidden from the normal list and from the AI assistant, and can be restored.
+- **Detail page** `/properties/:id`: photo gallery, key facts, price per m², all details.
+- **Create / edit form** `/properties/new`, `/properties/:id/edit`: one form, client-side checks, backend errors shown under each field.
+- **Archive** with a confirmation dialog. Nothing is deleted: the status becomes `hidden`.
+- **Photos**: up to 10 per property (JPG, PNG or WEBP, 5 MB max), previews before upload. The first photo is the cover on the cards.
+- **Roles**: `owner` and `moderator` can create, edit, archive, restore and manage photos. `staff` can only read; the buttons are hidden and the pages show a "View only" banner.
+- **Multi-agency isolation**: every query is filtered by the `organization_id` from the JWT. Another agency's property answers **404**, so nobody can learn that it exists.
+
+### Endpoints
+
+All endpoints need `Authorization: Bearer <access token>`, except the image file route.
+
+| Method | Path | Roles | What it does |
+|---|---|---|---|
+| GET | `/properties` | all | List. Query: `city`, `listing_type`, `property_type`, `status`, `minPrice`, `maxPrice`, `bedrooms`, `sort` (`newest`, `price_asc`, `price_desc`), `page`, `limit` (max 100). Without `status`, hidden properties are left out. Each item has its cover in `property_images`. |
+| GET | `/properties/:id` | all | One property, with all its `property_images` (cover first). 404 if it is not in your agency. |
+| POST | `/properties` | owner, moderator | Create. JSON body validated by `CreatePropertyDto`. |
+| PATCH | `/properties/:id` | owner, moderator | Partial update (`UpdatePropertyDto`). `{ "status": "available" }` restores an archived property. |
+| DELETE | `/properties/:id` | owner, moderator | Archive (sets `status` to `hidden`). |
+| POST | `/properties/:id/images` | owner, moderator | Upload one image: `multipart/form-data`, field `file`. 400 if it is not a real JPG/PNG/WEBP or the property already has 10. 413 if it is over 5 MB. |
+| DELETE | `/properties/:id/images/:imageId` | owner, moderator | Delete an image. The others are renumbered, so there is always a cover (`display_order` 0). |
+| GET | `/properties/images/file/:name` | public | The image file, for `<img src>`. Names are random UUIDs, and only names the server generated are accepted. |
+
+Errors: 400 for validation (`message` lists each problem), 401 for no or expired token, 403 for the wrong role, 404 when the property is not found in your agency.
+
+### Modules covered
+
+- **Use an ORM**: Prisma models `properties` and `property_images`. Filters are built as Prisma `where` / `orderBy` / `skip` / `take`, with no raw SQL.
+- **Advanced search**: combined filters, sorting and pagination on the server, and filter state in the UI.
+- **File upload and management**: multipart upload, type checked from the file's bytes, size and count limits, delete, files stored on disk and served back.
+- **Advanced permissions** (part of it): the backend uses `AuthorizationGuard` + `@ROLES('owner', 'moderator')`, and the UI shows different views per role (staff is view-only).
+
+### How to test
+
+**Unit tests** (Jest, 43 tests: DTO validation, filters, organization scoping, roles, images):
+
+```bash
+cd apps/backend
+bun ./node_modules/jest/bin/jest.js src/properties   # works on any Node version
+# or: bun run test -- src/properties                 # needs Node >= 24.9 (NestJS 12 ships ESM)
+```
+
+**In the browser** (`make` in `dk/`, then http://localhost:5173):
+
+1. Log in as an **owner**. Open Properties, click **Add property**, and submit an empty form: the errors show under the fields. Fill it in and save: you land on the detail page.
+2. Click **Edit**, change the price, save. In **Photos**, choose 2–3 images (try a `.txt` renamed to `.png`: it is refused), upload them, and delete the cover: the next photo becomes the cover.
+3. Back on the list, the card shows the cover. Try the filters, the sort and **Next** / **Previous**.
+4. On the detail page click **Archive**, then confirm: the property leaves the list. Open the **Hidden** tab and click **Restore**.
+5. Log in as a **staff** user: there is a "View only" banner and no Add / Edit / Archive / Restore buttons. Opening `/properties/new` directly shows the banner instead of the form.
+6. With a second agency's account, open the first agency's `/properties/<id>` URL: you get "This property isn't available" (the API answers 404).
+
+**With curl** (`TOKEN` = an access token from the browser's network tab):
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:3000/properties?city=Marrakech&sort=price_asc"
+curl -X POST -H "Authorization: Bearer $TOKEN" -F "file=@photo.jpg" http://localhost:3000/properties/<id>/images
+```
