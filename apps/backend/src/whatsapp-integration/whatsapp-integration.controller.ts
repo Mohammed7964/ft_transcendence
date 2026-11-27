@@ -96,7 +96,10 @@ export class WhatsappIntegrationController {
     const route = `/api/sessions/${encodeURIComponent(link.session_name)}`;
     let response = await this.waha(route);
     if (response.status === 404) {
-      response = await this.waha('/api/sessions/', 'POST', { name: link.session_name, start: true });
+      response = await this.waha('/api/sessions/', 'POST', {
+        name: link.session_name, start: true,
+        config: { noweb: { store: { enabled: true, fullSync: true } } },
+      });
     } else if (response.ok) {
       const current: any = await response.json();
       if (current.status !== 'STOPPED' && current.status !== 'FAILED') return { status: current.status };
