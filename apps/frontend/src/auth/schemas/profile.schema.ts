@@ -6,14 +6,14 @@ export const profileSchema = z.object({
         .min(1, "First name is required")
         .min(2, "First name must be at least 2 characters")
         .max(100, "First name must be at most 100 characters")
-        .regex(/^\S+$/, "First name must not contain spaces"),
+        ,
 
     lastName: z
         .string()
         .min(1, "Last name is required")
         .min(2, "Last name must be at least 2 characters")
         .max(100, "Last name must be at most 100 characters")
-        .regex(/^\S+$/, "Last name must not contain spaces"),
+        ,
 
     phone: z.string()
         .trim()

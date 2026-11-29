@@ -8,6 +8,7 @@ import { GoogleButton, OrDivider } from "./GoogleButton";
 import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { z } from "zod"
+
 const loginSchema = z.object({
   email: z.email({
     error: "Enter a valid email address",
