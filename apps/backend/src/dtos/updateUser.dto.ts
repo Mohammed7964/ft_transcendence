@@ -12,9 +12,6 @@ export class UpdateUserDto {
     @IsString()
     @MinLength(2)
     @IsNotEmpty()
-    @Matches(/^\S+$/, {
-        message: 'First name must not contain spaces',
-    })
     @IsOptional()
     firstName?: string;
 
@@ -22,15 +19,13 @@ export class UpdateUserDto {
     @IsString()
     @MinLength(2)
     @IsNotEmpty()
-    @Matches(/^\S+$/, {
-        message: 'Last name must not contain spaces',
-    })
     @IsOptional()
     lastName?: string;
 
 
     @IsString()
     @IsNotEmpty()
+    @IsOptional() 
     @Matches(/^(?:0|\+212)[5-7]\d{8}$/, {
         message: 'Phone number must be a valid Moroccan number starting with 05, 06, 07, or +212',
     })
