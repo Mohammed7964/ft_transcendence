@@ -1,112 +1,63 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Line,
-  LineChart,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { STATUS_COLORS } from "../analytics";
 
-const PRIMARY = "#2563eb";
-const GRID = "#e2e8f0";
-const AXIS = { fontSize: 12, fill: "#64748b" };
+type LineProps = { data: { day: string; leads: number }[] };
+type BarProps = { data: { city: string; leads: number }[] };
+type PieProps = { data: { status: string; leads: number }[] };
 
-function Card({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
+export function LeadsLineChart({ data }: LineProps) {
   return (
-    <div className="rounded-3xl bg-white p-6">
-      <p className="font-semibold text-slate-900">{title}</p>
-      <p className="mt-1 text-xs text-slate-500">{note}</p>
-      <div className="mt-6 h-64">{children}</div>
+    <div className="rounded-xl bg-white p-4">
+      <h2 className="font-semibold">New leads per day</h2>
+      <div className="mt-4 h-64">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data}>
+            <XAxis dataKey="day" tick={{ fontSize: 12 }} />
+            <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+            <Tooltip />
+            <Line dataKey="leads" name="New leads" stroke="#2563eb" isAnimationActive={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }
 
-function shortDate(day: string) {
-  return new Date(day + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-export function LeadsLineChart({ data }: { data: { day: string; leads: number }[] }) {
+export function LeadsBarChart({ data }: BarProps) {
   return (
-    <Card title="New leads per day" note="Hover the line to see each day">
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-          <CartesianGrid stroke={GRID} vertical={false} />
-          <XAxis dataKey="day" tickFormatter={shortDate} tick={AXIS} minTickGap={24} />
-          <YAxis allowDecimals={false} tick={AXIS} />
-          <Tooltip labelFormatter={(day) => shortDate(String(day))} />
-          <Line type="monotone" dataKey="leads" name="New leads" stroke={PRIMARY} strokeWidth={2.5} dot={data.length <= 31} />
-        </LineChart>
-      </ResponsiveContainer>
-    </Card>
+    <div className="rounded-xl bg-white p-4">
+      <h2 className="font-semibold">Leads by city</h2>
+      <div className="mt-4 h-64">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data}>
+            <XAxis dataKey="city" tick={{ fontSize: 12 }} />
+            <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+            <Tooltip />
+            <Bar dataKey="leads" name="Leads" fill="#2563eb" isAnimationActive={false} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
   );
 }
 
-export function LeadsBarChart({
-  data,
-  onSelectCity,
-}: {
-  data: { city: string; leads: number }[];
-  onSelectCity: (city: string) => void;
-}) {
+export function LeadsPieChart({ data }: PieProps) {
   return (
-    <Card title="Leads by city" note="Click a bar to filter on that city">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-          <CartesianGrid stroke={GRID} vertical={false} />
-          <XAxis dataKey="city" tick={AXIS} interval={0} angle={-30} textAnchor="end" height={50} />
-          <YAxis allowDecimals={false} tick={AXIS} />
-          <Tooltip cursor={{ fill: "#eff6ff" }} />
-          <Bar
-            dataKey="leads"
-            name="Leads"
-            fill={PRIMARY}
-            radius={[8, 8, 0, 0]}
-            cursor="pointer"
-            onClick={(entry) => onSelectCity(String((entry as { city?: string }).city ?? ""))}
-          />
-        </BarChart>
-      </ResponsiveContainer>
-    </Card>
-  );
-}
-
-export function LeadsPieChart({
-  data,
-  onSelectStatus,
-}: {
-  data: { status: string; leads: number }[];
-  onSelectStatus: (status: string) => void;
-}) {
-  return (
-    <Card title="Leads by status" note="Click a slice to filter on that status">
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie
-            data={data}
-            dataKey="leads"
-            nameKey="status"
-            innerRadius="50%"
-            outerRadius="80%"
-            paddingAngle={2}
-            cursor="pointer"
-            onClick={(entry) => onSelectStatus(String((entry as { status?: string }).status ?? ""))}
-          >
-            {data.map((item) => (
-              <Cell key={item.status} fill={STATUS_COLORS[item.status]} />
-            ))}
-          </Pie>
-          <Tooltip />
-          <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-        </PieChart>
-      </ResponsiveContainer>
-    </Card>
+    <div className="rounded-xl bg-white p-4">
+      <h2 className="font-semibold">Leads by status</h2>
+      <div className="mt-4 h-64">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie data={data} dataKey="leads" nameKey="status" isAnimationActive={false}>
+              {data.map((item) => (
+                <Cell key={item.status} fill={STATUS_COLORS[item.status]} />
+              ))}
+            </Pie>
+            <Tooltip />
+            <Legend />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
   );
 }

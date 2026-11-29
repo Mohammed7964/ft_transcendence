@@ -39,7 +39,7 @@ export function Crm() {
 
     if (!accessToken) return;
     loadLeads(accessToken);
-    const timer = setInterval(() => loadLeads(accessToken), 10000);
+    const timer = setInterval(() => loadLeads(accessToken), 10000); // timer return an id , kept so we can stop it later
     return () => clearInterval(timer);
   }, [accessToken, reloadKey]);
 
@@ -147,8 +147,8 @@ export function Crm() {
         </section>
 
         <section className="mt-6 grid gap-6 lg:grid-cols-2">
-          <LeadsBarChart data={leadsByCity(filtered)} onSelectCity={(city) => setFilters({ ...filters, city })} />
-          <LeadsPieChart data={leadsByStatus(filtered)} onSelectStatus={(status) => setFilters({ ...filters, status })} />
+          <LeadsBarChart data={leadsByCity(filtered)} />
+          <LeadsPieChart data={leadsByStatus(filtered)} />
         </section>
       </div>
 
