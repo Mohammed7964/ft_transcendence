@@ -70,7 +70,12 @@ export const TeamMembersCard = ({
 
       onRoleChanged(member.id, role);
       toast.success("Role updated");
-    } catch {
+    } catch(error) {
+      if(error instanceof Error)
+      {
+        toast.error(error.message)
+        return;
+      }
       toast.error("Something went wrong. Please try again.");
     }
   };
