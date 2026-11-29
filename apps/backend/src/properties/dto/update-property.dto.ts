@@ -1,57 +1,83 @@
-import { IsString, IsNotEmpty, IsNumber,  IsPositive, IsIn, IsOptional, IsInt, Min} from "class-validator";
+import { IsString, IsNotEmpty, IsNumber, IsPositive, IsIn, IsOptional, IsInt, Min, Max, MaxLength, ValidateIf } from "class-validator";
+import { PROPERTY_TYPES, LISTING_TYPES, PROPERTY_STATUSES } from "./create-property.dto";
 
+// Same rules as CreatePropertyDto, but every field is optional:
+// PATCH only sends the fields that changed.
+//
+// Two kinds of "optional":
+// - @IsOptional() skips validation when the value is undefined OR null.
+//   Good for columns that can be NULL in the database (description, bedrooms...).
+// - skipIfMissing skips validation only when the field is absent.
+//   Used for NOT NULL columns, so { "title": null } is a 400 and not a Postgres crash.
+const skipIfMissing = (field: string) => ValidateIf((body) => body[field] !== undefined);
 export class UpdatePropertyDto
 {
     @IsString()
     @IsNotEmpty()
-    @IsOptional()
-    title?:string;
+    @MaxLength(255)
+    @skipIfMissing('title')
+    title?: string;
 
     @IsNumber()
     @IsPositive()
-    @IsOptional()
-    price:number;
-    
-    @IsString()
-    @IsNotEmpty()
-    @IsOptional()
-    country:string;
+    @Max(999999999999)
+    @skipIfMissing('price')
+    price?: number;
 
     @IsString()
     @IsNotEmpty()
-    @IsOptional()
-    city:string;
+    @MaxLength(100)
+    @skipIfMissing('country')
+    country?: string;
 
     @IsString()
-    @IsIn(['apartment', 'villa', 'house', 'riad', 'land', 'office'])
-    @IsOptional()
-    property_type:string;
+    @IsNotEmpty()
+    @MaxLength(100)
+    @skipIfMissing('city')
+    city?: string;
 
     @IsString()
-    @IsIn(['sale', 'rent'])
-    @IsOptional()
-    listing_type:string;
+    @IsIn(PROPERTY_TYPES)
+    @skipIfMissing('property_type')
+    property_type?: string;
+
+    @IsString()
+    @IsIn(LISTING_TYPES)
+    @skipIfMissing('listing_type')
+    listing_type?: string;
 
     @IsString()
     @IsOptional()
+    @MaxLength(5000)
     description?: string;
 
     @IsString()
     @IsOptional()
+    @MaxLength(255)
     address?: string;
 
     @IsOptional()
     @IsInt()
     @Min(0)
+    @Max(100)
     bedrooms?: number;
 
     @IsOptional()
     @IsInt()
     @Min(0)
+    @Max(100)
     bathrooms?: number;
 
     @IsOptional()
-    @IsPositive()
     @IsNumber()
+    @IsPositive()
+    @Max(99999999)
     area?: number;
+
+    // Lets the UI restore an archived property: PATCH { "status": "available" }.
+    // (Archiving itself is DELETE /properties/:id.)
+    @IsString()
+    @IsIn(PROPERTY_STATUSES)
+    @skipIfMissing('status')
+    status?: string;
 }
