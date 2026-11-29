@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Clock3, Plus, Save, Trash2, X, RotateCcw, Loader2, CalendarOff, Calendar } from "lucide-react";
+import { Check, Clock3, Plus, Save, Trash2, RotateCcw, Loader2, CalendarOff } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../../auth/AuthContext";
 import { createException, deleteException, fetchExceptions, fetchWeeklyAvailability, saveWeeklyAvailability } from "./availabilityApi";
@@ -7,6 +7,8 @@ import type { AvailabilityRule, CalendarException } from "./availabilityApi";
 import { CustomSelect } from "../booking/CustomSelect";
 import { CustomDatePicker } from "../booking/CustomDatePicker";
 import { CustomTimePicker } from "../booking/CustomTimePicker";
+import { weeklyRulesSchema, exceptionSchema } from "./availabilitySchemas"
+import { visitSchema } from "./visitSchema"
 
 const DURATION_OPTIONS = [
   { value: 15, label: "15 minutes" },
@@ -79,11 +81,11 @@ export const Availability = () => {
   const save = async () => {
     if (!user?.id) return;
 
-    const invalidRule = rules.find((rule) => rule.startTime >= rule.endTime);
-    if (invalidRule) {
-      const errorMessage = "Start time must be before end time";
-      setError(errorMessage);
-      toast.error(errorMessage, { position: "top-right" });
+    const parsed = weeklyRulesSchema.safeParse({ slotDuration: duration, rules });
+    if (!parsed.success) {
+      const msg = parsed.error.issues[0].message;
+      setError(msg);
+      toast.error(msg, { position: "top-right" });
       return;
     }
 
@@ -121,6 +123,11 @@ export const Availability = () => {
     setAdding(true);
     setError(null);
     setMessage(null);
+    const parsed = exceptionSchema.safeParse({ date, startTime, endTime, reason });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0].message, { position: "top-right" });
+      return;
+    }
     try {
       const created = await createException({
         userId: user.id,
@@ -231,7 +238,7 @@ export const Availability = () => {
             />
           </div>
 
-          <div className="mt-5 divide-y divide-slate-100 rounded-xl border border-slate-200/80 overflow-hidden">
+          <div className="mt-5 divide-y divide-slate-100 rounded-xl border border-slate-200/80">
             {WEEK_DAYS.map(({ name, dayOfWeek }) => {
               const rule = rules.find((item) => item.dayOfWeek === dayOfWeek);
               return (
@@ -256,24 +263,11 @@ export const Availability = () => {
                     <span className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       Start
                     </span>
-                    <div
-                      className={`group relative flex items-center rounded-xl border transition-all ${
-                        rule
-                          ? "border-slate-200 bg-white hover:border-blue-400 focus-within:border-blue-600 focus-within:ring-3 focus-within:ring-blue-100 shadow-2xs"
-                          : "border-slate-200/60 bg-slate-100/70 text-slate-400"
-                      }`}
-                    >
-                      <div className="pointer-events-none pl-2.5 text-slate-400 group-focus-within:text-blue-600">
-                        <Clock3 size={13} />
-                      </div>
-                      <input
-                        type="time"
-                        disabled={!rule}
-                        value={rule?.startTime ?? ""}
-                        onChange={(event) => changeRule(dayOfWeek, "startTime", event.target.value)}
-                        className="w-full bg-transparent px-2.5 py-1.5 text-xs font-semibold tracking-tight text-slate-800 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-400 cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60 hover:[&::-webkit-calendar-picker-indicator]:opacity-100"
-                      />
-                    </div>
+                    <CustomTimePicker
+                      disabled={!rule}
+                      value={rule?.startTime ?? ""}
+                      onChange={(val) => changeRule(dayOfWeek, "startTime", val)}
+                    />
                   </div>
 
                   {/* End Time Input */}
@@ -281,24 +275,11 @@ export const Availability = () => {
                     <span className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       End
                     </span>
-                    <div
-                      className={`group relative flex items-center rounded-xl border transition-all ${
-                        rule
-                          ? "border-slate-200 bg-white hover:border-blue-400 focus-within:border-blue-600 focus-within:ring-3 focus-within:ring-blue-100 shadow-2xs"
-                          : "border-slate-200/60 bg-slate-100/70 text-slate-400"
-                      }`}
-                    >
-                      <div className="pointer-events-none pl-2.5 text-slate-400 group-focus-within:text-blue-600">
-                        <Clock3 size={13} />
-                      </div>
-                      <input
-                        type="time"
-                        disabled={!rule}
-                        value={rule?.endTime ?? ""}
-                        onChange={(event) => changeRule(dayOfWeek, "endTime", event.target.value)}
-                        className="w-full bg-transparent px-2.5 py-1.5 text-xs font-semibold tracking-tight text-slate-800 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-400 cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60 hover:[&::-webkit-calendar-picker-indicator]:opacity-100"
-                      />
-                    </div>
+                    <CustomTimePicker
+                      disabled={!rule}
+                      value={rule?.endTime ?? ""}
+                      onChange={(val) => changeRule(dayOfWeek, "endTime", val)}
+                    />
                   </div>
 
                   <span className="text-xs font-medium">
