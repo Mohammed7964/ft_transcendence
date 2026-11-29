@@ -8,7 +8,7 @@ services:
       context: ./nginx
       dockerfile: nginx.Dockerfile
     ports:
-      - "5173:443"          # the only port exposed to the host (HTTPS)
+      - "5173:443"
     depends_on:
       - frontend
       - backend
@@ -22,7 +22,7 @@ services:
     build:
       context: ../apps/frontend
       dockerfile: ../../dk/frontend.Dockerfile
-    environment:              # only what the frontend needs (no secrets)
+    environment:
       VITE_API_URL: ${VITE_API_URL}
       HMR_CLIENT_PORT: ${HMR_CLIENT_PORT}
       CHOKIDAR_USEPOLLING: ${CHOKIDAR_USEPOLLING:-true}

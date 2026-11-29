@@ -18,6 +18,7 @@ export type Lead = {
 
 export async function fetchLeads(token: string): Promise<Lead[]> {
   const res = await apiFetch(`/leads`, {
+    method: "GET",
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error("Failed to load leads");
