@@ -10,8 +10,9 @@ export class TokensService {
     hashToken(token: string): string {
     return createHash('sha256').update(token).digest('hex');
     }
-     generateTokens(userId: string, organizationId: string | null, role: string) {
-        const payload = {
+     generateAccessToken(userId: string, organizationId: string | null, role: string)
+     {
+          const payload = {
           sub: userId,
           organizationId,
           role,
@@ -19,6 +20,9 @@ export class TokensService {
         const accessToken = this.jwt.sign(payload, {
           expiresIn: '15m',
         });
+       return accessToken
+     }
+     generateRefreshToken(userId: string, organizationId: string | null) {
         const jti = randomUUID();
         const refreshToken = this.jwt.sign(
           { sub: userId,jti,organizationId },
@@ -28,7 +32,7 @@ export class TokensService {
           },
         );
     
-        return { accessToken, refreshToken };
+        return refreshToken;
       }
     
       async saveToken(refreshToken: string, userId: string) {

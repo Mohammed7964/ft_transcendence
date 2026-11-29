@@ -83,12 +83,12 @@ export class AuthService {
     if (user.two_fa) {
       return this.start2fa(user);
     }
-
-    const { accessToken, refreshToken } = this.Token.generateTokens(
+    const  accessToken  = this.Token.generateAccessToken(
       user.id,
       user.organization_id,
       user.role,
     );
+    const refreshToken = this.Token.generateRefreshToken(user.id,user.organization_id);
     await this.Token.saveToken(refreshToken, user.id);
     return { accessToken, refreshToken };
   }
@@ -111,14 +111,13 @@ export class AuthService {
 
     if (!isMatch) throw new UnauthorizedException('not authorized');
 
-    const { accessToken, refreshToken } = this.Token.generateTokens(
+    const accessToken = this.Token.generateAccessToken(
       user.id,
       user.organization_id,
       user.role,
     );
 
-    await this.Token.saveToken(refreshToken, payload.sub);
-    return { accessToken, refreshToken };
+    return { accessToken };
   }
   setRefreshCookie(res: Response, refreshToken: string) {
     res.cookie('refreshToken', refreshToken, {
@@ -228,11 +227,14 @@ export class AuthService {
 
     const user = await this.otpService.verifyOtp(payload.sub, code);
 
-    const { accessToken, refreshToken } = this.Token.generateTokens(
+    const accessToken= this.Token.generateAccessToken(
       user.id,
       user.organization_id,
       user.role,
     );
+     const refreshToken= this.Token.generateRefreshToken(
+      user.id,
+      user.organization_id,);
     await this.Token.saveToken(refreshToken, user.id);
     return { accessToken, refreshToken };
   }
@@ -288,11 +290,12 @@ export class AuthService {
       phone,
     );
 
-    const { accessToken, refreshToken } = this.Token.generateTokens(
+    const accessToken = this.Token.generateAccessToken(
       updated.id,
       updated.organization_id,
       updated.role,
     );
+    const refreshToken = this.Token.generateRefreshToken( updated.id,updated.organization_id)
     await this.Token.saveToken(refreshToken, updated.id);
     return { accessToken, refreshToken };
   }
