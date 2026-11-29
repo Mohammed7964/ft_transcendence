@@ -23,9 +23,9 @@ export class TokensService {
        return accessToken
      }
      generateRefreshToken(userId: string, organizationId: string | null) {
-        const jti = randomUUID();
+        
         const refreshToken = this.jwt.sign(
-          { sub: userId,jti,organizationId },
+          { sub: userId,organizationId },
           {
             secret: this.config.getOrThrow<string>('REFRESH_TOKEN_SECRET'),
             expiresIn: '7d',
