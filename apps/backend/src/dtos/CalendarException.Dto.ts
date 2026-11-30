@@ -7,21 +7,23 @@ export class CreateCalendarExceptionDto {
 
   @IsDateString()
   @IsNotEmpty()
-  date: string; // YYYY-MM-DD
+  date: string;
 
   @IsBoolean()
   @IsNotEmpty()
-  isUnavailable: boolean; // true = congé/blocked, false = custom hours
+  isUnavailable: boolean;
 
   @IsString()
   @IsOptional()
-  startTime?: string; // e.g., "10:00" (optional ila isUnavailable = true)
+  @IsNotEmpty()
+  startTime: string;
 
   @IsString()
   @IsOptional()
-  endTime?: string; // e.g., "14:00" (optional ila isUnavailable = true)
+  @IsNotEmpty()
+  endTime: string;
 
   @IsString()
   @IsOptional()
-  reason?: string; // e.g., "Holiday", "Personal issue"
+  reason?: string;
 }

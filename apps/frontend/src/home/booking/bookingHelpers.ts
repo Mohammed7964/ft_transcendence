@@ -41,4 +41,4 @@ export const formatTime = (value: Date | string) =>
   });
 
 export const isCancelled = (status: string) =>
-  status.toLowerCase() === "cancelled";
+  ["cancelled", "canceled"].includes(status.toLowerCase());
