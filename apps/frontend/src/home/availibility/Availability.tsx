@@ -8,12 +8,10 @@ import { CustomSelect } from "../booking/CustomSelect";
 import { CustomDatePicker } from "../booking/CustomDatePicker";
 import { CustomTimePicker } from "../booking/CustomTimePicker";
 import { weeklyRulesSchema, exceptionSchema } from "./availabilitySchemas"
+import { FiRefreshCw } from "react-icons/fi";
 import { visitSchema } from "./visitSchema"
 
 const DURATION_OPTIONS = [
-  { value: 15, label: "15 minutes" },
-  { value: 30, label: "30 minutes" },
-  { value: 45, label: "45 minutes" },
   { value: 60, label: "60 minutes" },
   { value: 90, label: "90 minutes" },
   { value: 120, label: "120 minutes" },
@@ -33,9 +31,15 @@ const newRule = (dayOfWeek: number): AvailabilityRule => ({ dayOfWeek, startTime
 
 export const Availability = () => {
   const { user } = useAuth();
+  const today = new Date();
+  const minExceptionDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
   const [rules, setRules] = useState<AvailabilityRule[]>([]);
   const [savedRules, setSavedRules] = useState<AvailabilityRule[]>([]);
-  const [duration, setDuration] = useState(30);
+  const [duration, setDuration] = useState(60);
   const [exceptions, setExceptions] = useState<CalendarException[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -117,17 +121,35 @@ export const Availability = () => {
     }
   };
 
+
   const addException = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!user?.id || !date) return;
-    setAdding(true);
-    setError(null);
-    setMessage(null);
-    const parsed = exceptionSchema.safeParse({ date, startTime, endTime, reason });
-    if (!parsed.success) {
-      toast.error(parsed.error.issues[0].message, { position: "top-right" });
+    if (!user?.id || !date)
+      return;
+    if (date < minExceptionDate) {
+      toast.error("You cannot select a date in the past.");
       return;
     }
+
+    setError(null);
+    setMessage(null);
+
+    const parsed = exceptionSchema.safeParse({
+      date,
+      startTime,
+      endTime,
+      reason,
+    });
+
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0].message, {
+        position: "top-right",
+      });
+      return;
+    }
+
+    setAdding(true);
+
     try {
       const created = await createException({
         userId: user.id,
@@ -137,12 +159,14 @@ export const Availability = () => {
         endTime: endTime || undefined,
         reason: reason || undefined,
       });
+
       setExceptions((current) => [...current, created]);
       setDate("");
       setStartTime("");
       setEndTime("");
       setReason("");
       setMessage("Unavailable time added.");
+
       toast.success("Unavailable time added successfully", {
         position: "top-right",
         duration: 3000,
@@ -155,13 +179,17 @@ export const Availability = () => {
         },
       });
     } catch (addError) {
-      const msg = addError instanceof Error ? addError.message : "Unable to add unavailable time";
+      const msg = addError instanceof Error
+        ? addError.message
+        : "Unable to add unavailable time";
+
       setError(msg);
       toast.error(msg, { position: "top-right" });
     } finally {
       setAdding(false);
     }
   };
+
 
   const removeException = async (id: string) => {
     setDeletingId(id);
@@ -356,6 +384,7 @@ export const Availability = () => {
                   required
                   value={date}
                   onChange={setDate}
+                  minDate={minExceptionDate}
                   placeholder="Select exception date..."
                 />
               </div>

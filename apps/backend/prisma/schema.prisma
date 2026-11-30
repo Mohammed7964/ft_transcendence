@@ -240,7 +240,7 @@ model WeeklyAvailability {
   dayOfWeek    Int
   startTime    String
   endTime      String
-  slotDuration Int    @default(30)
+  slotDuration Int    @default(60)
   user         users  @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
