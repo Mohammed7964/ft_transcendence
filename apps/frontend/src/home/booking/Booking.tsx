@@ -29,9 +29,8 @@ export const Booking = () => {
     try {
       const data = await fetchVisits();
       setVisits(data);
-      if (showToast) {
+      if (showToast)
         toast.success("Calendar updated", { position: "top-right", duration: 2500 });
-      }
     } catch (loadError) {
       const msg = loadError instanceof Error ? loadError.message : "Unable to load visits";
       setError(msg);
