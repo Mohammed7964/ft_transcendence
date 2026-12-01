@@ -1,4 +1,5 @@
-import { DAY_NAMES, CALENDAR_COLUMNS, HOURS, formatTime, dateKey } from "./bookingHelpers";
+
+import { DAY_NAMES, CALENDAR_COLUMNS, HOURS, formatTime, dateKey, isCancelled } from "./bookingHelpers";
 import type { Visit } from "./bookingApi";
 
 export type CalendarDay = {
@@ -14,6 +15,84 @@ type WeekCalendarProps = {
   onSelectDate: (key: string) => void;
   onSelectVisit: (visit: Visit) => void;
 };
+
+type PositionedVisit = {
+  visit: Visit;
+  start: number;
+  end: number;
+  lane: number;
+  laneCount: number;
+};
+
+// Distribute overlapping visits into separate columns.
+function positionVisits(visits: Visit[]): PositionedVisit[] {
+  const sorted = visits
+    .map((visit) => {
+      const start = new Date(visit.startAt).getTime();
+      const parsedEnd = new Date(visit.endAt).getTime();
+
+      return {
+        visit,
+        start,
+        end: Number.isNaN(parsedEnd) || parsedEnd <= start
+          ? start + 30 * 60 * 1000
+          : parsedEnd,
+      };
+    })
+    .filter((item) => !Number.isNaN(item.start))
+    .sort((a, b) => a.start - b.start);
+
+  const result: PositionedVisit[] = [];
+  let group: typeof sorted = [];
+  let groupEnd = 0;
+
+  const finishGroup = () => {
+    if (group.length === 0) return;
+
+    const laneEnds: number[] = [];
+    const positioned = group.map((item) => {
+      let lane = laneEnds.findIndex((end) => end <= item.start);
+
+      if (lane === -1) {
+        lane = laneEnds.length;
+        laneEnds.push(item.end);
+      } else {
+        laneEnds[lane] = item.end;
+      }
+
+      return {
+        visit: item.visit,
+        start: item.start,
+        end: item.end,
+        lane,
+        laneCount: 0,
+      };
+    });
+
+    const laneCount = laneEnds.length;
+
+    positioned.forEach((item) => {
+      item.laneCount = laneCount;
+      result.push(item);
+    });
+
+    group = [];
+    groupEnd = 0;
+  };
+
+  sorted.forEach((item) => {
+    if (group.length > 0 && item.start >= groupEnd) {
+      finishGroup();
+    }
+
+    group.push(item);
+    groupEnd = Math.max(groupEnd, item.end);
+  });
+
+  finishGroup();
+
+  return result;
+}
 
 export function WeekCalendar({
   days,
@@ -83,44 +162,85 @@ export function WeekCalendar({
           </div>
 
           <div className="col-span-7 grid grid-cols-7">
-            {days.map((day) => (
-              <div key={day.key} className="relative border-r border-slate-100">
-                {HOURS.map((hour) => (
-                  <div key={hour} className="h-14 border-b border-slate-100" />
-                ))}
+            {days.map((day) => {
+              const filteredDayVisits = day.visits.filter(
+                (visit) =>
+                  statusFilter === "all" ||
+                  visit.status.toLowerCase() === statusFilter,
+              );
 
-                {day.visits
-                  .filter(
-                    (visit) =>
-                      statusFilter === "all" ||
-                      visit.status.toLowerCase() === statusFilter,
-                  )
-                  .map((visit) => {
+              const positionedVisits = positionVisits(filteredDayVisits);
+
+              return (
+                <div
+                  key={day.key}
+                  className="relative border-r border-slate-100"
+                >
+                  {HOURS.map((hour) => (
+                    <div
+                      key={hour}
+                      className="h-14 border-b border-slate-100"
+                    />
+                  ))}
+
+                  {positionedVisits.map((item) => {
+                    const { visit, start, end, lane, laneCount } = item;
+
                     const visitDate = new Date(visit.startAt);
                     const top =
                       visitDate.getHours() * 56 +
-                      visitDate.getMinutes() * 0.93;
+                      visitDate.getMinutes() * (56 / 60);
+
+                    const duration = (end - start) / 60000;
+                    const height = duration * (56 / 60);
+
+                    const cancelled = isCancelled(visit.status);
+                    const pending = visit.status.toLowerCase() === "pending";
+
+                    const colorClasses = cancelled
+                      ? "border-red-300 bg-red-50 hover:border-red-500"
+                      : pending
+                      ? "border-amber-300 bg-amber-50 hover:border-amber-500"
+                      : "border-blue-200 bg-blue-50 hover:border-blue-500";
+
+                    const statusTextClasses = cancelled
+                      ? "text-red-700"
+                      : pending
+                      ? "text-amber-700"
+                      : "text-blue-700";
+
+                    const laneWidth = 100 / laneCount;
 
                     return (
                       <button
                         type="button"
                         key={visit.id}
                         onClick={() => onSelectVisit(visit)}
-                        className="absolute left-1 right-1 rounded-md border border-blue-200 bg-blue-50 p-2 text-left text-[10px] shadow-sm transition hover:border-blue-500 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        style={{ top: `${Math.max(0, top)}px` }}
+                        className={`absolute overflow-hidden rounded-md border p-1.5 text-left text-[10px] shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${colorClasses}`}
+                        style={{
+                          top: `${Math.max(0, top)}px`,
+                          height: `${Math.max(24, height)}px`,
+                          left: `calc(${lane * laneWidth}% + 2px)`,
+                          width: `calc(${laneWidth}% - 4px)`,
+                          zIndex: lane + 1,
+                        }}
                       >
-                        <b className="uppercase text-blue-700">{visit.status}</b>
+                        <b className={`block truncate uppercase ${statusTextClasses}`}>
+                          {visit.status}
+                        </b>
                         <span className="mt-1 block truncate font-semibold">
-                          {visit.properties?.title || `${visit.property_id.slice(0, 8)}...`}
+                          {visit.properties?.title ||
+                            `${visit.property_id.slice(0, 8)}...`}
                         </span>
-                        <span className="block text-slate-500">
+                        <span className="block truncate text-slate-500">
                           {formatTime(visit.startAt)}
                         </span>
                       </button>
                     );
                   })}
-              </div>
-            ))}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

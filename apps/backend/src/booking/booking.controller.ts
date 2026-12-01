@@ -17,14 +17,10 @@ export class BookingController {
     return this.bookingService.getAvailability(body);
   }
   @Post('visits')
-  create(
-    @Headers('x-organization-id') organizationId: string,
-    @Body() createVisitDto: VisitDto,
-  ) {
-    if (!organizationId) {
-      throw new BadRequestException('X-Organization-Id header is required');
-    }
-    return this.bookingService.createVisitFromAI(createVisitDto, organizationId);
+  createVisitFromAI(@Req() req:any, @Body() createVisitDto: VisitDto)
+  {
+
+    return this.bookingService.createVisitFromAI(createVisitDto, req.user.organizationId);
   }
   
   @Get('visits')

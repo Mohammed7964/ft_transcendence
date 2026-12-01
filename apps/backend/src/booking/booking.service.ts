@@ -151,6 +151,15 @@ for (const rule of rules) {
     if (!check_lead_id) {
       throw new NotFoundException('Lead not found for the given lead ID and organization');
     }
+    // const check_is_booked = await this.prisma.VisitStatusHistory.findFirst(
+    //   {
+    //     where: {
+    //       id: dto.lead_id,
+    //       organizationId: organizationId,
+    //     },
+    //   });
+    //   if (check_is_booked)
+    //       throw new NotFoundException('You already booking');
 
     const startsAt = new Date(dto.starts_at);
     const duration = dto.duration_minutes || 30;
@@ -206,7 +215,19 @@ for (const rule of rules) {
           message: 'This time slot is no longer available.',
         });
       }
-
+      const is_already_booked = await tx.visitStatusHistory.findFirst({
+        where : {
+          visitId: dto.agent_id,
+          status: 'confirmed',
+        }
+      });
+      if (is_already_booked)
+      {
+        throw new ConflictException({
+      error: 'SLOT_UNAVAILABLE',
+      message: 'max 1 slote',
+    });
+    }
       const createdVisit = await tx.visit.create({
         data: {
           leadId: dto.lead_id,
@@ -261,10 +282,25 @@ for (const rule of rules) {
       throw new NotFoundException('Visit not found for the given ID');
     }
     const startDate = new Date(startsAt);
+
     if (isNaN(startDate.getTime()) || startDate <= new Date()) {
-      throw new BadRequestException('Cannot reschedule a visit to a past date or time.');
+      throw new BadRequestException(
+        'Cannot reschedule a visit to a past date or time.',
+      );
     }
     const endDate = new Date(startDate.getTime() + 30 * 60 * 1000);
+
+    const check_exception = await this.prisma.calendarException.findFirst({
+      where: {
+        userId: check_id.userId,
+        startTime: { lt: endDate },
+        endTime: { gt: startDate },
+      },
+    });
+
+    if (check_exception) {
+      throw new ConflictException('This time slot is unavailable due to an exception.');
+    }
     const existingConflict = await this.prisma.visit.findFirst({
       where: {
         id: { not: id },

@@ -89,14 +89,11 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async refreshToken(
     @Req() req: any,
-    @Res({ passthrough: true }) res: Response,
   ) {
     const getRefreshToken = req.cookies?.refreshToken;
     if (!getRefreshToken) throw new UnauthorizedException('No refresh token');
-    const { refreshToken, accessToken } =
-      await this.auth.refreshToken(getRefreshToken);
-    this.auth.setRefreshCookie(res, refreshToken);
-    return { accessToken };
+    const accessToken  = await this.auth.refreshToken(getRefreshToken);
+    return accessToken ;
   }
 
   @UseGuards(AuthenticationGuard)
@@ -146,10 +143,10 @@ export class AuthController {
       if ('twoFactorRequired' in user) {
         return res.redirect(`${front}/two-factor#tempToken=${user.tempToken}`);
       }
-      const { refreshToken } = this.token.generateTokens(
+      const refreshToken = this.token.generateRefreshToken(
         user.id,
         user.organization_id,
-        user.role,
+  
       );
       await this.token.saveToken(refreshToken, user.id);
       this.auth.setRefreshCookie(res, refreshToken);
