@@ -22,6 +22,15 @@ export class PropertiesController {
         return this.properties.findAll(req.user.organizationId, query);
     }
 
+    // GET /properties/cities -> ["Agadir", "Rabat"]: the cities of MY agency, for the list filter.
+    // It MUST be declared before @Get(':propertyId'): Nest tries the routes in order,
+    // and ':propertyId' would catch "cities" (then ParseUUIDPipe answers 400).
+    @Get('cities')
+    @UseGuards(AuthenticationGuard)
+    async getCities(@Req() req: any){
+        return this.properties.findCities(req.user.organizationId);
+    }
+
     @Get(':propertyId')
     @UseGuards(AuthenticationGuard)
     async getOne(@Param('propertyId', ParseUUIDPipe) id: string, @Req() req: any){

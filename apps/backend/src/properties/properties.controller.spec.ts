@@ -20,7 +20,7 @@ const reqFrom = (role: string) => ({ user: { sub: 'user-1', organizationId: AGEN
 
 describe('PropertiesController', () => {
     let controller: PropertiesController;
-    const properties = { findAll: jest.fn(), findOne: jest.fn(), create: jest.fn(), update: jest.fn(), archive: jest.fn() };
+    const properties = { findAll: jest.fn(), findCities: jest.fn(), findOne: jest.fn(), create: jest.fn(), update: jest.fn(), archive: jest.fn() };
     const images = { upload: jest.fn(), remove: jest.fn() };
 
     beforeEach(async () => {
@@ -46,6 +46,18 @@ describe('PropertiesController', () => {
         properties.findAll.mockResolvedValue([]);
         await controller.getAll({} as any, reqFrom('staff'));
         expect(properties.findAll).toHaveBeenCalledWith(AGENCY_A, {});
+    });
+
+    it('GET /properties/cities uses the organization from the token', async () => {
+        properties.findCities.mockResolvedValue(['Rabat']);
+        expect(await controller.getCities(reqFrom('staff'))).toEqual(['Rabat']);
+        expect(properties.findCities).toHaveBeenCalledWith(AGENCY_A);
+    });
+
+    it("declares 'cities' before ':propertyId' (otherwise /properties/cities would match :propertyId)", () => {
+        // Nest registers the routes in the order of the methods in the class
+        const methods = Object.getOwnPropertyNames(PropertiesController.prototype);
+        expect(methods.indexOf('getCities')).toBeLessThan(methods.indexOf('getOne'));
     });
 
     it('answers 404 (not 403) when the property is not in the user agency', async () => {
@@ -101,5 +113,6 @@ describe('Property roles (staff is read-only)', () => {
     it('read routes have no role limit (staff can read)', () => {
         expect(reflector.get(ROLES_KEY, proto.getAll)).toBeUndefined();
         expect(reflector.get(ROLES_KEY, proto.getOne)).toBeUndefined();
+        expect(reflector.get(ROLES_KEY, proto.getCities)).toBeUndefined();
     });
 });

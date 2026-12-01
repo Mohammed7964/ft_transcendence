@@ -8,6 +8,7 @@ import { PropertyImages } from "./PropertyImages";
 import { PhotoPicker } from "./PhotoPicker";
 import { useAuth } from "../../auth/AuthContext";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
+import { MOROCCAN_CITIES } from "./moroccanCities";
 import { Spinner } from "../../organization/componenets/Spinner";
 import { StateCard } from "./StateCard";
 import { ArrowLeft, Building2 } from "lucide-react";
@@ -75,6 +76,7 @@ const validate = (v: FormValues): FormErrors => {
     const errors: FormErrors = {};
     if (!v.title.trim()) errors.title = "Title is required";
     if (!v.city.trim()) errors.city = "City is required";
+    else if (!MOROCCAN_CITIES.includes(v.city)) errors.city = "Choose a city from the list";
     if (!v.country.trim()) errors.country = "Country is required";
     if (v.price === "") errors.price = "Price is required";
     else if (Number(v.price) <= 0) errors.price = "Price must be more than 0";
@@ -314,10 +316,20 @@ export const PropertyForm = () => {
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                     <Field label="City *" error={errors.city}>
-                        <input className={inputClass(!!errors.city)} value={values.city} onChange={(e) => setField("city", e.target.value)} />
+                        {/* Only cities from the fixed list (the backend refuses the others) */}
+                        <select className={inputClass(!!errors.city)} value={values.city} onChange={(e) => setField("city", e.target.value)}>
+                            <option value="">Choose a city</option>
+                            {/* Edit of an old property whose city is not in the list (e.g. "Tanja"):
+                                show it so the user sees it, but it can't be chosen again */}
+                            {values.city !== "" && !MOROCCAN_CITIES.includes(values.city) && (
+                                <option value={values.city} disabled>{values.city} (not in the list)</option>
+                            )}
+                            {MOROCCAN_CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                        </select>
                     </Field>
-                    <Field label="Country *" error={errors.country}>
-                        <input className={inputClass(!!errors.country)} value={values.country} onChange={(e) => setField("country", e.target.value)} />
+                    <Field label="Country" error={errors.country}>
+                        {/* Fixed: the app is for Moroccan agencies */}
+                        <input readOnly className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-500 focus:outline-none" value={values.country} />
                     </Field>
                     <Field label="Address" error={errors.address}>
                         <input className={inputClass(!!errors.address)} value={values.address} onChange={(e) => setField("address", e.target.value)} />

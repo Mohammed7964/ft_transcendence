@@ -1,5 +1,6 @@
 import { IsString, IsNotEmpty, IsNumber, IsPositive, IsIn, IsOptional, IsInt, Min, Max, MaxLength, ValidateIf } from "class-validator";
-import { PROPERTY_TYPES, LISTING_TYPES, PROPERTY_STATUSES } from "./create-property.dto";
+import { PROPERTY_TYPES, LISTING_TYPES, PROPERTY_STATUSES, CITY_MESSAGE } from "./create-property.dto";
+import { MOROCCAN_CITIES } from "../moroccan-cities";
 
 // Same rules as CreatePropertyDto, but every field is optional:
 // PATCH only sends the fields that changed.
@@ -31,8 +32,7 @@ export class UpdatePropertyDto
     country?: string;
 
     @IsString()
-    @IsNotEmpty()
-    @MaxLength(100)
+    @IsIn(MOROCCAN_CITIES, { message: CITY_MESSAGE })
     @skipIfMissing('city')
     city?: string;
 
