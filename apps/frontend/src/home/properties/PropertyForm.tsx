@@ -3,10 +3,16 @@ import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { apiFetch } from "../../lib/api";
-import { canManageProperties, LISTING_TYPES, PROPERTY_TYPES, type Property, type PropertyImage } from "./property";
+import { canManageProperties, LISTING_TYPES, PROPERTY_TYPES, uploadPhoto, type PendingPhoto, type Property, type PropertyImage } from "./property";
 import { PropertyImages } from "./PropertyImages";
+import { PhotoPicker } from "./PhotoPicker";
 import { useAuth } from "../../auth/AuthContext";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
+import { MOROCCAN_CITIES } from "./moroccanCities";
+import { Spinner } from "../../organization/componenets/Spinner";
+import { StateCard } from "./StateCard";
+import { ArrowLeft, Building2 } from "lucide-react";
+import { backLinkClass, btnPrimaryClass, btnSecondaryClass, cardClass, cardNoteClass, cardTitleClass, errorBoxClass, fieldErrorClass, inputClass, labelClass, pageClass, pageInnerClass, pageNarrowClass, subtitleClass, titleClass } from "./ui";
 
 // One form for both pages:
 //   /properties/new       -> no :id in the URL -> create (POST)
@@ -70,6 +76,7 @@ const validate = (v: FormValues): FormErrors => {
     const errors: FormErrors = {};
     if (!v.title.trim()) errors.title = "Title is required";
     if (!v.city.trim()) errors.city = "City is required";
+    else if (!MOROCCAN_CITIES.includes(v.city)) errors.city = "Choose a city from the list";
     if (!v.country.trim()) errors.country = "Country is required";
     if (v.price === "") errors.price = "Price is required";
     else if (Number(v.price) <= 0) errors.price = "Price must be more than 0";
@@ -111,15 +118,12 @@ const errorsFromBackend = (message: string | string[]): FormErrors => {
     return errors;
 };
 
-const inputClass = (hasError: boolean) =>
-    `rounded-lg border px-3 py-2 text-sm text-slate-900 ${hasError ? "border-red-400" : "border-slate-200"}`;
-
 // Label + input + error message under it
 const Field = ({ label, error, children }: { label: string; error?: string; children: ReactNode }) => (
-    <label className="flex flex-col gap-1">
-        <span className="text-sm font-semibold text-slate-700">{label}</span>
+    <label className="block min-w-0">
+        <span className={labelClass}>{label}</span>
         {children}
-        {error && <span className="text-xs text-red-600">{error}</span>}
+        {error && <span role="alert" className={`block ${fieldErrorClass}`}>{error}</span>}
     </label>
 );
 
@@ -133,6 +137,8 @@ export const PropertyForm = () => {
     const [notFound, setNotFound] = useState(false);
     const [saving, setSaving] = useState(false);
     const [loadedImages, setLoadedImages] = useState<PropertyImage[]>([]); // edit mode: photos already saved
+    const [newPhotos, setNewPhotos] = useState<PendingPhoto[]>([]); // create mode: photos chosen, not uploaded yet
+    const [progress, setProgress] = useState(""); // e.g. "Uploading photos 2/3..."
     const { user } = useAuth();
     const canManage = canManageProperties(user?.role);
 
@@ -192,12 +198,31 @@ export const PropertyForm = () => {
             }
             if (!res.ok) throw new Error("Save failed");
             const saved: Property = await res.json();
-            toast.success(isEdit ? "Property updated" : "Property created", { position: "top-right" });
+
+            // Create mode: now we have the id, so we can upload the photos.
+            // One request per file, in the chosen order -> the first one becomes the cover.
+            let failed = 0;
+            if (!isEdit) {
+                for (let i = 0; i < newPhotos.length; i++) {
+                    setProgress(`Uploading photos ${i + 1}/${newPhotos.length}...`);
+                    const { image } = await uploadPhoto(saved.id, newPhotos[i].file);
+                    if (!image) failed++; // keep going: one bad photo should not block the others
+                }
+            }
+
+            if (failed > 0) {
+                // The property exists anyway, so we still open it and explain what is missing.
+                const photoWord = failed === 1 ? "1 photo" : `${failed} photos`;
+                toast.error(`Property saved, ${photoWord} could not be uploaded. You can add ${failed === 1 ? "it" : "them"} from Edit.`, { position: "top-right", duration: 8000 });
+            } else {
+                toast.success(isEdit ? "Property updated" : "Property created", { position: "top-right" });
+            }
             navigate(`/properties/${saved.id}`);
         } catch {
             setErrors({ general: "The server did not answer. Your changes were not saved." });
         } finally {
             setSaving(false);
+            setProgress("");
         }
     };
 
@@ -205,29 +230,36 @@ export const PropertyForm = () => {
     // (Even if they forced it, the backend would answer 403.)
     if (!canManage) {
         return (
-            <div className="p-8 flex flex-col gap-4 max-w-xl">
-                <ViewOnlyBanner />
-                <Link to="/properties" className="text-sm font-semibold text-blue-600 hover:text-blue-700">Back to properties</Link>
+            <div className={pageClass}>
+                <div className={`${pageNarrowClass} flex flex-col items-start gap-4`}>
+                    <ViewOnlyBanner />
+                    <Link to="/properties" className={backLinkClass}>
+                        <ArrowLeft size={16} />
+                        Back to properties
+                    </Link>
+                </div>
             </div>
         );
     }
     if (loading) {
         return (
-            <div className="p-8">
-                <div className="bg-white rounded-2xl border border-slate-200 p-8 flex flex-col items-center gap-3">
-                    <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
-                    <p className="text-sm text-slate-500">Loading property...</p>
+            <div className={pageClass}>
+                <div className={pageInnerClass}>
+                    <Spinner />
                 </div>
             </div>
         );
     }
     if (notFound) {
         return (
-            <div className="p-8">
-                <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
-                    <h2 className="text-lg font-extrabold text-slate-900">This property isn't available</h2>
-                    <p className="text-sm text-slate-600 max-w-sm">It belongs to another agency, or it doesn't exist.</p>
-                    <Link to="/properties" className="text-sm font-semibold text-blue-600 hover:text-blue-700">Back to properties</Link>
+            <div className={pageClass}>
+                <div className={pageInnerClass}>
+                    <StateCard icon={<Building2 size={30} />} title="This property isn't available" text="It belongs to another agency, or it doesn't exist.">
+                        <Link to="/properties" className={btnSecondaryClass}>
+                            <ArrowLeft size={16} />
+                            Back to properties
+                        </Link>
+                    </StateCard>
                 </div>
             </div>
         );
@@ -236,25 +268,37 @@ export const PropertyForm = () => {
     const backTo = isEdit ? `/properties/${id}` : "/properties";
 
     return (
-        <div className="p-8 flex flex-col gap-6">
-            <p className="text-sm text-slate-500">
-                <Link to="/properties" className="hover:text-slate-900">Properties</Link> / {isEdit ? "Edit" : "New"}
-            </p>
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
-                {isEdit ? "Edit property" : "Add property"}
-            </h1>
+        <div className={pageClass}>
+          <div className={`${pageNarrowClass} flex flex-col gap-6`}>
+            <Link to={backTo} className={`${backLinkClass} self-start`}>
+                <ArrowLeft size={16} />
+                {isEdit ? "Back to property" : "Back to properties"}
+            </Link>
+            <div>
+                <h1 className={titleClass}>
+                    {isEdit ? "Edit property" : "Add property"}
+                </h1>
+                <p className={subtitleClass}>
+                    {isEdit ? "Update the details of this listing." : "Fill in the details of the new listing. Fields with * are required."}
+                </p>
+            </div>
 
             {/* noValidate: we show our own messages instead of the browser bubbles */}
-            <form onSubmit={handleSubmit} noValidate className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col gap-5 max-w-3xl">
+            <form onSubmit={handleSubmit} noValidate className={`${cardClass} flex flex-col gap-5`}>
+                <div>
+                    <h2 className={cardTitleClass}>Listing details</h2>
+                    <p className={cardNoteClass}>Shown to your team, to clients and to the assistant.</p>
+                </div>
+
                 {errors.general && (
-                    <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{errors.general}</p>
+                    <p role="alert" className={errorBoxClass}>{errors.general}</p>
                 )}
 
                 <Field label="Title *" error={errors.title}>
                     <input className={inputClass(!!errors.title)} value={values.title} onChange={(e) => setField("title", e.target.value)} />
                 </Field>
 
-                <div className="grid gap-5 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                     <Field label="Price (MAD) *" error={errors.price}>
                         <input type="number" min="0" className={inputClass(!!errors.price)} value={values.price} onChange={(e) => setField("price", e.target.value)} />
                     </Field>
@@ -270,19 +314,29 @@ export const PropertyForm = () => {
                     </Field>
                 </div>
 
-                <div className="grid gap-5 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                     <Field label="City *" error={errors.city}>
-                        <input className={inputClass(!!errors.city)} value={values.city} onChange={(e) => setField("city", e.target.value)} />
+                        {/* Only cities from the fixed list (the backend refuses the others) */}
+                        <select className={inputClass(!!errors.city)} value={values.city} onChange={(e) => setField("city", e.target.value)}>
+                            <option value="">Choose a city</option>
+                            {/* Edit of an old property whose city is not in the list (e.g. "Tanja"):
+                                show it so the user sees it, but it can't be chosen again */}
+                            {values.city !== "" && !MOROCCAN_CITIES.includes(values.city) && (
+                                <option value={values.city} disabled>{values.city} (not in the list)</option>
+                            )}
+                            {MOROCCAN_CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                        </select>
                     </Field>
-                    <Field label="Country *" error={errors.country}>
-                        <input className={inputClass(!!errors.country)} value={values.country} onChange={(e) => setField("country", e.target.value)} />
+                    <Field label="Country" error={errors.country}>
+                        {/* Fixed: the app is for Moroccan agencies */}
+                        <input readOnly className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-500 focus:outline-none" value={values.country} />
                     </Field>
                     <Field label="Address" error={errors.address}>
                         <input className={inputClass(!!errors.address)} value={values.address} onChange={(e) => setField("address", e.target.value)} />
                     </Field>
                 </div>
 
-                <div className="grid gap-5 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                     <Field label="Bedrooms" error={errors.bedrooms}>
                         <input type="number" min="0" step="1" className={inputClass(!!errors.bedrooms)} value={values.bedrooms} onChange={(e) => setField("bedrooms", e.target.value)} />
                     </Field>
@@ -295,25 +349,25 @@ export const PropertyForm = () => {
                 </div>
 
                 <Field label="Description" error={errors.description}>
-                    <textarea rows={5} className={inputClass(!!errors.description)} value={values.description} onChange={(e) => setField("description", e.target.value)} />
+                    <textarea rows={5} className={`${inputClass(!!errors.description)} resize-y`} value={values.description} onChange={(e) => setField("description", e.target.value)} />
                 </Field>
 
-                <div className="flex gap-3">
-                    <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
-                        {saving ? "Saving..." : isEdit ? "Save changes" : "Create property"}
+                {/* Create mode only: on the edit page, PropertyImages (below the form) handles photos */}
+                {!isEdit && <PhotoPicker photos={newPhotos} onChange={setNewPhotos} disabled={saving} />}
+
+                <div className="flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row">
+                    <button type="submit" disabled={saving} className={btnPrimaryClass}>
+                        {saving ? progress || "Saving..." : isEdit ? "Save changes" : "Create property"}
                     </button>
-                    <Link to={backTo} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+                    <Link to={backTo} className={btnSecondaryClass}>
                         Cancel
                     </Link>
                 </div>
             </form>
 
-            {/* Photos need a property id, so they only exist on the edit page */}
-            {isEdit ? (
-                <PropertyImages propertyId={id} initialImages={loadedImages} />
-            ) : (
-                <p className="text-sm text-slate-500 max-w-3xl">You can add photos after creating the property (Edit page).</p>
-            )}
+            {/* Edit mode: photos are saved right away, with their own requests */}
+            {isEdit && <PropertyImages propertyId={id} initialImages={loadedImages} />}
+          </div>
         </div>
     );
 };

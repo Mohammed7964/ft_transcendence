@@ -5,41 +5,44 @@ import { canManageProperties, imageSrc, restoreProperty, statusStyle, type Prope
 import toast from "react-hot-toast";
 import { useAuth } from "../../auth/AuthContext";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
+import { Spinner } from "../../organization/componenets/Spinner";
+import { StateCard } from "./StateCard";
+import { AlertCircle, Bath, BedDouble, Building2, ChevronLeft, ChevronRight, Maximize, Plus, SearchX } from "lucide-react";
+import { badgeClass, btnPrimaryClass, btnSecondaryClass, cardClass, inputClass, pageClass, pageInnerClass, subtitleClass, titleClass } from "./ui";
 
 
 // onRestore is only given on the Hidden tab, for owner / moderator
 const PropertyCard = ({ p, onRestore }: { p: Property; onRestore?: () => void }) => {
     const cover = p.property_images?.[0]; // the list only sends the cover
     return (
-        <article className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition flex flex-col">
+        <article className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:rounded-3xl">
             {/* "place of the pic" */}
-            <div className="relative h-48 bg-slate-200 rounded-t-2xl overflow-hidden">
+            <div className="relative h-48 bg-slate-200">
                 {cover && <img src={imageSrc(cover)} alt={p.title} loading="lazy" className="h-full w-full object-cover" />}
-                <span className={`absolute top-3 left-3 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${statusStyle[p.status]}`}>{p.status}</span>
-                <span className="absolute top-3 right-3 rounded-full px-2.5 py-1 text-xs font-semibold bg-white text-slate-900">
+                <span className={`${badgeClass} absolute top-3 left-3 capitalize ${statusStyle[p.status]}`}>{p.status}</span>
+                <span className={`${badgeClass} absolute top-3 right-3 bg-white text-slate-700 shadow-sm`}>
                     {p.listing_type === "sale" ? "For sale" : "For rent"}
                 </span>
             </div>
-        
 
             {/* {body} */}
-            <div className="p-4 flex flex-col gap-2 flex-1">
-                <p className="text-lg font-extrabold tracking-tight text-slate-900">{Number(p.price).toLocaleString("en-US")} MAD</p>
-                <h2 className="text-[15px] font-semibold text-slate-900">
-                    <Link to={`/properties/${p.id}`}>{p.title}</Link>
+            <div className="flex flex-1 flex-col gap-1.5 p-4 sm:p-5">
+                <p className="text-xl font-bold text-slate-900">{Number(p.price).toLocaleString("en-US")} MAD</p>
+                <h2 className="text-sm font-semibold text-slate-900 wrap-break-word">
+                    <Link to={`/properties/${p.id}`} className="transition-colors hover:text-blue-600">{p.title}</Link>
                 </h2>
-                <p className="text-[13px] text-slate-500">{p.city}</p>
-                <div className="flex gap-4 text-[13px] text-slate-700">
+                <p className="text-xs text-slate-500">{p.city}</p>
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
                     {/* bedrooms / bathrooms / area can be null: show them only when they exist */}
-                    {p.bedrooms !== null && <span>{p.bedrooms} beds</span>}
-                    {p.bathrooms !== null && <span>{p.bathrooms} baths</span>}
-                    {p.area && <span>{Number(p.area)} m²</span>}
+                    {p.bedrooms !== null && <span className="inline-flex items-center gap-1"><BedDouble size={14} className="text-slate-400" />{p.bedrooms} beds</span>}
+                    {p.bathrooms !== null && <span className="inline-flex items-center gap-1"><Bath size={14} className="text-slate-400" />{p.bathrooms} baths</span>}
+                    {p.area && <span className="inline-flex items-center gap-1"><Maximize size={14} className="text-slate-400" />{Number(p.area)} m²</span>}
                 </div>
                 {/* {footer} */}
-                <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                    <span>{p.property_type}</span>
+                <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
+                    <span className="capitalize">{p.property_type}</span>
                     {onRestore && (
-                        <button onClick={onRestore} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
+                        <button onClick={onRestore} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-blue-700">
                             Restore
                         </button>
                     )}
@@ -67,6 +70,21 @@ export const Properties = () => {
     const [showHidden, setShowHidden] = useState(false); // "Active" tab or "Hidden" tab
     const { user } = useAuth();
     const canManage = canManageProperties(user?.role); // owner / moderator
+    const [cities, setCities] = useState<string[]>([]); // options of the City filter
+
+    // Cities used by MY agency's properties (GET /properties/cities), A -> Z.
+    // Loaded once, and again on "Try again". If it fails, the filter just shows "All cities".
+    useEffect(() => {
+        const loadCities = async () => {
+            try {
+                const res = await apiFetch("/properties/cities");
+                if (res.ok) setCities(await res.json());
+            } catch {
+                setCities([]);
+            }
+        };
+        loadCities();
+    }, [retry]);
 
     useEffect(() => {
         const load = async () => {
@@ -124,123 +142,132 @@ export const Properties = () => {
         setPage(1);
     };
     const tabClass = (active: boolean) =>
-        `rounded-lg px-4 py-2 text-sm font-semibold ${active ? "bg-slate-900 text-white" : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50"}`;
+        `rounded-full px-4 py-2 text-xs font-semibold transition-colors ${active ? "bg-blue-600 text-white" : "border border-slate-200 text-slate-600 hover:bg-slate-50"}`;
 
     const hasFilters = city !== "" || listingType !== "" || property_type !== "" || bedrooms !== "" || minPrice !== "" || maxPrice !== "";
     return (
-        <div className="p-8">
-            <p className="text-sm text-slate-500">Dashboard / Properties</p>
-            <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
-                <div>
-                    <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Properties</h1>
-                    <p className="text-sm text-slate-600">All listings of your agency.</p>
+        <div className={pageClass}>
+            <div className={pageInnerClass}>
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <h1 className={titleClass}>Properties</h1>
+                        <p className={subtitleClass}>All listings of your agency.</p>
+                    </div>
+                    {/* hidden (not disabled) for staff */}
+                    {canManage && (
+                        <Link to="/properties/new" className={`${btnPrimaryClass} shrink-0`}>
+                            <Plus size={16} />
+                            Add property
+                        </Link>
+                    )}
                 </div>
-                {/* hidden (not disabled) for staff */}
-                {canManage && (
-                    <Link to="/properties/new" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
-                        Add property
-                    </Link>
-                )}
-            </div>
-            {!canManage && <div className="mb-4"><ViewOnlyBanner /></div>}
-            <div className="mb-4 flex gap-2">
-                <button className={tabClass(!showHidden)} onClick={() => switchTab(false)}>Active</button>
-                <button className={tabClass(showHidden)} onClick={() => switchTab(true)}>Hidden</button>
-            </div>
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-3 items-center">
-            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={city} onChange={(e) => {setCity(e.target.value); setPage(1);}}>
-                <option value="">All cities</option>
-                <option value="Marrakech">Marrakech</option>
-                <option value="Casablanca">Casablanca</option>
-                <option value="Rabat">Rabat</option>
-            </select>
 
-            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={listingType} onChange={(e) => {setListingType(e.target.value); setPage(1);}}>
-                <option value="">All listings</option>
-                <option value="sale">For sale</option>
-                <option value="rent">For rent</option>
-            </select>
+                <div className="mt-8 space-y-6">
+                    {!canManage && <ViewOnlyBanner />}
 
-            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={sort} onChange={(e) => {setSort(e.target.value);setPage(1);}}>
-                <option value="newest">Newest first</option>
-                <option value="price_asc">Price: low to high</option>
-                <option value="price_desc">Price: high to low</option>
-            </select>
+                    {/* Filters card: tabs on top, then the selects (like the CRM leads table) */}
+                    <section className={cardClass}>
+                        <div className="flex flex-wrap gap-2">
+                            <button className={tabClass(!showHidden)} onClick={() => switchTab(false)}>Active</button>
+                            <button className={tabClass(showHidden)} onClick={() => switchTab(true)}>Hidden</button>
+                        </div>
+                        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            <select aria-label="City" className={inputClass()} value={city} onChange={(e) => {setCity(e.target.value); setPage(1);}}>
+                                <option value="">All cities</option>
+                                {cities.map((c) => <option key={c} value={c}>{c}</option>)}
+                            </select>
 
-            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={property_type} onChange={(e) => {setProperty_Type(e.target.value); setPage(1);}}>
-                <option value="">All types</option>
-                <option value="apartment">Apartment</option>
-                <option value="villa">Villa</option>
-                <option value="house">House</option>
-                <option value="riad">Riad</option>
-                <option value="land">Land</option>
-                <option value="office">Office</option>
-            </select>
+                            <select aria-label="Listing type" className={inputClass()} value={listingType} onChange={(e) => {setListingType(e.target.value); setPage(1);}}>
+                                <option value="">All listings</option>
+                                <option value="sale">For sale</option>
+                                <option value="rent">For rent</option>
+                            </select>
 
-            <select className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" value={bedrooms} onChange={(e) => {setBedrooms(e.target.value); setPage(1);}}>
-                <option value="">Any</option>
-                <option value="1">1+</option>
-                <option value="2">2+</option>
-                <option value="3">3+</option>
-                <option value="4">4+</option>    
-            </select>
-            
-            <input type="number" placeholder="Min price"
-                    className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"
-                    value={minPrice} onChange={(e) => {
-                        if (Number(e.target.value) >= 0) {setMinPrice(e.target.value); setPage(1);}
-                    }}/>
-            <input type="number" placeholder="Max price" 
-                    className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"
-                    value={maxPrice} onChange={(e) => {
-                        if (Number(e.target.value) >= 0) {setMaxPrice(e.target.value);setPage(1);}
-                    }}/>
-            </div>
-            {loading && (
-                <div className=" bg-white rounded-2xl border border-slate-200 p-8 flex flex-col items-center gap-3">
-                    <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600"/>
-                    <p className="text-sm text-slate-500">Loading properties...</p>
+                            <select aria-label="Sort" className={inputClass()} value={sort} onChange={(e) => {setSort(e.target.value);setPage(1);}}>
+                                <option value="newest">Newest first</option>
+                                <option value="price_asc">Price: low to high</option>
+                                <option value="price_desc">Price: high to low</option>
+                            </select>
+
+                            <select aria-label="Property type" className={inputClass()} value={property_type} onChange={(e) => {setProperty_Type(e.target.value); setPage(1);}}>
+                                <option value="">All types</option>
+                                <option value="apartment">Apartment</option>
+                                <option value="villa">Villa</option>
+                                <option value="house">House</option>
+                                <option value="riad">Riad</option>
+                                <option value="land">Land</option>
+                                <option value="office">Office</option>
+                            </select>
+
+                            <select aria-label="Bedrooms" className={inputClass()} value={bedrooms} onChange={(e) => {setBedrooms(e.target.value); setPage(1);}}>
+                                <option value="">Any</option>
+                                <option value="1">1+</option>
+                                <option value="2">2+</option>
+                                <option value="3">3+</option>
+                                <option value="4">4+</option>
+                            </select>
+
+                            <input type="number" placeholder="Min price" aria-label="Min price"
+                                    className={inputClass()}
+                                    value={minPrice} onChange={(e) => {
+                                        if (Number(e.target.value) >= 0) {setMinPrice(e.target.value); setPage(1);}
+                                    }}/>
+                            <input type="number" placeholder="Max price" aria-label="Max price"
+                                    className={inputClass()}
+                                    value={maxPrice} onChange={(e) => {
+                                        if (Number(e.target.value) >= 0) {setMaxPrice(e.target.value);setPage(1);}
+                                    }}/>
+                        </div>
+                    </section>
+
+                    {loading && <Spinner />}
+
+                    {!loading && !error && properties.length === 0 && hasFilters && (
+                        <StateCard icon={<SearchX size={30} />} title="No properties match" text="Try changing or clearing your filters.">
+                            <button onClick={() => { setCity(""); setListingType(""); setProperty_Type(""); setBedrooms(""); setMaxPrice(""); setMinPrice(""); setPage(1);}} className={btnPrimaryClass}>
+                                Clear all filters
+                            </button>
+                        </StateCard>
+                    )}
+
+                    {!loading && !error && properties.length === 0 && !hasFilters && (
+                        <StateCard
+                            icon={<Building2 size={30} />}
+                            title={showHidden ? "No archived properties" : "No properties yet"}
+                            text={showHidden ? "Properties you archive will appear here." : "Add your first listing. Clients and the assistant will see it once it is available."}
+                        />
+                    )}
+
+                    {error && (
+                        <StateCard icon={<AlertCircle size={30} className="text-red-500" />} title="Couldn't load properties" text="The server did not answer. Your listings are safe. Check your connection and try again.">
+                            <button onClick={() => setRetry(retry + 1)} className={btnPrimaryClass}>Try again</button>
+                        </StateCard>
+                    )}
+
+                    {properties.length > 0 && (
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+                            {properties.map((p) => (
+                                <PropertyCard
+                                    key={p.id}
+                                    p={p}
+                                    onRestore={showHidden && canManage ? () => handleRestore(p.id) : undefined}
+                                />
+                            ))}
+                        </div>
+                    )}
+
+                    <div className="flex items-center justify-center gap-3">
+                        <button onClick={() => setPage(page - 1)} disabled={page === 1} className={btnSecondaryClass}>
+                            <ChevronLeft size={16} />
+                            Previous
+                        </button>
+                        <span className="text-sm font-semibold text-slate-700">Page {page}</span>
+                        <button onClick={() => setPage(page + 1)} disabled={!hasNext} className={btnSecondaryClass}>
+                            Next
+                            <ChevronRight size={16} />
+                        </button>
+                    </div>
                 </div>
-            )}
-            {!loading && !error && properties.length === 0 && hasFilters && (
-                <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
-                    <h2 className="text-lg font-extrabold text-slate-900">No properties match</h2>
-                    <p className="text-sm text-slate-600 max-w-sm">Try changing or clearing your filters.</p>
-                    <button onClick={() => { setCity(""); setListingType(""); setProperty_Type(""); setBedrooms(""); setMaxPrice(""); setMinPrice(""); setPage(1);}} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
-                        Clear all filters
-                    </button>
-                </div>
-            )}
-
-            {!loading && !error && properties.length === 0 && !hasFilters && (
-                <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
-                    <h2 className="text-lg font-extrabold text-slate-900">{showHidden ? "No archived properties" : "No properties yet"}</h2>
-                    <p className="text-sm text-slate-600 max-w-sm">
-                        {showHidden ? "Properties you archive will appear here." : "Add your first listing. Clients and the assistant will see it once it is available."}
-                    </p>
-                </div>
-            )}
-
-            {error && (
-                <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center flex flex-col items-center gap-3">
-                    <h2 className="text-lg font-extrabold text-slate-900">Couldn't load properties</h2>
-                    <p className="text-sm text-slate-600 max-w-sm">The server did not answer. Your listings are safe. Check your connection and try again.</p>
-                    <button onClick={() => setRetry(retry + 1)}  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Try again</button>
-                </div>
-            )}
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {properties.map((p) => (
-                    <PropertyCard
-                        key={p.id}
-                        p={p}
-                        onRestore={showHidden && canManage ? () => handleRestore(p.id) : undefined}
-                    />
-                ))}
-            </div>
-            <div className="flex items-center justify-center gap-3 mt-6">
-                <button onClick={() => setPage(page - 1)} disabled={page === 1} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50">Previous</button>
-                <span className="text-sm text-slate-600">Page {page}</span>
-                <button onClick={() => setPage(page + 1)} disabled={!hasNext} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50">Next</button>
             </div>
         </div>
     );
