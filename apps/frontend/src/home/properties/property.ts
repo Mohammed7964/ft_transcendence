@@ -29,12 +29,13 @@ export type Property = {
 };
 
 
+// Badge colours: same soft tones as the CRM status chips (leadUtils.statusColors)
 export const statusStyle: Record<string, string> = {
-    available: "bg-green-100 text-green-800",
-    reserved: "bg-amber-100 text-amber-800",
-    sold: "bg-slate-100 text-slate-800",
-    rented: "bg-slate-100 text-slate-800",
-    hidden: "bg-gray-100 text-gray-800",
+    available: "bg-green-50 text-green-600",
+    reserved: "bg-amber-50 text-amber-600",
+    sold: "bg-blue-50 text-blue-600",
+    rented: "bg-indigo-50 text-indigo-600",
+    hidden: "bg-slate-100 text-slate-500",
 };
 
 // Same lists as the backend DTO (@IsIn). If you add a type, add it in both places.

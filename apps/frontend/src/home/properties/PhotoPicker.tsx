@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import { ImagePlus, X } from "lucide-react";
 import { MAX_IMAGES, pickPhotos, type PendingPhoto } from "./property";
+import { btnSecondaryClass, errorBoxClass } from "./ui";
 
 // Photos section of the CREATE page.
 // The property has no id yet, so nothing is uploaded here: we only keep the
@@ -43,13 +45,13 @@ export const PhotoPicker = ({ photos, onChange, disabled }: Props) => {
     return (
         <section className="flex flex-col gap-3">
             <div>
-                <h2 className="text-sm font-semibold text-slate-700">Photos</h2>
-                <p className="text-xs text-slate-500">
+                <h2 className="text-sm font-medium text-slate-700">Photos</h2>
+                <p className="mt-1 text-xs text-slate-500">
                     {photos.length}/{MAX_IMAGES} · JPG, PNG or WEBP, 5 MB max · The first photo is the cover · Uploaded when you create the property
                 </p>
             </div>
 
-            {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+            {error && <p role="alert" className={errorBoxClass}>{error}</p>}
 
             {photos.length > 0 && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -57,10 +59,10 @@ export const PhotoPicker = ({ photos, onChange, disabled }: Props) => {
                         <div key={item.preview} className="relative h-28 overflow-hidden rounded-xl bg-slate-100">
                             <img src={item.preview} alt={item.file.name} className="h-full w-full object-cover" />
                             {index === 0 && (
-                                <span className="absolute top-2 left-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-900">Cover</span>
+                                <span className="absolute top-2 left-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 shadow-sm">Cover</span>
                             )}
-                            <button type="button" onClick={() => remove(item)} disabled={disabled} className="absolute top-2 right-2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-semibold text-slate-700 hover:bg-white disabled:opacity-50">
-                                Remove
+                            <button type="button" onClick={() => remove(item)} disabled={disabled} title="Remove" aria-label="Remove photo" className="absolute top-2 right-2 grid h-7 w-7 place-items-center rounded-full bg-white/90 text-slate-600 shadow-sm transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60">
+                                <X size={14} />
                             </button>
                         </div>
                     ))}
@@ -69,7 +71,8 @@ export const PhotoPicker = ({ photos, onChange, disabled }: Props) => {
 
             <div>
                 {/* The real <input type="file"> is invisible; the label around it looks like a button */}
-                <label className={`inline-block rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 ${full || disabled ? "opacity-50" : "cursor-pointer hover:bg-slate-50"}`}>
+                <label className={`${btnSecondaryClass} ${full || disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
+                    <ImagePlus size={16} />
                     Choose photos
                     <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={full || disabled} onChange={handleSelect} className="hidden" />
                 </label>
