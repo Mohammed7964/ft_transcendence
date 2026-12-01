@@ -5,15 +5,15 @@ export class AvailabilityRuleItemDto {
   @IsInt()
   @Min(0)
   @Max(6)
-  dayOfWeek: number; // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+  dayOfWeek: number;
 
   @IsString()
   @IsNotEmpty()
-  startTime: string; // e.g. "09:00"
+  startTime: string;
 
   @IsString()
   @IsNotEmpty()
-  endTime: string; // e.g. "18:00"
+  endTime: string;
 }
 
 export class SetWeeklyAvailabilityDto {
@@ -22,9 +22,9 @@ export class SetWeeklyAvailabilityDto {
   userId: string;
 
   @IsInt()
-  @Min(15)
+  @Min(60)
   @Max(120)
-  slotDuration: number; // Default 30 min
+  slotDuration: number;
 
   @IsArray()
   @ValidateNested({ each: true })

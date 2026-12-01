@@ -160,7 +160,7 @@ CREATE TABLE IF NOT EXISTS "WeeklyAvailability" (
     "dayOfWeek" integer NOT NULL,
     "startTime" text NOT NULL,
     "endTime" text NOT NULL,
-    "slotDuration" integer NOT NULL DEFAULT 30
+    "slotDuration" integer NOT NULL DEFAULT 60
 );
 
 
