@@ -19,6 +19,7 @@ import { Onboarding } from "./auth/Onboarding";
 import { Properties } from "./home/properties/Properties"
 import { PropertyDetail } from "./home/properties/PropertyDetail"
 import { PropertyForm } from "./home/properties/PropertyForm"
+import { WhatsAppSession } from "./home/whatsapp/WhatsAppSession";
 function App() {
 
 
@@ -37,6 +38,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Navigate to="/crm-dashboard" replace />} />
           <Route path="/crm-dashboard" element={<Dashboard><Crm /></Dashboard>} />
+          <Route path="/whatsapp" element={<Dashboard><WhatsAppSession /></Dashboard>} />
           <Route
             path="/booking"
             element={<Dashboard><Booking /></Dashboard>}

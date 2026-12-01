@@ -5,7 +5,7 @@ setup:
 	docker volume create ai_service_data >/dev/null
 
 up: setup
-	docker compose up --build -d
+	docker compose up --build -d -V
 
 whatsapp-link:
 	docker compose exec ai-service python -m scripts.link_whatsapp
@@ -19,7 +19,7 @@ down:
 logs:
 	docker compose logs -f
 
-# Destructive: removes the database and the WhatsApp device session.
+# Destructive: removes the databases and the WhatsApp device session.
 fclean:
 	docker compose down -v --rmi local
 

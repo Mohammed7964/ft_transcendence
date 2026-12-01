@@ -14,7 +14,7 @@ export class GetAvailabilityDto {
 
   @IsOptional()
   @IsInt()
-  @Min(15)
+  @Min(60)
   @Max(120)
   duration_minutes?: number;
 }

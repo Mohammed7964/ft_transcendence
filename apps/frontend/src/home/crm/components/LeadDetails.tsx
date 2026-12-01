@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ChangeEvent } from "react";
-import { X } from "lucide-react";
-import { updateLead } from "../../../services/crmService";
+import { Trash2, X } from "lucide-react";
+import { deleteLead, updateLead } from "../../../services/crmService";
 import type { Lead, LeadStatus } from "../../../services/crmService";
 import { Avatar } from "./Avatar";
 import { StatusChip } from "./StatusChip";
@@ -12,6 +12,8 @@ type LeadDetailsProps = {
   token: string;
   onClose: () => void;
   onUpdated: (lead: Lead) => void;
+  onDeleted: (id: string) => void;
+  canDelete: boolean;
 };
 
 function InfoRow({ label, value }: { label: string; value: string }) {
@@ -23,15 +25,29 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function LeadDetails({ lead, token, onClose, onUpdated }: LeadDetailsProps) {
+export function LeadDetails({ lead, token, onClose, onUpdated, onDeleted, canDelete }: LeadDetailsProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  async function handleDelete() {
+    try {
+      setDeleting(true);
+      setError("");
+      await deleteLead(lead.id, token);
+      onDeleted(lead.id);
+    } catch {
+      setError("Could not delete this lead. Please try again.");
+      setDeleting(false);
+    }
+  }
 
   async function handleStatusChange(event: ChangeEvent<HTMLSelectElement>) {
     const newStatus = event.target.value as LeadStatus;
 
-    setSaving(true);
     try {
+      setSaving(true);
       setError("");
       const updated = await updateLead(lead.id, { status: newStatus }, token);
       onUpdated(updated);
@@ -105,6 +121,40 @@ export function LeadDetails({ lead, token, onClose, onUpdated }: LeadDetailsProp
             <p className="mt-6 text-xs font-bold uppercase tracking-wider text-slate-400">Notes</p>
             <p className="mt-2 rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">{lead.notes}</p>
           </>
+        )}
+
+        {canDelete && (
+        <div className="mt-8 border-t border-slate-100 pt-6">
+          {!confirmDelete ? (
+            <button
+              onClick={() => setConfirmDelete(true)}
+              className="flex w-full items-center justify-center gap-2 rounded-full border border-red-200 px-5 py-3 text-sm font-semibold text-red-600 hover:bg-red-50"
+            >
+              <Trash2 size={16} />
+              Delete lead
+            </button>
+          ) : (
+            <div className="rounded-2xl bg-red-50 p-4">
+              <p className="text-sm font-semibold text-red-700">Delete this lead? This cannot be undone.</p>
+              <div className="mt-3 flex gap-2">
+                <button
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  className="flex-1 rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                >
+                  {deleting ? "Deleting..." : "Yes, delete"}
+                </button>
+                <button
+                  onClick={() => setConfirmDelete(false)}
+                  disabled={deleting}
+                  className="flex-1 rounded-full border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
         )}
       </aside>
     </div>
