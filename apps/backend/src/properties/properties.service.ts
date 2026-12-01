@@ -13,8 +13,9 @@ export class PropertiesService {
         const limit = Number(query.limit) || 20;
         const where: any = { organization_id: organizationId};
         let orderBy: any = {created_at: 'desc'};
+        // mode 'insensitive': ?city=marrakech also finds "Marrakech"
         if (query.city)
-            where.city = query.city;
+            where.city = { equals: query.city, mode: 'insensitive' };
         if (query.listing_type)
             where.listing_type = query.listing_type;
         if (query.property_type)
@@ -43,6 +44,17 @@ export class PropertiesService {
             // only the cover (display_order 0) for the cards
             include: { property_images: { orderBy: { display_order: 'asc' }, take: 1 } },
         });
+    }
+    // The cities used by this agency's properties (for the list filter), A -> Z, no duplicates.
+    // Archived ones are included, so the filter also works on the Hidden tab.
+    async findCities(organizationId: string){
+        const rows = await this.prisma.properties.findMany({
+            where: { organization_id: organizationId },
+            distinct: ['city'],          // SQL: SELECT DISTINCT city
+            select: { city: true },      // we only need this column
+            orderBy: { city: 'asc' },
+        });
+        return rows.map((row) => row.city); // [{ city: 'Rabat' }] -> ['Rabat']
     }
     async findOne(propertyId: string, organizationId: string){
         return this.prisma.properties.findFirst({

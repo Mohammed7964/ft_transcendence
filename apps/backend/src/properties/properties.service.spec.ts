@@ -9,9 +9,9 @@ const AGENCY_A = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const AGENCY_B = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 
 const rows = [
-    { id: 'p-a1', organization_id: AGENCY_A, title: 'A villa', status: 'available' },
-    { id: 'p-a2', organization_id: AGENCY_A, title: 'A old flat', status: 'hidden' },
-    { id: 'p-b1', organization_id: AGENCY_B, title: 'B riad', status: 'available' },
+    { id: 'p-a1', organization_id: AGENCY_A, title: 'A villa', city: 'Rabat', status: 'available' },
+    { id: 'p-a2', organization_id: AGENCY_A, title: 'A old flat', city: 'Agadir', status: 'hidden' },
+    { id: 'p-b1', organization_id: AGENCY_B, title: 'B riad', city: 'Fes', status: 'available' },
 ];
 
 // Only what the service uses. findFirst / findMany filter on id, organization_id and a simple status.
@@ -64,7 +64,7 @@ describe('PropertiesService', () => {
             } as any);
             expect(lastFindManyArgs().where).toMatchObject({
                 organization_id: AGENCY_A,
-                city: 'Rabat',
+                city: { equals: 'Rabat', mode: 'insensitive' }, // "rabat" also matches
                 listing_type: 'rent',
                 property_type: 'apartment',
                 price: { gte: 1000, lte: 5000 },
@@ -83,6 +83,24 @@ describe('PropertiesService', () => {
         it('newest first when no sort is given', async () => {
             await service.findAll(AGENCY_A, {} as any);
             expect(lastFindManyArgs().orderBy).toEqual({ created_at: 'desc' });
+        });
+    });
+
+    describe('cities (findCities)', () => {
+        it('asks for the distinct cities of the agency only, sorted A -> Z', async () => {
+            await service.findCities(AGENCY_A);
+            expect(lastFindManyArgs()).toEqual({
+                where: { organization_id: AGENCY_A }, // archived included: the Hidden tab needs them too
+                distinct: ['city'],
+                select: { city: true },
+                orderBy: { city: 'asc' },
+            });
+        });
+
+        it('returns plain strings and never the cities of another agency', async () => {
+            const cities = await service.findCities(AGENCY_A);
+            expect(cities).toEqual(expect.arrayContaining(['Rabat', 'Agadir']));
+            expect(cities).not.toContain('Fes'); // agency B
         });
     });
 

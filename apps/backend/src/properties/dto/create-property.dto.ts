@@ -1,10 +1,14 @@
 import { IsString, IsNotEmpty, IsNumber, IsPositive, IsIn, IsOptional, IsInt, Min, Max, MaxLength } from "class-validator";
+import { MOROCCAN_CITIES } from "../moroccan-cities";
 
 // Allowed values, shared with UpdatePropertyDto so both stay in sync.
 export const PROPERTY_TYPES = ['apartment', 'villa', 'house', 'riad', 'land', 'office'];
 export const LISTING_TYPES = ['sale', 'rent'];
 // 'hidden' = archived: not shown in the normal list, can be restored.
 export const PROPERTY_STATUSES = ['available', 'reserved', 'sold', 'rented', 'hidden'];
+// Short message: the default one would print all 90 cities.
+// It starts with "city" so the frontend shows it under the City field.
+export const CITY_MESSAGE = 'city must be a Moroccan city from the list';
 
 // The Max / MaxLength limits match the column sizes in prisma/schema.prisma.
 // Without them, a too-long value would pass validation and crash in Postgres (500).
@@ -25,9 +29,10 @@ export class CreatePropertyDto
     @MaxLength(100)
     country: string;
 
+    // Only cities from the fixed list (moroccan-cities.ts): "Tanja" or "casa" -> 400.
+    // The form only offers this list, but we check again here: never trust the client.
     @IsString()
-    @IsNotEmpty()
-    @MaxLength(100)
+    @IsIn(MOROCCAN_CITIES, { message: CITY_MESSAGE })
     city: string;
 
     @IsString()
