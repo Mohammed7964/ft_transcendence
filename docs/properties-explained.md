@@ -89,6 +89,17 @@ async getAll(@Query() query: QueryPropertyDto, @Req() req: any){
 - `req.user.organizationId` was written by `AuthenticationGuard` from the **signed JWT**. The client cannot change it. We never read the agency from the URL or the body.
 - No `@ROLES` here: every role, including staff, can read.
 
+**Cities of my agency** (for the City filter)
+```ts
+@Get('cities')                                  // GET /properties/cities → ["Agadir", "Rabat"]
+@UseGuards(AuthenticationGuard)
+async getCities(@Req() req: any){
+    return this.properties.findCities(req.user.organizationId);
+}
+```
+- **Why it must be declared before `@Get(':propertyId')`:** Nest checks the routes **in the order they are written** and uses the first one that matches. `':propertyId'` is a variable: it matches *any* word, including `cities`. If `getOne` came first, `GET /properties/cities` would go to `getOne` with `id = "cities"`, and `ParseUUIDPipe` would answer **400 "uuid is expected"**. The new route would never run. Fixed paths (`cities`) go first, variable paths (`:propertyId`) last. It is like a C `if / else if` chain: put the specific case before the general one.
+- Same agency rule as everywhere: the agency comes from the token, so you only see your own cities.
+
 **One property**
 ```ts
 @Get(':propertyId')
@@ -185,6 +196,24 @@ async findOne(propertyId: string, organizationId: string){
 ```
 - `findFirst` (not `findUnique`) lets us add `organization_id` to the condition. Another agency's id simply finds nothing, so it returns `null`.
 
+The city filter is **case-insensitive**: `?city=marrakech` also finds `Marrakech` (the AI assistant sends lowercase names).
+```ts
+if (query.city) where.city = { equals: query.city, mode: 'insensitive' };   // SQL: city ILIKE $1
+```
+
+```ts
+async findCities(organizationId: string){
+    const rows = await this.prisma.properties.findMany({
+        where: { organization_id: organizationId },   // only my agency (archived included, for the Hidden tab)
+        distinct: ['city'],                           // SELECT DISTINCT city
+        select: { city: true },                       // only this column
+        orderBy: { city: 'asc' },                     // A → Z
+    });
+    return rows.map((row) => row.city);               // [{ city: 'Rabat' }] → ['Rabat']
+}
+```
+- The filter shows only cities where the agency **has** properties, so every option gives at least one result.
+
 ```ts
 async update(dto, propertyId, organizationId){
     const property = await this.findOne(propertyId, organizationId);   // 1) is it ours?
@@ -259,6 +288,18 @@ export const PROPERTY_STATUSES = ['available', 'reserved', 'sold', 'rented', 'hi
 - The `Max` / `MaxLength` values copy the database column sizes. Without them, a 300-character title would pass validation and then crash in Postgres (500 instead of 400).
 - `status` is **not** in the create DTO: a new property is always `available` (the database default).
 
+**City: a fixed list** (`moroccan-cities.ts`, 90 cities, one spelling, no accents, A → Z)
+```ts
+@IsString()
+@IsIn(MOROCCAN_CITIES, { message: 'city must be a Moroccan city from the list' })
+city: string;
+```
+- **Why a fixed list?** With free text, the same city ends up written five ways: `Tanger`, `Tanja`, `tangier `, `Tangier`, `طنجة`. Then the City filter shows five options, searching for "Tangier" misses four of them, and statistics per city are wrong. A fixed list means **clean data**: one city = one value.
+- **Why check it in the backend too, when the form already shows a `<select>`?** Never trust the client. Anyone can skip the form and send `POST /properties` with curl or Postman, with any city. The `<select>` is for comfort; `@IsIn` is the real rule. `"Tanja"` → **400**.
+- The custom message replaces the default one (which would print all 90 cities). It starts with `city`, so the frontend shows it under the City field.
+- The same list exists in the frontend (`moroccanCities.ts`). The two files say "keep in sync": if you add a city, add it in both.
+- The country is fixed to "Morocco" in the form (read-only field).
+
 `update-property.dto.ts` has the same rules, with everything optional, plus `status` (used for **restore**). It has two kinds of "optional":
 ```ts
 // @IsOptional(): skip the checks if the value is undefined OR null  → for nullable columns
@@ -280,12 +321,12 @@ const skipIfMissing = (field: string) => ValidateIf((body) => body[field] !== un
 
 | File | What it proves |
 |---|---|
-| `dto/property-dtos.spec.ts` | Runs the same steps as `ValidationPipe` (`plainToInstance` + `validate` with whitelist). It checks required fields, numbers, allowed lists, sizes, `organization_id` refused, `null` rules, and query string → number conversion. |
-| `properties.service.spec.ts` | Replaces Prisma by a **fake in-memory database with two agencies**. It checks that the filters become the right `where` / `orderBy` / `skip` / `take`, and that agency A never sees, updates or archives agency B's property. |
-| `properties.controller.spec.ts` | The controller uses the token's agency and turns `null` into 404. Every write route has `@ROLES('owner','moderator')`, and the real `AuthorizationGuard` refuses `staff`. |
+| `dto/property-dtos.spec.ts` | Runs the same steps as `ValidationPipe` (`plainToInstance` + `validate` with whitelist). It checks required fields, numbers, allowed lists, sizes, `organization_id` refused, `null` rules, query string → number conversion, and the city list (every listed city passes; `Tanja`, `marrakech`, `Paris` fail; the real `ValidationPipe` answers 400 for `Tanja`). |
+| `properties.service.spec.ts` | Replaces Prisma by a **fake in-memory database with two agencies**. It checks that the filters become the right `where` / `orderBy` / `skip` / `take`, and that agency A never sees, updates or archives agency B's property. `findCities` asks for the distinct cities of the agency only. |
+| `properties.controller.spec.ts` | The controller uses the token's agency and turns `null` into 404. Every write route has `@ROLES('owner','moderator')`, and the real `AuthorizationGuard` refuses `staff`. `getCities` uses the token's agency and is declared before `getOne`. |
 | `property-images.service.spec.ts` | Magic bytes, safe file names, the 10-image limit, the random name, cover = 0, and agency scoping on upload and delete. File system calls are mocked (`jest.mock('fs/promises')`), so nothing is written. |
 
-Run: `cd apps/backend && bun ./node_modules/jest/bin/jest.js src/properties`. There are 43 tests.
+Run: `cd apps/backend && bun ./node_modules/jest/bin/jest.js src/properties`. There are 51 tests.
 A **mock** is a fake object that records how it was called, like a stub function in C that counts its calls.
 
 ---
@@ -368,6 +409,20 @@ const cover = p.property_images?.[0];
 
 **Restore from the list:** `handleRestore(id)` calls `restoreProperty`, shows a toast, then `setRetry(retry + 1)` to reload the list.
 
+**City filter options** come from the backend, not from a hard-coded list:
+```ts
+const [cities, setCities] = useState<string[]>([]);
+useEffect(() => {
+    const loadCities = async () => {
+        const res = await apiFetch("/properties/cities");     // my agency's cities, A → Z
+        if (res.ok) setCities(await res.json());
+    };
+    loadCities();
+}, [retry]);
+// <option value="">All cities</option> then one <option> per city
+```
+Changing the city still calls `setPage(1)`, like every filter: page 3 of the old results may not exist in the new ones.
+
 ### 3.4 `PropertyDetail.tsx`: one property
 
 - `const { id } = useParams();` reads `:id` from the URL `/properties/:id`.
@@ -408,6 +463,7 @@ const setField = (name, value) => setValues((prev) => ({ ...prev, [name]: value 
 const validate = (v) => { if (!v.title.trim()) errors.title = "Title is required"; … if (Number(v.price) <= 0) … };
 ```
 - This client check is only for a quick message. The backend DTO checks everything again: **never trust the browser**, because anyone can send requests with curl.
+- **City** is a `<select>` filled from `MOROCCAN_CITIES` (`moroccanCities.ts`), and `validate` also checks `MOROCCAN_CITIES.includes(v.city)`. When editing an old property whose city is not in the list (e.g. `Tanja`), the select shows it as a disabled option "Tanja (not in the list)": the user sees the old value and must pick a real city before saving. **Country** is a read-only field: "Morocco".
 
 **Submit:**
 ```ts
@@ -504,6 +560,7 @@ navigate(`/properties/${saved.id}`);                                 // 4. open 
 | UI hides buttons for staff | React | Not security, just UX. The backend is the real check. |
 | DTOs + `whitelist` + `forbidNonWhitelisted` | DTOs, `main.ts` | Bad types, values outside the lists, and extra fields like `organization_id` or `id` (mass assignment). |
 | `MaxLength` / `Max` matching the DB columns | DTOs | Crashes (500) and huge values. |
+| `@IsIn(MOROCCAN_CITIES)` on city | DTOs | Dirty data sent with curl (`Tanja`, typos), which would break the City filter. |
 | `skipIfMissing` on NOT NULL columns | update DTO | `{ "title": null }` crashing the database. |
 | `ParseUUIDPipe` | controller | Garbage ids reaching Postgres (it would throw on an invalid uuid). |
 | `limit ≤ 100` | `PaginationDto` | Asking for every row at once (slow server). |
@@ -575,4 +632,6 @@ navigate(`/properties/${saved.id}`);                                 // 4. open 
 **Bonus questions:**
 - *Why Prisma (ORM)?* Typed queries generated from `schema.prisma`, no raw SQL strings (no injection), and migrations.
 - *Why `findFirst` and not `findUnique`?* `findUnique` only accepts unique columns (`id`). `findFirst` lets us add `organization_id` to the same condition.
+- *Why a fixed list of cities, and why check it in the backend if the form already uses a `<select>`?* Clean data (one spelling per city, so filters and stats work), and never trust the client: curl skips the form, so `@IsIn` answers 400.
+- *Why is `@Get('cities')` above `@Get(':propertyId')`?* Nest takes the first route that matches. `:propertyId` matches any word, so it would catch `cities` and `ParseUUIDPipe` would answer 400.
 - *How do you test without a database?* We replace `PrismaService` with a fake object (dependency injection makes that easy) and check the arguments it receives.

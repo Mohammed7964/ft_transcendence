@@ -1,6 +1,8 @@
 import 'reflect-metadata'; // normally loaded by Nest; needed here because we use class-validator alone
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { MOROCCAN_CITIES } from '../moroccan-cities';
 import { CreatePropertyDto } from './create-property.dto';
 import { UpdatePropertyDto } from './update-property.dto';
 import { QueryPropertyDto } from './query-property.dto';
@@ -63,6 +65,29 @@ describe('CreatePropertyDto', () => {
         expect(await errorsFor(CreatePropertyDto, body)).toEqual(['organization_id']);
     });
 
+    it('accepts every city of the fixed list', async () => {
+        for (const city of MOROCCAN_CITIES)
+            expect(await errorsFor(CreatePropertyDto, { ...validProperty, city })).toEqual([]);
+    });
+
+    it('rejects a city that is not in the list (other spelling, wrong case, empty)', async () => {
+        expect(await errorsFor(CreatePropertyDto, { ...validProperty, city: 'Tanja' })).toEqual(['city']);
+        expect(await errorsFor(CreatePropertyDto, { ...validProperty, city: 'marrakech' })).toEqual(['city']);
+        expect(await errorsFor(CreatePropertyDto, { ...validProperty, city: 'Paris' })).toEqual(['city']);
+        expect(await errorsFor(CreatePropertyDto, { ...validProperty, city: '' })).toEqual(['city']);
+    });
+
+    it('POST with city "Tanja" is a 400 with a short message about the city', async () => {
+        // The same pipe as main.ts: it throws BadRequestException, which Nest sends as HTTP 400
+        const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true });
+        const error = await pipe
+            .transform({ ...validProperty, city: 'Tanja' }, { type: 'body', metatype: CreatePropertyDto })
+            .catch((e) => e); // keep the thrown error to look at it
+        expect(error).toBeInstanceOf(BadRequestException);
+        expect(error.getStatus()).toBe(400);
+        expect(error.getResponse().message).toEqual(['city must be a Moroccan city from the list']);
+    });
+
     it('rejects status on create (new properties are always "available")', async () => {
         expect(await errorsFor(CreatePropertyDto, { ...validProperty, status: 'sold' })).toEqual(['status']);
     });
@@ -90,6 +115,12 @@ describe('UpdatePropertyDto', () => {
 
     it('rejects organization_id', async () => {
         expect(await errorsFor(UpdatePropertyDto, { organization_id: 'x' })).toEqual(['organization_id']);
+    });
+
+    it('checks the city only when it is sent', async () => {
+        expect(await errorsFor(UpdatePropertyDto, { city: 'Tangier' })).toEqual([]);
+        expect(await errorsFor(UpdatePropertyDto, { city: 'Tanja' })).toEqual(['city']);
+        expect(await errorsFor(UpdatePropertyDto, { city: null })).toEqual(['city']); // NOT NULL column
     });
 });
 

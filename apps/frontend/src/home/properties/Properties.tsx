@@ -70,6 +70,21 @@ export const Properties = () => {
     const [showHidden, setShowHidden] = useState(false); // "Active" tab or "Hidden" tab
     const { user } = useAuth();
     const canManage = canManageProperties(user?.role); // owner / moderator
+    const [cities, setCities] = useState<string[]>([]); // options of the City filter
+
+    // Cities used by MY agency's properties (GET /properties/cities), A -> Z.
+    // Loaded once, and again on "Try again". If it fails, the filter just shows "All cities".
+    useEffect(() => {
+        const loadCities = async () => {
+            try {
+                const res = await apiFetch("/properties/cities");
+                if (res.ok) setCities(await res.json());
+            } catch {
+                setCities([]);
+            }
+        };
+        loadCities();
+    }, [retry]);
 
     useEffect(() => {
         const load = async () => {
@@ -159,9 +174,7 @@ export const Properties = () => {
                         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             <select aria-label="City" className={inputClass()} value={city} onChange={(e) => {setCity(e.target.value); setPage(1);}}>
                                 <option value="">All cities</option>
-                                <option value="Marrakech">Marrakech</option>
-                                <option value="Casablanca">Casablanca</option>
-                                <option value="Rabat">Rabat</option>
+                                {cities.map((c) => <option key={c} value={c}>{c}</option>)}
                             </select>
 
                             <select aria-label="Listing type" className={inputClass()} value={listingType} onChange={(e) => {setListingType(e.target.value); setPage(1);}}>
