@@ -1,9 +1,0 @@
-{
-  "devDependencies": {
-    "prisma": "5.2.0"
-  },
-  "dependencies": {
-    "@prisma/client": "5.2.0",
-    "wsl": "^1.0.0"
-  }
-}

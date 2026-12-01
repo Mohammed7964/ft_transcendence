@@ -9,11 +9,12 @@ make up
 ```
 
 `make setup` generates local secrets without overwriting existing ones.
-`make up` builds the code, creates missing database tables, and starts PostgreSQL,
-the backend, frontend, AI service, and WAHA. It does not delete existing data.
-Schema changes that require data loss stop startup instead of accepting them.
+`make up` builds the code and starts nginx (HTTPS), PostgreSQL, the backend, frontend,
+AI service, AI knowledge database, and WAHA. It does not delete existing data.
+The database tables are created from `database/schema.sql` the first time the volume is created
+(`make re` recreates it, which deletes all data).
 
-Open the platform at http://localhost:5173 and create your agency owner account.
+Open the platform at https://localhost:5173 (accept the self-signed certificate) and create your agency owner account.
 Add real properties and set your calendar working hours, using 30-minute slots.
 
 Open the platform's **WhatsApp** page as the agency owner and click **Start session**.
@@ -44,8 +45,8 @@ make down                  # Stops services; keeps data and linked device.
 make up                    # Rebuilds and starts them again.
 ```
 
-The AI API is at http://localhost:8000/docs and WAHA at http://localhost:3001.
-Both are bound to localhost. The backend is at http://localhost:3000.
+Only nginx is exposed: https://localhost:5173 (frontend), https://localhost:5173/api (backend),
+https://localhost:5173/ai (AI service). The databases and WAHA are reachable only inside Docker.
 
 This is a small learning MVP with one WhatsApp session per agency, one AI worker,
 text messages, and 30-minute visits. Voice, media,
