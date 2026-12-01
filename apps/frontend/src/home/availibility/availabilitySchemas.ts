@@ -3,7 +3,7 @@ import { z } from "zod";
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:mm format");
 
 export const weeklyRulesSchema = z.object({
-  slotDuration: z.number().int().min(15).max(120),
+  slotDuration: z.number().int().min(60).max(120),
   rules: z.array(
     z
       .object({
@@ -26,7 +26,7 @@ export const exceptionSchema = z
     reason: z.string().trim().max(200, "Reason is too long").optional(),
   })
   .refine((d) => Boolean(d.startTime) === Boolean(d.endTime), {
-    message: "Set both start and end, or leave both empty",
+    message: "Set both start and end",
     path: ["endTime"],
   })
   .refine((d) => !d.startTime || d.startTime < d.endTime, {
