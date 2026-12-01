@@ -429,12 +429,32 @@ const handleSubmit = async (e: FormEvent) => {
 - `errorsFromBackend`: Nest sends `message: ["price must be a positive number", …]`. class-validator messages start with the field name, so the first word tells which input the message belongs under.
 - Staff who type `/properties/new` see `ViewOnlyBanner` instead of the form. Even if they forced a request, the backend would answer 403.
 
+**Photos in the create form** (`PhotoPicker.tsx`)
+
+On `/properties/new` the form has a "Photos" section. The user picks files, sees previews (first one = "Cover"), can remove some. Nothing is uploaded yet: `PhotoPicker` only keeps the list, which lives in `PropertyForm` (`newPhotos`) because the submit needs it.
+
+On submit (create):
+```ts
+const res = await apiFetch("/properties", { method: "POST", … });   // 1. create the property
+const saved: Property = await res.json();                           // 2. now we have saved.id
+for (let i = 0; i < newPhotos.length; i++) {                        // 3. one request per file, in order
+    setProgress(`Uploading photos ${i + 1}/${newPhotos.length}...`);
+    const { image } = await uploadPhoto(saved.id, newPhotos[i].file);
+    if (!image) failed++;
+}
+navigate(`/properties/${saved.id}`);                                 // 4. open the property
+```
+- **Why upload after creating?** The images endpoint is `POST /properties/:id/images`: it needs the property id, and the backend checks that this property exists and belongs to your agency. Before the POST there is no id, so there is nowhere to attach a photo.
+- **Order**: files are sent one after the other (`await` inside the loop), so the first chosen photo gets `display_order` 0 and becomes the cover.
+- **Errors**: if the POST fails with 400, we stop before step 3: the field errors are shown and the chosen photos stay in the form. If the property is created but some photos fail, we still open the property (it exists) and show a toast: "Property saved, 1 photo could not be uploaded. You can add it from Edit."
+- The file checks (`pickPhotos`) and the upload request (`uploadPhoto`) live in `property.ts` and are shared with `PropertyImages`, so both pages apply the same rules.
+
 ### 3.6 `PropertyImages.tsx`: photos on the edit page
 
 - `images` holds the photos already saved. `pending` holds files chosen but not uploaded yet, each with a **preview**.
 - `URL.createObjectURL(file)` creates a temporary `blob:` URL so `<img>` can show a local file. That memory stays allocated until `URL.revokeObjectURL()` is called. We revoke when a preview is removed or uploaded, and all of them when the page is left (the `useEffect` cleanup), a bit like `free()` for previews.
-- `checkFile`: type and 5 MB check, plus a room count (10 max). Again, this is only for quick feedback.
-- `uploadAll`: uploads the files **one by one**. Each request carries one file as `FormData` with field `"file"`. We do **not** set `Content-Type`: the browser adds `multipart/form-data; boundary=…` itself. It stops at the first error.
+- `pickPhotos` (in `property.ts`): type and 5 MB check, plus a room count (10 max), and makes the previews. Again, this is only for quick feedback.
+- `uploadAll`: uploads the files **one by one** with `uploadPhoto` (in `property.ts`). Each request carries one file as `FormData` with field `"file"`. We do **not** set `Content-Type`: the browser adds `multipart/form-data; boundary=…` itself. It stops at the first error.
 - `deleteImage`: DELETE, then renumbers locally the same way the backend does, so the next photo shows the "Cover" badge.
 
 ### 3.7 `ConfirmModal.tsx` and `ViewOnlyBanner.tsx`

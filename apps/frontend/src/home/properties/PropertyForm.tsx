@@ -3,8 +3,9 @@ import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { apiFetch } from "../../lib/api";
-import { canManageProperties, LISTING_TYPES, PROPERTY_TYPES, type Property, type PropertyImage } from "./property";
+import { canManageProperties, LISTING_TYPES, PROPERTY_TYPES, uploadPhoto, type PendingPhoto, type Property, type PropertyImage } from "./property";
 import { PropertyImages } from "./PropertyImages";
+import { PhotoPicker } from "./PhotoPicker";
 import { useAuth } from "../../auth/AuthContext";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
 
@@ -133,6 +134,8 @@ export const PropertyForm = () => {
     const [notFound, setNotFound] = useState(false);
     const [saving, setSaving] = useState(false);
     const [loadedImages, setLoadedImages] = useState<PropertyImage[]>([]); // edit mode: photos already saved
+    const [newPhotos, setNewPhotos] = useState<PendingPhoto[]>([]); // create mode: photos chosen, not uploaded yet
+    const [progress, setProgress] = useState(""); // e.g. "Uploading photos 2/3..."
     const { user } = useAuth();
     const canManage = canManageProperties(user?.role);
 
@@ -192,12 +195,31 @@ export const PropertyForm = () => {
             }
             if (!res.ok) throw new Error("Save failed");
             const saved: Property = await res.json();
-            toast.success(isEdit ? "Property updated" : "Property created", { position: "top-right" });
+
+            // Create mode: now we have the id, so we can upload the photos.
+            // One request per file, in the chosen order -> the first one becomes the cover.
+            let failed = 0;
+            if (!isEdit) {
+                for (let i = 0; i < newPhotos.length; i++) {
+                    setProgress(`Uploading photos ${i + 1}/${newPhotos.length}...`);
+                    const { image } = await uploadPhoto(saved.id, newPhotos[i].file);
+                    if (!image) failed++; // keep going: one bad photo should not block the others
+                }
+            }
+
+            if (failed > 0) {
+                // The property exists anyway, so we still open it and explain what is missing.
+                const photoWord = failed === 1 ? "1 photo" : `${failed} photos`;
+                toast.error(`Property saved, ${photoWord} could not be uploaded. You can add ${failed === 1 ? "it" : "them"} from Edit.`, { position: "top-right", duration: 8000 });
+            } else {
+                toast.success(isEdit ? "Property updated" : "Property created", { position: "top-right" });
+            }
             navigate(`/properties/${saved.id}`);
         } catch {
             setErrors({ general: "The server did not answer. Your changes were not saved." });
         } finally {
             setSaving(false);
+            setProgress("");
         }
     };
 
@@ -298,9 +320,12 @@ export const PropertyForm = () => {
                     <textarea rows={5} className={inputClass(!!errors.description)} value={values.description} onChange={(e) => setField("description", e.target.value)} />
                 </Field>
 
+                {/* Create mode only: on the edit page, PropertyImages (below the form) handles photos */}
+                {!isEdit && <PhotoPicker photos={newPhotos} onChange={setNewPhotos} disabled={saving} />}
+
                 <div className="flex gap-3">
                     <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
-                        {saving ? "Saving..." : isEdit ? "Save changes" : "Create property"}
+                        {saving ? progress || "Saving..." : isEdit ? "Save changes" : "Create property"}
                     </button>
                     <Link to={backTo} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50">
                         Cancel
@@ -308,12 +333,8 @@ export const PropertyForm = () => {
                 </div>
             </form>
 
-            {/* Photos need a property id, so they only exist on the edit page */}
-            {isEdit ? (
-                <PropertyImages propertyId={id} initialImages={loadedImages} />
-            ) : (
-                <p className="text-sm text-slate-500 max-w-3xl">You can add photos after creating the property (Edit page).</p>
-            )}
+            {/* Edit mode: photos are saved right away, with their own requests */}
+            {isEdit && <PropertyImages propertyId={id} initialImages={loadedImages} />}
         </div>
     );
 };
