@@ -1,35 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { apiFetch } from "../../lib/api";
-import { IMAGE_TYPES, MAX_IMAGES, MAX_IMAGE_SIZE, imageSrc, type PropertyImage } from "./property";
+import { MAX_IMAGES, imageSrc, pickPhotos, uploadPhoto, type PendingPhoto, type PropertyImage } from "./property";
 
-// Photos section of the edit page.
+// Photos section of the edit page (the create page uses PhotoPicker).
 // Photos are saved right away (their own requests), not with the "Save changes" button.
-
-// A file chosen in the file input, not uploaded yet
-type Pending = { file: File; preview: string };
-
-// Quick check before sending. Returns an error message, or null if the file is ok.
-// (The backend checks again, with the real bytes of the file.)
-const checkFile = (file: File): string | null => {
-    if (!IMAGE_TYPES.includes(file.type)) return `${file.name}: only JPG, PNG or WEBP`;
-    if (file.size > MAX_IMAGE_SIZE) return `${file.name}: bigger than 5 MB`;
-    return null;
-};
-
-// Backend errors look like { message: "..." } or { message: ["..."] }
-const readError = async (res: Response) => {
-    try {
-        const data = await res.json();
-        return Array.isArray(data.message) ? data.message[0] : data.message;
-    } catch {
-        return "Upload failed";
-    }
-};
+// The checks and the upload request live in property.ts (shared with PhotoPicker).
 
 export const PropertyImages = ({ propertyId, initialImages }: { propertyId: string; initialImages: PropertyImage[] }) => {
     const [images, setImages] = useState(initialImages); // already on the server, cover first
-    const [pending, setPending] = useState<Pending[]>([]);
+    const [pending, setPending] = useState<PendingPhoto[]>([]);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
 
@@ -45,27 +25,13 @@ export const PropertyImages = ({ propertyId, initialImages }: { propertyId: stri
     const handleSelect = (e: ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files ?? []);
         e.target.value = ""; // so choosing the same file again still triggers onChange
-        let room = MAX_IMAGES - images.length - pending.length;
-        const problems: string[] = [];
-        const accepted: Pending[] = [];
-        for (const file of files) {
-            const problem = checkFile(file);
-            if (problem) {
-                problems.push(problem);
-            } else if (room <= 0) {
-                problems.push(`${file.name}: max ${MAX_IMAGES} photos per property`);
-            } else {
-                const preview = URL.createObjectURL(file);
-                previewUrls.current.push(preview);
-                accepted.push({ file, preview });
-                room--;
-            }
-        }
+        const { accepted, problems } = pickPhotos(files, MAX_IMAGES - images.length - pending.length);
+        accepted.forEach((item) => previewUrls.current.push(item.preview));
         setError(problems.join(" · "));
         setPending((prev) => [...prev, ...accepted]);
     };
 
-    const removePending = (item: Pending) => {
+    const removePending = (item: PendingPhoto) => {
         URL.revokeObjectURL(item.preview);
         setPending((prev) => prev.filter((p) => p !== item));
     };
@@ -75,22 +41,13 @@ export const PropertyImages = ({ propertyId, initialImages }: { propertyId: stri
         setBusy(true);
         setError("");
         for (const item of pending) {
-            const body = new FormData();
-            body.append("file", item.file); // field name expected by FileInterceptor('file')
-            try {
-                // No Content-Type header: the browser sets multipart/form-data + boundary itself
-                const res = await apiFetch(`/properties/${propertyId}/images`, { method: "POST", body });
-                if (!res.ok) {
-                    setError(`${item.file.name}: ${await readError(res)}`);
-                    break; // stop at the first error, the rest stays in the list
-                }
-                const saved: PropertyImage = await res.json();
-                setImages((prev) => [...prev, saved]);
-                removePending(item);
-            } catch {
-                setError("The server did not answer. Try again.");
-                break;
+            const { image, error } = await uploadPhoto(propertyId, item.file);
+            if (!image) {
+                setError(error ?? "Upload failed");
+                break; // stop at the first error, the rest stays in the list
             }
+            setImages((prev) => [...prev, image]);
+            removePending(item);
         }
         setBusy(false);
     };

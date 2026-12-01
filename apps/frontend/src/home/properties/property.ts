@@ -66,3 +66,58 @@ export const imageSrc = (image: PropertyImage) => `${API_URL}${image.image_url}`
 export const MAX_IMAGES = 10;
 export const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+// A file chosen in the file input, not uploaded yet
+export type PendingPhoto = { file: File; preview: string };
+
+// Quick check before sending. Returns an error message, or null if the file is ok.
+// (The backend checks again, with the real bytes of the file.)
+const checkFile = (file: File): string | null => {
+    if (!IMAGE_TYPES.includes(file.type)) return `${file.name}: only JPG, PNG or WEBP`;
+    if (file.size > MAX_IMAGE_SIZE) return `${file.name}: bigger than 5 MB`;
+    return null;
+};
+
+// Check the chosen files and make a preview URL for the good ones.
+// `room` = how many photos can still be added (10 max per property).
+// Used by PropertyImages (edit page) and PhotoPicker (create page).
+export const pickPhotos = (files: File[], room: number) => {
+    const accepted: PendingPhoto[] = [];
+    const problems: string[] = [];
+    for (const file of files) {
+        const problem = checkFile(file);
+        if (problem) {
+            problems.push(problem);
+        } else if (accepted.length >= room) {
+            problems.push(`${file.name}: max ${MAX_IMAGES} photos per property`);
+        } else {
+            accepted.push({ file, preview: URL.createObjectURL(file) });
+        }
+    }
+    return { accepted, problems };
+};
+
+// Backend errors look like { message: "..." } or { message: ["..."] }
+const readError = async (res: Response) => {
+    try {
+        const data = await res.json();
+        return Array.isArray(data.message) ? data.message[0] : data.message;
+    } catch {
+        return "Upload failed";
+    }
+};
+
+// Upload ONE file (the backend takes one file per request).
+// Returns the saved image, or an error message. Never throws.
+export const uploadPhoto = async (propertyId: string, file: File): Promise<{ image?: PropertyImage; error?: string }> => {
+    const body = new FormData();
+    body.append("file", file); // field name expected by FileInterceptor('file')
+    try {
+        // No Content-Type header: the browser sets multipart/form-data + boundary itself
+        const res = await apiFetch(`/properties/${propertyId}/images`, { method: "POST", body });
+        if (!res.ok) return { error: `${file.name}: ${await readError(res)}` };
+        return { image: await res.json() };
+    } catch {
+        return { error: "The server did not answer. Try again." };
+    }
+};
