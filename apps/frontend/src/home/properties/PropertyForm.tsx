@@ -3,10 +3,11 @@ import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { apiFetch } from "../../lib/api";
-import { canManageProperties, LISTING_TYPES, PROPERTY_TYPES, uploadPhoto, type PendingPhoto, type Property, type PropertyImage } from "./property";
+import { canManageProperties, LISTING_TYPES, PROPERTY_TYPES, uploadPhoto, type PendingPhoto, type Property, type PropertyImage, type UploadState } from "./property";
 import { PropertyImages } from "./PropertyImages";
 import { PhotoPicker } from "./PhotoPicker";
 import { useAuth } from "../../auth/AuthContext";
+import { UploadProgress } from "./UploadProgress";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
 import { MOROCCAN_CITIES } from "./moroccanCities";
 import { Spinner } from "../../organization/componenets/Spinner";
@@ -138,8 +139,8 @@ export const PropertyForm = () => {
     const [saving, setSaving] = useState(false);
     const [loadedImages, setLoadedImages] = useState<PropertyImage[]>([]); // edit mode: photos already saved
     const [newPhotos, setNewPhotos] = useState<PendingPhoto[]>([]); // create mode: photos chosen, not uploaded yet
-    const [progress, setProgress] = useState(""); // e.g. "Uploading photos 2/3..."
-    const { user } = useAuth();
+    const [upload, setUpload] = useState<UploadState | null>(null); // the % bar, null when not uploading
+    const { user, accessToken } = useAuth(); // the token is sent with each photo (XMLHttpRequest)
     const canManage = canManageProperties(user?.role);
 
     // Edit mode: load the property once and put it in the form
@@ -202,15 +203,26 @@ export const PropertyForm = () => {
             // Create mode: now we have the id, so we can upload the photos.
             // One request per file, in the chosen order -> the first one becomes the cover.
             let failed = 0;
+            let expired = false;
             if (!isEdit) {
                 for (let i = 0; i < newPhotos.length; i++) {
-                    setProgress(`Uploading photos ${i + 1}/${newPhotos.length}...`);
-                    const { image } = await uploadPhoto(saved.id, newPhotos[i].file);
-                    if (!image) failed++; // keep going: one bad photo should not block the others
+                    const file = newPhotos[i].file;
+                    const onProgress = (percent: number) => setUpload({ current: i + 1, total: newPhotos.length, fileName: file.name, percent });
+                    onProgress(0);
+                    const result = await uploadPhoto(saved.id, file, accessToken, onProgress);
+                    if (result.expired) {
+                        // Logged out: the next files would fail too, so stop here
+                        expired = true;
+                        failed = newPhotos.length - i;
+                        break;
+                    }
+                    if (!result.image) failed++; // keep going: one bad photo should not block the others
                 }
             }
 
-            if (failed > 0) {
+            if (expired) {
+                toast.error(`Property saved, but your session expired: ${failed} photo(s) not uploaded. Log in again and add them from Edit.`, { position: "top-right", duration: 10000 });
+            } else if (failed > 0) {
                 // The property exists anyway, so we still open it and explain what is missing.
                 const photoWord = failed === 1 ? "1 photo" : `${failed} photos`;
                 toast.error(`Property saved, ${photoWord} could not be uploaded. You can add ${failed === 1 ? "it" : "them"} from Edit.`, { position: "top-right", duration: 8000 });
@@ -222,7 +234,7 @@ export const PropertyForm = () => {
             setErrors({ general: "The server did not answer. Your changes were not saved." });
         } finally {
             setSaving(false);
-            setProgress("");
+            setUpload(null);
         }
     };
 
@@ -354,10 +366,11 @@ export const PropertyForm = () => {
 
                 {/* Create mode only: on the edit page, PropertyImages (below the form) handles photos */}
                 {!isEdit && <PhotoPicker photos={newPhotos} onChange={setNewPhotos} disabled={saving} />}
+                {upload && <UploadProgress state={upload} />}
 
                 <div className="flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row">
                     <button type="submit" disabled={saving} className={btnPrimaryClass}>
-                        {saving ? progress || "Saving..." : isEdit ? "Save changes" : "Create property"}
+                        {saving ? (upload ? `Uploading ${upload.current}/${upload.total}...` : "Saving...") : isEdit ? "Save changes" : "Create property"}
                     </button>
                     <Link to={backTo} className={btnSecondaryClass}>
                         Cancel
