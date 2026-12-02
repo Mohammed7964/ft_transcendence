@@ -106,6 +106,7 @@ export class UsersService {
         id: Id,
       },
       data: {
+        token_hash:null,
         password_hash: NewPassword_hash,
       },
     });
