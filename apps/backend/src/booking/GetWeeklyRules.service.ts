@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SetWeeklyAvailabilityDto } from '../dtos/GetWeeklyRules.dto';
 import { CreateCalendarExceptionDto } from '../dtos/CalendarException.Dto'
 import { dayBounds, localTime } from './booking-time';
+import { Temporal } from '@js-temporal/polyfill';
 
 type Caller = { sub: string; organizationId: string; role: string };
 
@@ -89,25 +90,56 @@ export class GetWeeklyRulesService {
     return this.prisma.calendarException.findMany({ where: { userId }, orderBy: { startTime: 'asc' } });
   }
 
-  async createException(dto: CreateCalendarExceptionDto, caller: Caller) {
+  async createException(dto: CreateCalendarExceptionDto, caller: Caller)
+  {
     await this.checkAgent(dto.userId, caller);
-    // CalendarException currently represents blocked time, not extra working hours.
-    if (!dto.isUnavailable) throw new BadRequestException('Custom working hours are not supported yet');
-    if (!!dto.startTime !== !!dto.endTime) throw new BadRequestException('Provide both startTime and endTime');
+    if (!dto.isUnavailable)
+      throw new BadRequestException('Custom working hours are not supported yet');
+    if (!!dto.startTime !== !!dto.endTime)
+      throw new BadRequestException('Provide both startTime and endTime');
     const zone = 'Africa/Casablanca';
     const bounds = dayBounds(dto.date, zone);
-    const startTime = dto.startTime ? localTime(dto.date, dto.startTime, zone) : bounds.start;
-    const endTime = dto.endTime ? localTime(dto.date, dto.endTime, zone) : bounds.end;
-    if (startTime >= endTime) throw new BadRequestException('Start must be before end');
+    const startTime = dto.startTime;
+    const endTime = dto.endTime;
+    if (!startTime || !endTime)
+        throw new BadRequestException('Enter a valid range');
+    if (startTime >= endTime) 
+      throw new BadRequestException('Start must be before end');
+    const day = Temporal.PlainDate.from(dto.date);
+    const exceptionStart = day.toZonedDateTime({
+      timeZone: zone,
+      plainTime: Temporal.PlainTime.from(startTime),
+    });
+
+    const exceptionEnd = day.toZonedDateTime({
+      timeZone: zone,
+      plainTime: Temporal.PlainTime.from(endTime),
+    });
     return this.prisma.$transaction(async (tx) => {
-      // Booking creation uses the same lock, preventing conflicting updates.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${dto.userId}))::text`;
-      const visit = await tx.visit.findFirst({ where: {
-        userId: dto.userId, startAt: { lt: endTime }, endAt: { gt: startTime },
-        status: { notIn: ['CANCELLED', 'cancelled'] },
-      }});
-      if (visit) throw new ConflictException('A visit already exists during this time');
-      return tx.calendarException.create({ data: { userId: dto.userId, startTime, endTime, reason: dto.reason } });
+      const visit = await tx.visit.findFirst({
+        where: {
+          userId: dto.userId,
+          startAt: {
+            lt: new Date(exceptionEnd.epochMilliseconds),
+          },
+          endAt: {
+            gt: new Date(exceptionStart.epochMilliseconds),
+          },
+          status: {
+            notIn: ['CANCELLED', 'cancelled'],
+          },
+        },
+      });
+      if (visit)
+        throw new ConflictException('A visit already exists during this time');
+      return tx.calendarException.create({
+        data: {
+          userId: dto.userId,
+          startTime: new Date(exceptionStart.epochMilliseconds),
+          endTime: new Date(exceptionEnd.epochMilliseconds),
+          reason: dto.reason,
+        },
+      });
     });
   }
 

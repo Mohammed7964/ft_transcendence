@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Clock3, Plus, Save, Trash2, X, RotateCcw, Loader2, CalendarOff, Calendar } from "lucide-react";
+import { Check, Clock3, Plus, Save, Trash2, RotateCcw, Loader2, CalendarOff } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../../auth/AuthContext";
 import { createException, deleteException, fetchExceptions, fetchWeeklyAvailability, saveWeeklyAvailability } from "./availabilityApi";
@@ -7,11 +7,11 @@ import type { AvailabilityRule, CalendarException } from "./availabilityApi";
 import { CustomSelect } from "../booking/CustomSelect";
 import { CustomDatePicker } from "../booking/CustomDatePicker";
 import { CustomTimePicker } from "../booking/CustomTimePicker";
+import { weeklyRulesSchema, exceptionSchema } from "./availabilitySchemas"
+import { FiRefreshCw } from "react-icons/fi";
+import { visitSchema } from "./visitSchema"
 
 const DURATION_OPTIONS = [
-  { value: 15, label: "15 minutes" },
-  { value: 30, label: "30 minutes" },
-  { value: 45, label: "45 minutes" },
   { value: 60, label: "60 minutes" },
   { value: 90, label: "90 minutes" },
   { value: 120, label: "120 minutes" },
@@ -31,9 +31,15 @@ const newRule = (dayOfWeek: number): AvailabilityRule => ({ dayOfWeek, startTime
 
 export const Availability = () => {
   const { user } = useAuth();
+  const today = new Date();
+  const minExceptionDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
   const [rules, setRules] = useState<AvailabilityRule[]>([]);
   const [savedRules, setSavedRules] = useState<AvailabilityRule[]>([]);
-  const [duration, setDuration] = useState(30);
+  const [duration, setDuration] = useState(60);
   const [exceptions, setExceptions] = useState<CalendarException[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -79,11 +85,11 @@ export const Availability = () => {
   const save = async () => {
     if (!user?.id) return;
 
-    const invalidRule = rules.find((rule) => rule.startTime >= rule.endTime);
-    if (invalidRule) {
-      const errorMessage = "Start time must be before end time";
-      setError(errorMessage);
-      toast.error(errorMessage, { position: "top-right" });
+    const parsed = weeklyRulesSchema.safeParse({ slotDuration: duration, rules });
+    if (!parsed.success) {
+      const msg = parsed.error.issues[0].message;
+      setError(msg);
+      toast.error(msg, { position: "top-right" });
       return;
     }
 
@@ -115,12 +121,35 @@ export const Availability = () => {
     }
   };
 
+
   const addException = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!user?.id || !date) return;
-    setAdding(true);
+    if (!user?.id || !date)
+      return;
+    if (date < minExceptionDate) {
+      toast.error("You cannot select a date in the past.");
+      return;
+    }
+
     setError(null);
     setMessage(null);
+
+    const parsed = exceptionSchema.safeParse({
+      date,
+      startTime,
+      endTime,
+      reason,
+    });
+
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0].message, {
+        position: "top-right",
+      });
+      return;
+    }
+
+    setAdding(true);
+
     try {
       const created = await createException({
         userId: user.id,
@@ -130,12 +159,14 @@ export const Availability = () => {
         endTime: endTime || undefined,
         reason: reason || undefined,
       });
+
       setExceptions((current) => [...current, created]);
       setDate("");
       setStartTime("");
       setEndTime("");
       setReason("");
       setMessage("Unavailable time added.");
+
       toast.success("Unavailable time added successfully", {
         position: "top-right",
         duration: 3000,
@@ -148,13 +179,17 @@ export const Availability = () => {
         },
       });
     } catch (addError) {
-      const msg = addError instanceof Error ? addError.message : "Unable to add unavailable time";
+      const msg = addError instanceof Error
+        ? addError.message
+        : "Unable to add unavailable time";
+
       setError(msg);
       toast.error(msg, { position: "top-right" });
     } finally {
       setAdding(false);
     }
   };
+
 
   const removeException = async (id: string) => {
     setDeletingId(id);
@@ -231,7 +266,7 @@ export const Availability = () => {
             />
           </div>
 
-          <div className="mt-5 divide-y divide-slate-100 rounded-xl border border-slate-200/80 overflow-hidden">
+          <div className="mt-5 divide-y divide-slate-100 rounded-xl border border-slate-200/80">
             {WEEK_DAYS.map(({ name, dayOfWeek }) => {
               const rule = rules.find((item) => item.dayOfWeek === dayOfWeek);
               return (
@@ -256,24 +291,11 @@ export const Availability = () => {
                     <span className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       Start
                     </span>
-                    <div
-                      className={`group relative flex items-center rounded-xl border transition-all ${
-                        rule
-                          ? "border-slate-200 bg-white hover:border-blue-400 focus-within:border-blue-600 focus-within:ring-3 focus-within:ring-blue-100 shadow-2xs"
-                          : "border-slate-200/60 bg-slate-100/70 text-slate-400"
-                      }`}
-                    >
-                      <div className="pointer-events-none pl-2.5 text-slate-400 group-focus-within:text-blue-600">
-                        <Clock3 size={13} />
-                      </div>
-                      <input
-                        type="time"
-                        disabled={!rule}
-                        value={rule?.startTime ?? ""}
-                        onChange={(event) => changeRule(dayOfWeek, "startTime", event.target.value)}
-                        className="w-full bg-transparent px-2.5 py-1.5 text-xs font-semibold tracking-tight text-slate-800 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-400 cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60 hover:[&::-webkit-calendar-picker-indicator]:opacity-100"
-                      />
-                    </div>
+                    <CustomTimePicker
+                      disabled={!rule}
+                      value={rule?.startTime ?? ""}
+                      onChange={(val) => changeRule(dayOfWeek, "startTime", val)}
+                    />
                   </div>
 
                   {/* End Time Input */}
@@ -281,24 +303,11 @@ export const Availability = () => {
                     <span className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       End
                     </span>
-                    <div
-                      className={`group relative flex items-center rounded-xl border transition-all ${
-                        rule
-                          ? "border-slate-200 bg-white hover:border-blue-400 focus-within:border-blue-600 focus-within:ring-3 focus-within:ring-blue-100 shadow-2xs"
-                          : "border-slate-200/60 bg-slate-100/70 text-slate-400"
-                      }`}
-                    >
-                      <div className="pointer-events-none pl-2.5 text-slate-400 group-focus-within:text-blue-600">
-                        <Clock3 size={13} />
-                      </div>
-                      <input
-                        type="time"
-                        disabled={!rule}
-                        value={rule?.endTime ?? ""}
-                        onChange={(event) => changeRule(dayOfWeek, "endTime", event.target.value)}
-                        className="w-full bg-transparent px-2.5 py-1.5 text-xs font-semibold tracking-tight text-slate-800 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-400 cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60 hover:[&::-webkit-calendar-picker-indicator]:opacity-100"
-                      />
-                    </div>
+                    <CustomTimePicker
+                      disabled={!rule}
+                      value={rule?.endTime ?? ""}
+                      onChange={(val) => changeRule(dayOfWeek, "endTime", val)}
+                    />
                   </div>
 
                   <span className="text-xs font-medium">
@@ -375,6 +384,7 @@ export const Availability = () => {
                   required
                   value={date}
                   onChange={setDate}
+                  minDate={minExceptionDate}
                   placeholder="Select exception date..."
                 />
               </div>

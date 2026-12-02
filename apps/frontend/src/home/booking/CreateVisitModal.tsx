@@ -7,12 +7,12 @@ import type { AvailabilitySlot, Lead, Property } from "./bookingApi";
 import { dateKey, formatTime } from "./bookingHelpers";
 import { CustomSelect } from "./CustomSelect";
 import { CustomDatePicker } from "./CustomDatePicker";
+import { visitSchema } from "../availibility/visitSchema"
 
 const DURATION_OPTIONS = [
-  { value: 15, label: "15 minutes" },
-  { value: 30, label: "30 minutes" },
-  { value: 45, label: "45 minutes" },
   { value: 60, label: "60 minutes" },
+  { value: 90, label: "90 minutes" },
+  { value: 120, label: "120 minutes" },
 ];
 
 type CreateVisitModalProps = {
@@ -27,7 +27,7 @@ export function CreateVisitModal({ onClose, onCreated }: CreateVisitModalProps) 
   const [propertyId, setPropertyId] = useState("");
   const [leadId, setLeadId] = useState("");
   const [visitDate, setVisitDate] = useState(dateKey(new Date()));
-  const [duration, setDuration] = useState(30);
+  const [duration, setDuration] = useState(60);
   const [slots, setSlots] = useState<AvailabilitySlot[]>([]);
   const [selectedSlot, setSelectedSlot] = useState("");
   const [notes, setNotes] = useState("");
@@ -84,19 +84,30 @@ export function CreateVisitModal({ onClose, onCreated }: CreateVisitModalProps) 
 
     setCreating(true);
     setError(null);
-
+    const parsed = visitSchema.safeParse({
+      property_id: propertyId,
+      lead_id: leadId,
+      starts_at: selectedSlot,
+      duration_minutes: duration,
+      customer_notes: notes || undefined,
+    });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0].message);
+      return;
+    }
     try {
+      const selectedLead = leads.find((l) => l.id === leadId);
       await createVisit(
         {
           property_id: propertyId,
           lead_id: leadId,
-          contact_id: leadId,
+          contact_id: selectedLead?.visitor_id ?? leadId,
           agent_id: slot.agent_id,
           starts_at: selectedSlot,
           duration_minutes: duration,
           customer_notes: notes.trim() || undefined,
         },
-        user?.organization_id,
+        user?.organization_id ?? undefined,
       );
 
       toast.success("Visit scheduled successfully!", {

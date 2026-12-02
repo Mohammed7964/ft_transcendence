@@ -9,6 +9,9 @@ export type Visit = {
   status: string;
   startAt: string;
   endAt: string;
+  properties?: { title?: string };
+  leads?: { visitors?: { name?: string; phone?: string } };
+  users?: { first_name?: string; last_name?: string };
 };
 
 export type Property = {
@@ -20,6 +23,7 @@ export type Property = {
 
 export type Lead = {
   id: string;
+  visitor_id?: string;
   name: string;
   email: string;
   phone: string;

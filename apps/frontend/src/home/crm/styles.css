@@ -9,3 +9,25 @@
   --color-primary-dark: #1d4ed8;
   --color-primary-light: #eff6ff;
 }
+
+@media print {
+  body *:not(:has(#analytics-report)):not(#analytics-report):not(#analytics-report *) {
+    display: none !important;
+  }
+  #analytics-report button,
+  #analytics-report select,
+  #analytics-report input {
+    display: none !important;
+  }
+  #analytics-report .rounded-3xl {
+    break-inside: avoid;
+  }
+  .analytics-print-title {
+    display: block !important;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  @page {
+    margin: 12mm;
+  }
+}

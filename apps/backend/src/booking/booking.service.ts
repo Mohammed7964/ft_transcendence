@@ -151,15 +151,15 @@ for (const rule of rules) {
     if (!check_lead_id) {
       throw new NotFoundException('Lead not found for the given lead ID and organization');
     }
-    const check_contact_id = await this.prisma.visitors.findFirst({
-      where: {
-        id: dto.contact_id,
-        organization_id: organizationId,
-      },
-    });
-    if (!check_contact_id) {
-      throw new NotFoundException('Contact not found for the given contact ID and organization');
-    }
+    // const check_is_booked = await this.prisma.VisitStatusHistory.findFirst(
+    //   {
+    //     where: {
+    //       id: dto.lead_id,
+    //       organizationId: organizationId,
+    //     },
+    //   });
+    //   if (check_is_booked)
+    //       throw new NotFoundException('You already booking');
 
     const startsAt = new Date(dto.starts_at);
     const duration = dto.duration_minutes || 30;
@@ -215,7 +215,19 @@ for (const rule of rules) {
           message: 'This time slot is no longer available.',
         });
       }
-
+      const is_already_booked = await tx.visitStatusHistory.findFirst({
+        where : {
+          visitId: dto.agent_id,
+          status: 'confirmed',
+        }
+      });
+      if (is_already_booked)
+      {
+        throw new ConflictException({
+      error: 'SLOT_UNAVAILABLE',
+      message: 'max 1 slote',
+    });
+    }
       const createdVisit = await tx.visit.create({
         data: {
           leadId: dto.lead_id,
@@ -256,7 +268,7 @@ for (const rule of rules) {
     return this.prisma.visit.findMany({
       where: { properties: { organization_id: organizationId } },
       include: {
-        leads: true,
+        leads: { include: { visitors: true } },
         properties: true,
         // Never return the user's password or tokens.
         users: { select: { id: true, first_name: true, last_name: true } },
@@ -264,42 +276,80 @@ for (const rule of rules) {
     });
   }
 
-  async rescheduleVisit(id: string, startsAt: string) {
-    const check_id = await this.prisma.visit.findUnique({ where: { id } });
-    if (!check_id) {
-      throw new NotFoundException('Visit not found for the given ID');
-    }
-    const startDate = new Date(startsAt);
-    const endDate = new Date(startDate.getTime() + 30 * 60 * 1000);
-    const existingConflict = await this.prisma.visit.findFirst({
+  async upcomingVisits(organizationId: string, leadId: string, propertyId: string) {
+    if (!organizationId) throw new NotFoundException('Organization not found');
+    return this.prisma.visit.findMany({
       where: {
-        id: { not: id },
-        status: { notIn: ['CANCELLED', 'cancelled'] },
-        OR: [
-          { userId: check_id.userId },
-          { property_id: check_id.property_id },
-        ],
-        AND: [
-          { startAt: { lt: endDate } },
-          { endAt: { gt: startDate } },
-        ],
+        leadId, property_id: propertyId, properties: { organization_id: organizationId },
+        startAt: { gt: new Date() }, status: { equals: 'confirmed', mode: 'insensitive' },
       },
+      select: { id: true, startAt: true, userId: true },
+      orderBy: { startAt: 'asc' },
     });
-    if (existingConflict) {
-      throw new ConflictException({
-        error: 'SLOT_UNAVAILABLE',
-        message: 'This time slot is no longer available.',
+  }
+
+  async rescheduleVisit(id: string, startsAt: string, organizationId: string) {
+    if (!organizationId) throw new NotFoundException('Organization not found');
+    return this.prisma.$transaction(async (tx) => {
+      const check_id = await tx.visit.findFirst({
+        where: { id, properties: { organization_id: organizationId } },
       });
-    }
-    return this.prisma.visit.update({
-      where: { id },
-      data: {
-        startAt: startDate,
-        endAt: endDate,
-        date_of_visit: startDate,
-        status: 'confirmed',
-      },
-    });
+      if (!check_id) {
+        throw new NotFoundException('Visit not found for the given ID');
+      }
+      if (check_id.status.toLowerCase() === 'cancelled') {
+        throw new ConflictException('Visit has been cancelled');
+      }
+      const startDate = new Date(startsAt);
+
+      if (isNaN(startDate.getTime()) || startDate <= new Date()) {
+        throw new BadRequestException(
+          'Cannot reschedule a visit to a past date or time.',
+        );
+      }
+      const endDate = new Date(startDate.getTime() + 30 * 60 * 1000);
+
+      const check_exception = await tx.calendarException.findFirst({
+        where: {
+          userId: check_id.userId,
+          startTime: { lt: endDate },
+          endTime: { gt: startDate },
+        },
+      });
+
+      if (check_exception) {
+        throw new ConflictException('This time slot is unavailable due to an exception.');
+      }
+      const existingConflict = await tx.visit.findFirst({
+        where: {
+          id: { not: id },
+          status: { notIn: ['CANCELLED', 'cancelled'] },
+          OR: [
+            { userId: check_id.userId },
+            { property_id: check_id.property_id },
+          ],
+          AND: [
+            { startAt: { lt: endDate } },
+            { endAt: { gt: startDate } },
+          ],
+        },
+      });
+      if (existingConflict) {
+        throw new ConflictException({
+          error: 'SLOT_UNAVAILABLE',
+          message: 'This time slot is no longer available.',
+        });
+      }
+      return tx.visit.update({
+        where: { id },
+        data: {
+          startAt: startDate,
+          endAt: endDate,
+          date_of_visit: startDate,
+          status: 'confirmed',
+        },
+      });
+    }, { isolationLevel: 'Serializable' });
   }
 
   async cancelVisit(id: string) {

@@ -16,7 +16,10 @@ import { Crm } from "./home/crm/crm";
 import { OrgSettings } from "./organization/OrganizationSettings";
 import { TwoFactor } from "./auth/TwoFactor";
 import { Onboarding } from "./auth/Onboarding";
-// import { Properties } from "./home/properties/Properties";
+import { Properties } from "./home/properties/Properties"
+import { PropertyDetail } from "./home/properties/PropertyDetail"
+import { PropertyForm } from "./home/properties/PropertyForm"
+import { WhatsAppSession } from "./home/whatsapp/WhatsAppSession";
 function App() {
 
 
@@ -35,6 +38,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Navigate to="/crm-dashboard" replace />} />
           <Route path="/crm-dashboard" element={<Dashboard><Crm /></Dashboard>} />
+          <Route path="/whatsapp" element={<Dashboard><WhatsAppSession /></Dashboard>} />
           <Route
             path="/booking"
             element={<Dashboard><Booking /></Dashboard>}
@@ -47,7 +51,11 @@ function App() {
           <Route path="/me" element={<Dashboard> <Profile /></Dashboard>} />
           <Route path="/change-password" element={<ChangePassword />} />
            <Route path="/organization" element={<Dashboard><OrgSettings/> </Dashboard> } />
-           {/* <Route path="/properties" element={<Dashboard><Properties/></Dashboard>} /> */}
+           <Route path="/properties" element={<Dashboard><Properties/></Dashboard>} />
+           {/* key: new and edit use the same component; a different key makes React start with a fresh, empty form */}
+           <Route path="/properties/new" element={<Dashboard><PropertyForm key="new" /></Dashboard>} />
+           <Route path="/properties/:id" element={<Dashboard><PropertyDetail /></Dashboard>} />
+           <Route path="/properties/:id/edit" element={<Dashboard><PropertyForm key="edit" /></Dashboard>} />
         </Route>
       </Routes>
 

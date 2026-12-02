@@ -8,6 +8,7 @@ import { PanelLeft } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import { TiGroup } from "react-icons/ti";
+import { FaWhatsapp } from "react-icons/fa";
 
 type IconProps = { className?: string };
 
@@ -45,7 +46,8 @@ const navItems: NavItem[] = [
   { name: "Booking", href: "/booking", icon: CalendarIcon },
   { name: "Availability", href: "/availability", icon: AvailabilityIcon },
   { name: "Properties", href: "/properties", icon: PropertiesIcon },
-  { name: "Organization", href: "/organization", icon: OrganizationIcon }
+  { name: "Organization", href: "/organization", icon: OrganizationIcon },
+  { name: "WhatsApp", href: "/whatsapp", icon: () => <FaWhatsapp className="text-xl" /> }
 ];
 
 interface SidebarProps {
