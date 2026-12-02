@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "../../lib/api";
 import { Link } from "react-router-dom";
-import { canManageProperties, imageSrc, restoreProperty, statusStyle, type Property } from "./property";
+import { canManageProperties, imagePath, restoreProperty, statusStyle, type Property } from "./property";
 import toast from "react-hot-toast";
 import { useAuth } from "../../auth/AuthContext";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
 import { Spinner } from "../../organization/componenets/Spinner";
 import { StateCard } from "./StateCard";
+import { SecureImage } from "./SecureImage";
 import { AlertCircle, Bath, BedDouble, Building2, ChevronLeft, ChevronRight, Maximize, Plus, SearchX } from "lucide-react";
 import { badgeClass, btnPrimaryClass, btnSecondaryClass, cardClass, inputClass, pageClass, pageInnerClass, subtitleClass, titleClass } from "./ui";
 
@@ -18,7 +19,7 @@ const PropertyCard = ({ p, onRestore }: { p: Property; onRestore?: () => void })
         <article className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:rounded-3xl">
             {/* "place of the pic" */}
             <div className="relative h-48 bg-slate-200">
-                {cover && <img src={imageSrc(cover)} alt={p.title} loading="lazy" className="h-full w-full object-cover" />}
+                {cover && <SecureImage src={imagePath(cover)} alt={p.title} className="h-full w-full object-cover" />}
                 <span className={`${badgeClass} absolute top-3 left-3 capitalize ${statusStyle[p.status]}`}>{p.status}</span>
                 <span className={`${badgeClass} absolute top-3 right-3 bg-white text-slate-700 shadow-sm`}>
                     {p.listing_type === "sale" ? "For sale" : "For rent"}

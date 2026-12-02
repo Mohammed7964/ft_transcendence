@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PropertiesController } from './properties.controller';
 import { PropertiesService } from './properties.service';
@@ -7,6 +7,8 @@ import { PropertyImagesService } from './property-images.service';
 import { AuthenticationGuard } from '../guards/authentication.guard';
 import { AuthorizationGuard } from '../guards/authorization.guard';
 import { ROLES_KEY } from '../decorator/roles.decorator';
+import { JwtService } from '@nestjs/jwt';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 
 // FileInterceptor (Multer) is not what we test here, so we replace it by an
 // interceptor that does nothing. This also avoids loading Express in the test.
@@ -15,13 +17,14 @@ jest.mock('@nestjs/platform-express', () => ({
 }));
 
 const AGENCY_A = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+const AGENCY_B = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 // What AuthenticationGuard puts in req.user after checking the JWT
 const reqFrom = (role: string) => ({ user: { sub: 'user-1', organizationId: AGENCY_A, role } });
 
 describe('PropertiesController', () => {
     let controller: PropertiesController;
     const properties = { findAll: jest.fn(), findCities: jest.fn(), findOne: jest.fn(), create: jest.fn(), update: jest.fn(), archive: jest.fn() };
-    const images = { upload: jest.fn(), remove: jest.fn() };
+    const images = { upload: jest.fn(), remove: jest.fn(), findFileName: jest.fn() };
 
     beforeEach(async () => {
         jest.resetAllMocks();
@@ -76,10 +79,19 @@ describe('PropertiesController', () => {
         await expect(controller.deleteImage('p-1', 'img-1', reqFrom('owner'))).rejects.toThrow(NotFoundException);
     });
 
-    it('refuses image file names that we did not generate (path traversal)', () => {
+    it('GET image file: 404 for another agency, nothing sent', async () => {
+        images.findFileName.mockResolvedValue(null);
         const res: any = { setHeader: jest.fn(), sendFile: jest.fn() };
-        expect(() => controller.serveImage('../../.env', res)).toThrow(NotFoundException);
+        await expect(controller.serveImage('p-1', 'img-1', reqFrom('staff'), res)).rejects.toThrow(NotFoundException);
+        expect(images.findFileName).toHaveBeenCalledWith('p-1', 'img-1', AGENCY_A);
         expect(res.sendFile).not.toHaveBeenCalled();
+    });
+
+    it('GET image file: sends the name stored in the DB, from the uploads folder', async () => {
+        images.findFileName.mockResolvedValue('3f2b8c1e-1d2a-4c3b-9e8f-0a1b2c3d4e5f.png');
+        const res: any = { setHeader: jest.fn(), sendFile: jest.fn() };
+        await controller.serveImage('p-1', 'img-1', reqFrom('staff'), res);
+        expect(res.sendFile).toHaveBeenCalledWith('3f2b8c1e-1d2a-4c3b-9e8f-0a1b2c3d4e5f.png', expect.objectContaining({ root: expect.any(String) }), expect.any(Function));
     });
 });
 
@@ -114,5 +126,59 @@ describe('Property roles (staff is read-only)', () => {
         expect(reflector.get(ROLES_KEY, proto.getAll)).toBeUndefined();
         expect(reflector.get(ROLES_KEY, proto.getOne)).toBeUndefined();
         expect(reflector.get(ROLES_KEY, proto.getCities)).toBeUndefined();
+        expect(reflector.get(ROLES_KEY, proto.serveImage)).toBeUndefined();
+    });
+});
+
+// The photo file route, with the REAL AuthenticationGuard and real JWTs.
+// (A full HTTP test needs Express, which doesn't load in Jest here, see TEAM-NOTES #3.)
+describe('Photo files: token + same agency', () => {
+    const jwt = new JwtService({ secret: 'test-secret' });
+    const authGuard = new AuthenticationGuard(jwt);
+    // Fake findFileName: same rule as the real one (property p-a1 is in agency A).
+    // A plain function, not jest.fn(): resetAllMocks() above would erase a jest.fn.
+    const images = {
+        findFileName: async (propertyId: string, _imageId: string, organizationId: string) =>
+            propertyId === 'p-a1' && organizationId === AGENCY_A ? 'x.png' : null,
+    };
+    const controller = new PropertiesController({} as any, images as any);
+
+    // A fake ExecutionContext around a request with these headers
+    const contextFor = (headers: Record<string, string>): any => {
+        const req: any = { headers };
+        return { req, switchToHttp: () => ({ getRequest: () => req }) };
+    };
+    const bearer = (organizationId: string) => ({ authorization: `Bearer ${jwt.sign({ sub: 'u', organizationId, role: 'staff' })}` });
+
+    it('the route is protected by AuthenticationGuard', () => {
+        const guards = Reflect.getMetadata(GUARDS_METADATA, PropertiesController.prototype.serveImage);
+        expect(guards).toContain(AuthenticationGuard);
+    });
+
+    it('no token -> 401', () => {
+        expect(() => authGuard.canActivate(contextFor({}))).toThrow(UnauthorizedException);
+        expect(() => authGuard.canActivate(contextFor({ authorization: 'Bearer fake' }))).toThrow(UnauthorizedException);
+    });
+
+    it('user of another agency -> 404, the file is not sent', async () => {
+        const context = contextFor(bearer(AGENCY_B));
+        expect(authGuard.canActivate(context)).toBe(true); // a valid token...
+        const res: any = { setHeader: jest.fn(), sendFile: jest.fn() };
+        await expect(controller.serveImage('p-a1', 'img-1', context.req, res)).rejects.toThrow(NotFoundException); // ...but not their agency
+        expect(res.sendFile).not.toHaveBeenCalled();
+    });
+
+    it('user of the same agency gets the file', async () => {
+        const context = contextFor(bearer(AGENCY_A));
+        expect(authGuard.canActivate(context)).toBe(true);
+        const res: any = { setHeader: jest.fn(), sendFile: jest.fn() };
+        await controller.serveImage('p-a1', 'img-1', context.req, res);
+        expect(res.sendFile).toHaveBeenCalledWith('x.png', expect.anything(), expect.any(Function));
+    });
+
+    it('ParseUUIDPipe on both ids (so "../" never reaches the service)', () => {
+        const params = Reflect.getMetadata('__routeArguments__', PropertiesController, 'serveImage');
+        const pipes = Object.values(params).filter((p: any) => p.pipes?.length).map((p: any) => p.data);
+        expect(pipes).toEqual(expect.arrayContaining(['propertyId', 'imageId']));
     });
 });

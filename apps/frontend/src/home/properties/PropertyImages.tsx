@@ -3,7 +3,8 @@ import type { ChangeEvent } from "react";
 import { apiFetch } from "../../lib/api";
 import toast from "react-hot-toast";
 import { ImagePlus, Trash2, Upload, X } from "lucide-react";
-import { MAX_IMAGES, imageSrc, pickPhotos, uploadPhoto, type PendingPhoto, type PropertyImage } from "./property";
+import { MAX_IMAGES, imagePath, pickPhotos, uploadPhoto, type PendingPhoto, type PropertyImage } from "./property";
+import { SecureImage } from "./SecureImage";
 import { btnPrimaryClass, btnSecondaryClass, cardClass, cardNoteClass, cardTitleClass, errorBoxClass } from "./ui";
 
 // Photos section of the edit page (the create page uses PhotoPicker).
@@ -92,7 +93,7 @@ export const PropertyImages = ({ propertyId, initialImages }: { propertyId: stri
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {images.map((image, index) => (
                         <div key={image.id} className="relative h-28 overflow-hidden rounded-xl bg-slate-100">
-                            <img src={imageSrc(image)} alt={`Photo ${index + 1}`} className="h-full w-full object-cover" />
+                            <SecureImage src={imagePath(image)} alt={`Photo ${index + 1}`} className="h-full w-full object-cover" />
                             {index === 0 && (
                                 <span className="absolute top-2 left-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 shadow-sm">Cover</span>
                             )}
@@ -103,7 +104,7 @@ export const PropertyImages = ({ propertyId, initialImages }: { propertyId: stri
                     ))}
                     {pending.map((item) => (
                         <div key={item.preview} className="relative h-28 overflow-hidden rounded-xl border-2 border-dashed border-blue-300 bg-slate-50">
-                            <img src={item.preview} alt={item.file.name} className="h-full w-full object-cover opacity-70" />
+                            <SecureImage src={item.preview} alt={item.file.name} className="h-full w-full object-cover opacity-70" />
                             <span className="absolute bottom-2 left-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-blue-600 shadow-sm">Not uploaded</span>
                             <button type="button" onClick={() => removePending(item)} disabled={busy} title="Remove" aria-label="Remove photo" className="absolute top-2 right-2 grid h-7 w-7 place-items-center rounded-full bg-white/90 text-slate-600 shadow-sm transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60">
                                 <X size={14} />

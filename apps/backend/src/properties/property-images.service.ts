@@ -8,8 +8,6 @@ import { PrismaService } from '../prisma/prisma.service';
 export const UPLOAD_DIR = join(process.cwd(), 'uploads', 'properties');
 export const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 export const MAX_IMAGES_PER_PROPERTY = 10;
-// image_url saved in the DB = this prefix + file name (served by PropertiesController.serveImage)
-export const IMAGE_URL_PREFIX = '/properties/images/file/';
 // Only names we generated ourselves: <uuid>.<jpg|png|webp>. Blocks "../../etc/passwd" tricks.
 export const SAFE_FILENAME = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;
 
@@ -69,7 +67,9 @@ export class PropertyImagesService {
             return await this.prisma.property_images.create({
                 data: {
                     property_id: propertyId,
-                    image_url: IMAGE_URL_PREFIX + filename,
+                    // Only the file name is saved. The file is read back through the
+                    // protected route GET /properties/:propertyId/images/:imageId/file.
+                    image_url: filename,
                     display_order: count, // 0 for the first image = the cover
                 },
             });
@@ -77,6 +77,25 @@ export class PropertyImagesService {
             await unlink(join(UPLOAD_DIR, filename)).catch(() => {}); // DB failed: don't keep an orphan file
             throw error;
         }
+    }
+
+    // Returns the file name on disk of one image, or null (-> 404) when:
+    // the property is not in this organization, the image is not in this property,
+    // or the stored name is not one we generated.
+    // The path is NEVER built from the URL: we only use the name saved in the DB.
+    async findFileName(propertyId: string, imageId: string, organizationId: string) {
+        const property = await this.findProperty(propertyId, organizationId);
+        if (!property)
+            return null;
+        const image = await this.prisma.property_images.findFirst({
+            where: { id: imageId, property_id: propertyId },
+            select: { image_url: true },
+        });
+        if (!image)
+            return null;
+        // basename(): old rows saved "/properties/images/file/<name>", new rows save "<name>".
+        const filename = basename(image.image_url);
+        return SAFE_FILENAME.test(filename) ? filename : null;
     }
 
     // Returns the deleted image row, or null if the property or the image is not found.

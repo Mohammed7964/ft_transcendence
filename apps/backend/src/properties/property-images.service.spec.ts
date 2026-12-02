@@ -107,4 +107,35 @@ describe('PropertyImagesService', () => {
         expect(prisma.property_images.delete).toHaveBeenCalledWith({ where: { id: 'img-1' } });
         expect(prisma.$transaction).toHaveBeenCalled();
     });
+
+    it('upload: saves only the file name (no public URL)', async () => {
+        const service = new PropertyImagesService(makeFakePrisma(0) as any);
+        const image = await service.upload('p-a1', AGENCY_A, fileOf(PNG_BYTES));
+        expect(SAFE_FILENAME.test(image!.image_url)).toBe(true);
+    });
+});
+
+describe('PropertyImagesService.findFileName (who can read a file)', () => {
+    const GOOD = '3f2b8c1e-1d2a-4c3b-9e8f-0a1b2c3d4e5f.png';
+    // A fake prisma where img-1 of p-a1 has the stored name `stored`
+    const prismaWith = (stored: string) => {
+        const prisma = makeFakePrisma();
+        prisma.property_images.findFirst = jest.fn(async ({ where }: any) =>
+            where.id === 'img-1' && where.property_id === 'p-a1' ? { image_url: stored } : null) as any;
+        return prisma;
+    };
+
+    it('returns the stored name for the same agency (old and new formats)', async () => {
+        expect(await new PropertyImagesService(prismaWith(GOOD) as any).findFileName('p-a1', 'img-1', AGENCY_A)).toBe(GOOD);
+        const old = prismaWith('/properties/images/file/' + GOOD);
+        expect(await new PropertyImagesService(old as any).findFileName('p-a1', 'img-1', AGENCY_A)).toBe(GOOD);
+    });
+
+    it('returns null for another agency, another property, or a strange stored name', async () => {
+        const service = new PropertyImagesService(prismaWith(GOOD) as any);
+        expect(await service.findFileName('p-a1', 'img-1', AGENCY_B)).toBeNull();
+        expect(await service.findFileName('p-a1', 'img-2', AGENCY_A)).toBeNull();
+        const bad = new PropertyImagesService(prismaWith('../../.env') as any);
+        expect(await bad.findFileName('p-a1', 'img-1', AGENCY_A)).toBeNull();
+    });
 });
