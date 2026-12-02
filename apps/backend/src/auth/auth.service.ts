@@ -148,7 +148,8 @@ export class AuthService {
       const expireDate = new Date();
       expireDate.setMinutes(expireDate.getMinutes() + 15);
       const restToken = nanoid(64);
-      await this.userService.addRestToken(user.id, restToken, expireDate);
+      const hashedResetToken = this.Token.hashToken(restToken)
+      await this.userService.addRestToken(user.id, hashedResetToken, expireDate);
       const subject = 'Reset Link';
       const link = `${front}/reset-password?token=${restToken}`;
       const html = `Hi ${user.first_name},
@@ -172,14 +173,14 @@ export class AuthService {
   }
 
   async resetPassword(new_password: string, token: string) {
-    const user = await this.userService.findUserbyToken(token);
+    const hashedToken = this.Token.hashToken(token)
+    const user = await this.userService.findUserbyToken(hashedToken);
     if (!user) {
       throw new BadRequestException('Invalid token or expired');
     }
 
     const hashedPassword = await bcrypt.hash(new_password, 10);
-    await this.userService.updateUserPassword(user.id, hashedPassword);
-    await this.userService.addRestToken(user.id, null, null);
+    await this.userService.resetPasswordByToken(user.id, hashedPassword);
     return {
       message: 'Password has been reset successfully',
     };
