@@ -25,6 +25,8 @@ class FakeGemini:
         pass
 
     async def generate_content(self, *, contents, config, **kwargs):
+        if not config.tools:
+            return SimpleNamespace(text='ALLOW')
         # Interleave requests to check that their property lists stay separate.
         await asyncio.sleep(0)
         message = contents[-1].parts[0].text
@@ -111,7 +113,8 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         original = fake.generate_content
         seen = []
         async def capture(**kwargs):
-            seen.extend(kwargs['contents'])
+            if kwargs['config'].tools:
+                seen.extend(kwargs['contents'])
             return await original(**kwargs)
         fake.generate_content = capture
         response = await self.client.post('/chat', json={
@@ -122,6 +125,15 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual([item.role for item in seen], ['user', 'model', 'user'])
         self.assertEqual(seen[0].parts[0].text, 'I need a home')
+
+    async def test_hashmap_explanation_redirects_in_chat_and_stream(self):
+        from app.chat_policy import REDIRECT
+        with patch('app.gemini_service.genai.Client') as provider:
+            for path in ('/chat', '/chat/stream'):
+                response = await self.client.post(path, json={'message': 'What is a hashmap?'})
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(REDIRECT, response.text)
+            provider.assert_not_called()
 
     async def test_history_limit(self):
         response = await self.client.post('/chat', json={

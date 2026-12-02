@@ -6,6 +6,7 @@ import os
 from google import genai
 from google.genai import types
 from app.booking_client import get_availability
+from app.chat_policy import REDIRECT, allowed_question, clearly_off_topic
 from app.prompt import system_prompt
 from app.agency_context import context_agency
 from app.property_client import search_properties as search_backend
@@ -30,6 +31,10 @@ async def stream_chat(request):
             yield event('done', {})
         except HTTPException as error:
             yield event('error', {'message': error.detail, 'status': error.status_code})
+        return
+    if clearly_off_topic(request.message):
+        yield event('text', {'text': REDIRECT})
+        yield event('done', {})
         return
     key = os.getenv('GEMINI_API_KEY')
     source = os.getenv('PROPERTY_SOURCE', 'mock')
@@ -58,6 +63,10 @@ async def stream_chat(request):
     try:
         async with asyncio.timeout(90):
             async with genai.Client(api_key=key, http_options=types.HttpOptions(timeout=30000)).aio as client:
+                if not await allowed_question(client, request.message, request.history):
+                    yield event('text', {'text': REDIRECT})
+                    yield event('done', {})
+                    return
                 for _ in range(4):
                     calls, model_parts = [], []
                     got_text = False
