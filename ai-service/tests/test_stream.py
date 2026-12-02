@@ -16,6 +16,9 @@ class FakeClient:
     async def __aenter__(self): return self
     async def __aexit__(self, *args): pass
 
+    async def generate_content(self, **kwargs):
+        return SimpleNamespace(text='ALLOW')
+
     async def generate_content_stream(self, **kwargs):
         self.calls += 1
         async def chunks():
@@ -40,4 +43,20 @@ class StreamTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('event: tool', chunks[0])
         self.assertIn('prop-1', chunks[0])
         self.assertIn('event: text', chunks[1])
+        self.assertIn('event: done', chunks[2])
+
+    @patch.dict(os.environ, {'GEMINI_API_KEY': 'test', 'PROPERTY_SOURCE': 'mock'})
+    async def test_stream_emits_each_text_chunk(self):
+        class SplitReply(FakeClient):
+            async def generate_content_stream(self, **kwargs):
+                async def chunks():
+                    for text in ('Your visit ', 'is tomorrow.'):
+                        part = types.Part.from_text(text=text)
+                        yield SimpleNamespace(candidates=[SimpleNamespace(content=types.Content(parts=[part]))])
+                return chunks()
+        with patch('app.stream_chat.genai.Client', SplitReply):
+            chunks = [chunk async for chunk in stream_chat(ChatRequest(message='Help me'))]
+        self.assertEqual(len(chunks), 3)
+        self.assertIn('Your visit ', chunks[0])
+        self.assertIn('is tomorrow.', chunks[1])
         self.assertIn('event: done', chunks[2])

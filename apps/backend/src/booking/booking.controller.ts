@@ -3,7 +3,7 @@ import { GetAvailabilityDto } from '../dtos/availability.dto';
 import { VisitDto } from '../dtos/visit.dto';
 import { AuthenticationGuard } from '../guards/authentication.guard';
 
-import { Controller, Post, Body, Headers, BadRequestException, Get, Patch, Param, UseGuards,Req } from '@nestjs/common';
+import { Controller, Post, Body, ParseUUIDPipe, Get, Patch, Param, UseGuards,Req } from '@nestjs/common';
 import { BookingService } from './booking.service';
 import { RescheduleVisitDto } from '../dtos/rescheduleVisit.dto';
 
@@ -27,9 +27,15 @@ export class BookingController {
   getVisits(@Req() req:any) {
     return this.bookingService.getVisits(req.user.organizationId);
   }
+  @Get('leads/:leadId/properties/:propertyId/upcoming-visits')
+  upcoming(@Req() req: any, @Param('leadId', ParseUUIDPipe) leadId: string,
+           @Param('propertyId', ParseUUIDPipe) propertyId: string) {
+    return this.bookingService.upcomingVisits(req.user.organizationId, leadId, propertyId);
+  }
+
   @Patch('visits/:id/reschedule')
-  reschedule( @Param('id') id: string, @Body() body: RescheduleVisitDto) {
-    return this.bookingService.rescheduleVisit(id, body.starts_at);
+  reschedule(@Req() req: any, @Param('id', ParseUUIDPipe) id: string, @Body() body: RescheduleVisitDto) {
+    return this.bookingService.rescheduleVisit(id, body.starts_at, req.user.organizationId);
   }
   @Patch('/visits/:id/cancel')
   cancel(@Param('id') id: string) {

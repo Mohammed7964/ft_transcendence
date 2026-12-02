@@ -24,6 +24,7 @@ class BookingConfirmation(BaseModel):
     property_id: str
     agent_id: str
     starts_at: datetime
+    visit_id: Optional[str] = None
     confirmed_by_customer: Literal[True]
     customer_notes: Optional[str] = Field(default=None, max_length=1000)
 
@@ -32,6 +33,11 @@ class BookingConfirmation(BaseModel):
     def valid_uuid(cls, value: str) -> str:
         from uuid import UUID
         return str(UUID(value))
+
+    @field_validator('visit_id')
+    @classmethod
+    def valid_visit(cls, value):
+        return cls.valid_uuid(value) if value is not None else None
 
     @field_validator('starts_at')
     @classmethod
