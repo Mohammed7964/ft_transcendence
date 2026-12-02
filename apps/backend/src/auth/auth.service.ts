@@ -142,6 +142,7 @@ export class AuthService {
     await this.userService.updateUserPassword(userId, NewPassword_hash);
   }
   async forgotPassword(email: string) {
+    const front = this.config.get<string>('FRONTEND_URL') 
     const user = await this.userService.findUserbyEmail(email);
     if (user) {
       const expireDate = new Date();
@@ -149,7 +150,7 @@ export class AuthService {
       const restToken = nanoid(64);
       await this.userService.addRestToken(user.id, restToken, expireDate);
       const subject = 'Reset Link';
-      const link = `http://localhost:5173/reset-password?token=${restToken}`;
+      const link = `${front}/reset-password?token=${restToken}`;
       const html = `Hi ${user.first_name},
               We received a request to reset your password.
               <a href="${link}">Reset Password</a>
