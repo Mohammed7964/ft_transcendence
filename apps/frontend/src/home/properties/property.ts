@@ -1,4 +1,4 @@
-import { apiFetch } from "../../lib/api";
+import { API_URL, apiFetch, refreshAccessToken } from "../../lib/api";
 
 
 // One row of the property_images table. display_order 0 = the cover.
@@ -100,26 +100,62 @@ export const pickPhotos = (files: File[], room: number) => {
 };
 
 // Backend errors look like { message: "..." } or { message: ["..."] }
-const readError = async (res: Response) => {
+const readError = (text: string) => {
     try {
-        const data = await res.json();
-        return Array.isArray(data.message) ? data.message[0] : data.message;
+        const data = JSON.parse(text);
+        return Array.isArray(data.message) ? data.message[0] : data.message ?? "Upload failed";
     } catch {
         return "Upload failed";
     }
 };
 
-// Upload ONE file (the backend takes one file per request).
-// Returns the saved image, or an error message. Never throws.
-export const uploadPhoto = async (propertyId: string, file: File): Promise<{ image?: PropertyImage; error?: string }> => {
+// Send ONE multipart request with XMLHttpRequest instead of fetch().
+// Why: fetch() can't tell us how much of the file is sent yet, XMLHttpRequest can
+// (xhr.upload.onprogress). That's what drives the % bar.
+// Like apiFetch, it sends the Bearer token and the cookies (withCredentials).
+const postWithProgress = (path: string, body: FormData, token: string | null, onProgress: (percent: number) => void) =>
+    new Promise<{ status: number; text: string }>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", `${API_URL}${path}`);
+        xhr.withCredentials = true;
+        if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+        // No Content-Type header: the browser sets multipart/form-data + boundary itself
+        xhr.upload.onprogress = (e) => {
+            if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+        };
+        xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText });
+        xhr.onerror = () => reject(new Error("network error"));
+        xhr.send(body);
+    });
+
+export const SESSION_EXPIRED = "Your session expired. Please log in again, then add the photos.";
+
+// What uploadPhoto returns: the saved image, or an error message.
+// expired = true when the login is over (the caller should stop uploading the next files).
+export type UploadResult = { image?: PropertyImage; error?: string; expired?: boolean };
+
+// Upload ONE file (the backend takes one file per request), with progress in %.
+// `token` comes from useAuth(). Never throws.
+export const uploadPhoto = async (propertyId: string, file: File, token: string | null, onProgress: (percent: number) => void = () => {}): Promise<UploadResult> => {
     const body = new FormData();
     body.append("file", file); // field name expected by FileInterceptor('file')
+    const path = `/properties/${propertyId}/images`;
     try {
-        // No Content-Type header: the browser sets multipart/form-data + boundary itself
-        const res = await apiFetch(`/properties/${propertyId}/images`, { method: "POST", body });
-        if (!res.ok) return { error: `${file.name}: ${await readError(res)}` };
-        return { image: await res.json() };
+        let res = await postWithProgress(path, body, token, onProgress);
+        if (res.status === 401) {
+            // The access token lives 15 min: ask for a new one ONCE and try again.
+            const newToken = await refreshAccessToken();
+            if (!newToken) return { error: SESSION_EXPIRED, expired: true };
+            onProgress(0);
+            res = await postWithProgress(path, body, newToken, onProgress);
+            if (res.status === 401) return { error: SESSION_EXPIRED, expired: true };
+        }
+        if (res.status < 200 || res.status >= 300) return { error: `${file.name}: ${readError(res.text)}` };
+        return { image: JSON.parse(res.text) };
     } catch {
         return { error: "The server did not answer. Try again." };
     }
 };
+
+// State of the upload bar: "Uploading photos 2/3 · photo.jpg · 45%"
+export type UploadState = { current: number; total: number; fileName: string; percent: number };
