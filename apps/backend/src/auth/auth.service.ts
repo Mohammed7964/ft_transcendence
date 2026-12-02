@@ -122,9 +122,9 @@ export class AuthService {
   setRefreshCookie(res: Response, refreshToken: string) {
     res.cookie('refreshToken', refreshToken, {
       httpOnly: true,
-      secure: false, // true in prod (https)
+      secure: true, 
       sameSite: 'strict',
-      path: 'api/auth/refresh',
+      path: '/auth/refresh',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
   }
