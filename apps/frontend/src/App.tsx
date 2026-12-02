@@ -4,7 +4,7 @@ import { SignUp } from "./auth/SignUp"
 import { Routes, Route, Navigate } from "react-router-dom";
 import { NotFound } from "./Notfound/Notfound";
 import { ForgotPassword } from "./auth/ForgotPassword";
-import { ProtectedRoute } from "./auth/ProtectedRout";
+import { OnboardingProtectedRoute, ProtectedRoute } from "./auth/ProtectedRout";
 import { Dashboard } from "./home/Dashboard";
 import { Toaster } from "react-hot-toast";
 import { Booking } from "./home/booking/Booking"
@@ -32,8 +32,10 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/two-factor" element={<TwoFactor />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
-         <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/onboarding"element={<Onboarding/>}/>
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route element={<OnboardingProtectedRoute />}>
+          <Route path="/onboarding" element={<Onboarding />} />
+        </Route>
         <Route path="*" element={<NotFound />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Navigate to="/crm-dashboard" replace />} />
@@ -50,12 +52,12 @@ function App() {
           />
           <Route path="/me" element={<Dashboard> <Profile /></Dashboard>} />
           <Route path="/change-password" element={<ChangePassword />} />
-           <Route path="/organization" element={<Dashboard><OrgSettings/> </Dashboard> } />
-           <Route path="/properties" element={<Dashboard><Properties/></Dashboard>} />
-           {/* key: new and edit use the same component; a different key makes React start with a fresh, empty form */}
-           <Route path="/properties/new" element={<Dashboard><PropertyForm key="new" /></Dashboard>} />
-           <Route path="/properties/:id" element={<Dashboard><PropertyDetail /></Dashboard>} />
-           <Route path="/properties/:id/edit" element={<Dashboard><PropertyForm key="edit" /></Dashboard>} />
+          <Route path="/organization" element={<Dashboard><OrgSettings /> </Dashboard>} />
+          <Route path="/properties" element={<Dashboard><Properties /></Dashboard>} />
+          {/* key: new and edit use the same component; a different key makes React start with a fresh, empty form */}
+          <Route path="/properties/new" element={<Dashboard><PropertyForm key="new" /></Dashboard>} />
+          <Route path="/properties/:id" element={<Dashboard><PropertyDetail /></Dashboard>} />
+          <Route path="/properties/:id/edit" element={<Dashboard><PropertyForm key="edit" /></Dashboard>} />
         </Route>
       </Routes>
 
