@@ -193,7 +193,7 @@ export class AuthService {
     }
     await this.userService.updateUserToken(userId, null);
     res.clearCookie('refreshToken', {
-      path: 'api/auth/refresh',
+      path: '/auth/refresh',
     });
     return {
       message: 'Logged out successfully',
