@@ -17,7 +17,16 @@ export const ProtectedRoute = () => {
   if (isLoading) return <div><Loading/></div>; 
 
   if (!accessToken) return <Navigate to="/login" replace />;
+
   if(!user?.organization_id)
     return <Navigate to="/onboarding" replace />;
+  return <Outlet />;
+};
+export const OnboardingProtectedRoute = () => {
+  const { isLoading, user } = useAuth();
+
+  if (isLoading) return <Loading />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.organization_id) return <Navigate to="/dashboard" replace />;
   return <Outlet />;
 };
