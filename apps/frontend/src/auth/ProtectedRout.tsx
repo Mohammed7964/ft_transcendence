@@ -23,10 +23,10 @@ export const ProtectedRoute = () => {
   return <Outlet />;
 };
 export const OnboardingProtectedRoute = () => {
-  console.log("hi")
-  const {isLoading,user } = useAuth();
+  const { isLoading, user } = useAuth();
 
-  if (isLoading) return <div><Loading/></div>; 
+  if (isLoading) return <Loading />;
   if (!user) return <Navigate to="/login" replace />;
+  if (user.organization_id) return <Navigate to="/dashboard" replace />;
   return <Outlet />;
 };
