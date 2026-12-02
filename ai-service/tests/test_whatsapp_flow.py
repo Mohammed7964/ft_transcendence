@@ -8,7 +8,7 @@ import httpx
 from app.main import app
 from app.backend_context import BackendIdentity, identity
 from app.models import ChatResult, CustomerContext, Availability
-from app.whatsapp_state import get_slots
+from app.whatsapp_state import get_slots, save_slots
 from app.conversations import whatsapp_conversation
 
 ORG = '11111111-1111-4111-8111-111111111111'
@@ -50,7 +50,8 @@ class WhatsAppFlowTests(unittest.IsolatedAsyncioTestCase):
             response = await self.message('I want to visit', 'first')
         self.assertEqual(response.status_code, 200, response.text)
         self.assertIn('BOOK 1', self.send.call_args.args[2])
-        response = await self.message('BOOK 1', 'second')
+        with patch('app.whatsapp.upcoming_visits', new=AsyncMock(return_value=[])):
+            response = await self.message('BOOK 1', 'second')
         self.assertEqual(response.status_code, 200)
         conversation = whatsapp_conversation('default', CHAT)
         code = get_slots(conversation)[2]
@@ -70,6 +71,20 @@ class WhatsAppFlowTests(unittest.IsolatedAsyncioTestCase):
             booking.assert_awaited_once()
         self.assertIsNone(identity.get())
         self.assertEqual(get_slots(conversation)[0], [])
+
+    async def test_changing_a_slot_confirms_the_existing_visit(self):
+        conversation = whatsapp_conversation('default', CHAT)
+        save_slots(conversation, [{'property_id': PROPERTY, 'agent_id': AGENT,
+                                   'starts_at': '2027-01-11T11:00:00Z', 'title': 'Villa'}])
+        previous = {'id': ORG, 'userId': AGENT, 'startAt': '2027-01-10T11:00:00Z'}
+        with patch('app.whatsapp.upcoming_visits', new=AsyncMock(return_value=[previous])):
+            await self.message('BOOK 1', 'select')
+        self.assertIn('move your visit', self.send.call_args.args[2])
+        self.assertIn('2027-01-10', self.send.call_args.args[2])
+        code = get_slots(conversation)[2]
+        with patch('app.whatsapp.confirm_booking', new=AsyncMock(return_value=ChatResult(reply='Moved'))) as confirm:
+            await self.message('CONFIRM ' + code, 'confirm')
+        self.assertEqual(confirm.await_args.args[0].visit_id, previous['id'])
 
     async def test_failed_send_retries_reply_without_reprocessing(self):
         self.send.side_effect = [httpx.ReadTimeout('send timeout'), None]
