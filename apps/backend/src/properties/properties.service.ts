@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreatePropertyDto } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { QueryPropertyDto } from './dto/query-property.dto';
+import { ONLY_PHOTOS } from './property-images.service';
 
 @Injectable()
 export class PropertiesService {
@@ -41,8 +42,8 @@ export class PropertiesService {
             skip: (page - 1) * limit,
             take: limit,
             orderBy: orderBy,
-            // only the cover (display_order 0) for the cards
-            include: { property_images: { orderBy: { display_order: 'asc' }, take: 1 } },
+            // only the cover (photo with display_order 0) for the cards, never a PDF
+            include: { property_images: { where: ONLY_PHOTOS, orderBy: { display_order: 'asc' }, take: 1 } },
         });
     }
     // The cities used by this agency's properties (for the list filter), A -> Z, no duplicates.
@@ -59,7 +60,7 @@ export class PropertiesService {
     async findOne(propertyId: string, organizationId: string){
         return this.prisma.properties.findFirst({
             where: { id: propertyId, organization_id: organizationId},
-            // all images, cover first
+            // all photos and PDFs, each in its order (cover = first photo). The frontend splits them by extension.
             include: { property_images: { orderBy: { display_order: 'asc' } } },
         });
     }

@@ -3,7 +3,7 @@ import type { ChangeEvent } from "react";
 import { apiFetch } from "../../lib/api";
 import toast from "react-hot-toast";
 import { ImagePlus, Trash2, Upload, X } from "lucide-react";
-import { MAX_IMAGES, imagePath, pickPhotos, uploadPhoto, type PendingPhoto, type PropertyImage, type UploadState } from "./property";
+import { MAX_IMAGES, imagePath, pickPhotos, uploadFile, type PendingPhoto, type PropertyImage, type UploadState } from "./property";
 import { useAuth } from "../../auth/AuthContext";
 import { UploadProgress } from "./UploadProgress";
 import { SecureImage } from "./SecureImage";
@@ -54,7 +54,7 @@ export const PropertyImages = ({ propertyId, initialImages }: { propertyId: stri
             const item = files[i];
             const onProgress = (percent: number) => setUpload({ current: i + 1, total: files.length, fileName: item.file.name, percent });
             onProgress(0);
-            const { image, error } = await uploadPhoto(propertyId, item.file, accessToken, onProgress);
+            const { image, error } = await uploadFile(propertyId, item.file, accessToken, onProgress);
             if (!image) {
                 setError(error ?? "Upload failed");
                 break; // stop at the first error (or expired session), the rest stays in the list

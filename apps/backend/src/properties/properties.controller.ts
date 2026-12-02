@@ -8,7 +8,7 @@ import { UpdatePropertyDto } from './dto/update-property.dto';
 import { QueryPropertyDto } from './dto/query-property.dto';
 import { AuthorizationGuard } from '../guards/authorization.guard';
 import { ROLES } from '../decorator/roles.decorator';
-import { PropertyImagesService, MAX_IMAGE_SIZE, UPLOAD_DIR } from './property-images.service';
+import { PropertyImagesService, MAX_PDF_SIZE, UPLOAD_DIR } from './property-images.service';
 import type { UploadedImageFile } from './property-images.service';
 
 
@@ -69,13 +69,14 @@ export class PropertiesController {
 
     // ---------- Images ----------
 
-    // Upload ONE image: multipart/form-data with the field "file".
+    // Upload ONE file (a photo or a PDF): multipart/form-data with the field "file".
     // Guards run before the interceptor, so Multer never reads a file from a staff or anonymous user.
-    // limits.fileSize: Multer stops at 5 MB and Nest answers 413 "File too large".
+    // limits.fileSize: Multer stops at 10 MB (the PDF limit) and Nest answers 413 "File too large".
+    // The service then checks the real type (magic bytes) and the 5 MB limit for photos.
     @Post(':propertyId/images')
     @UseGuards(AuthenticationGuard, AuthorizationGuard)
     @ROLES('owner', 'moderator')
-    @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_SIZE, files: 1 } }))
+    @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_PDF_SIZE, files: 1 } }))
     async uploadImage(@Param('propertyId', ParseUUIDPipe) id: string, @UploadedFile() file: UploadedImageFile | undefined, @Req() req: any){
         const image = await this.images.upload(id, req.user.organizationId, file);
         if (!image)
@@ -93,7 +94,7 @@ export class PropertiesController {
         return image;
     }
 
-    // Sends the image file itself, only to a logged-in user of the SAME agency.
+    // Sends the file itself (photo or PDF), only to a logged-in user of the SAME agency.
     // Before, this route was public; now another agency (or someone without a token)
     // can't open a photo even if they know its URL (IDOR protection).
     // The frontend loads it with apiFetch (Bearer token) and shows it as a blob (SecureImage).
@@ -106,6 +107,9 @@ export class PropertiesController {
             throw new NotFoundException('Image not found');
         res.setHeader('X-Content-Type-Options', 'nosniff'); // browser must trust our Content-Type
         res.setHeader('Cache-Control', 'private, no-store'); // private file: no shared/proxy cache
+        // A PDF is a download, never a page shown on the API's own address
+        if (filename.endsWith('.pdf'))
+            res.setHeader('Content-Disposition', 'attachment; filename="document.pdf"');
         res.sendFile(filename, { root: UPLOAD_DIR }, (err) => {
             if (err && !res.headersSent)
                 res.status(404).json({ statusCode: 404, message: 'Image not found' });

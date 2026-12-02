@@ -3,8 +3,9 @@ import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { apiFetch } from "../../lib/api";
-import { canManageProperties, LISTING_TYPES, PROPERTY_TYPES, uploadPhoto, type PendingPhoto, type Property, type PropertyImage, type UploadState } from "./property";
+import { canManageProperties, isPdf, LISTING_TYPES, PROPERTY_TYPES, uploadFile, type PendingPhoto, type Property, type PropertyImage, type UploadState } from "./property";
 import { PropertyImages } from "./PropertyImages";
+import { PropertyDocuments } from "./PropertyDocuments";
 import { PhotoPicker } from "./PhotoPicker";
 import { useAuth } from "../../auth/AuthContext";
 import { UploadProgress } from "./UploadProgress";
@@ -209,7 +210,7 @@ export const PropertyForm = () => {
                     const file = newPhotos[i].file;
                     const onProgress = (percent: number) => setUpload({ current: i + 1, total: newPhotos.length, fileName: file.name, percent });
                     onProgress(0);
-                    const result = await uploadPhoto(saved.id, file, accessToken, onProgress);
+                    const result = await uploadFile(saved.id, file, accessToken, onProgress);
                     if (result.expired) {
                         // Logged out: the next files would fail too, so stop here
                         expired = true;
@@ -378,8 +379,10 @@ export const PropertyForm = () => {
                 </div>
             </form>
 
-            {/* Edit mode: photos are saved right away, with their own requests */}
-            {isEdit && <PropertyImages propertyId={id} initialImages={loadedImages} />}
+            {/* Edit mode: photos and PDFs are saved right away, with their own requests.
+                loadedImages has both; the file name tells them apart (isPdf). */}
+            {isEdit && <PropertyImages propertyId={id} initialImages={loadedImages.filter((f) => !isPdf(f))} />}
+            {isEdit && <PropertyDocuments propertyId={id} initialDocuments={loadedImages.filter(isPdf)} />}
           </div>
         </div>
     );
