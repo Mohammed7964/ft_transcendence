@@ -124,7 +124,7 @@ export class AuthService {
       httpOnly: true,
       secure: false, // true in prod (https)
       sameSite: 'strict',
-      path: '/auth/refresh',
+      path: 'api/auth/refresh',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
   }
@@ -193,7 +193,7 @@ export class AuthService {
     }
     await this.userService.updateUserToken(userId, null);
     res.clearCookie('refreshToken', {
-      path: '/auth/refresh',
+      path: 'api/auth/refresh',
     });
     return {
       message: 'Logged out successfully',
