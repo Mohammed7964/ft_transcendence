@@ -3,6 +3,7 @@ import type { ChangeEvent } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { MAX_IMAGES, pickPhotos, type PendingPhoto } from "./property";
 import { btnSecondaryClass, errorBoxClass } from "./ui";
+import { SecureImage } from "./SecureImage";
 
 // Photos section of the CREATE page.
 // The property has no id yet, so nothing is uploaded here: we only keep the
@@ -57,7 +58,7 @@ export const PhotoPicker = ({ photos, onChange, disabled }: Props) => {
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {photos.map((item, index) => (
                         <div key={item.preview} className="relative h-28 overflow-hidden rounded-xl bg-slate-100">
-                            <img src={item.preview} alt={item.file.name} className="h-full w-full object-cover" />
+                            <SecureImage src={item.preview} alt={item.file.name} className="h-full w-full object-cover" />
                             {index === 0 && (
                                 <span className="absolute top-2 left-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 shadow-sm">Cover</span>
                             )}

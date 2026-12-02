@@ -8,7 +8,7 @@ import { UpdatePropertyDto } from './dto/update-property.dto';
 import { QueryPropertyDto } from './dto/query-property.dto';
 import { AuthorizationGuard } from '../guards/authorization.guard';
 import { ROLES } from '../decorator/roles.decorator';
-import { PropertyImagesService, MAX_IMAGE_SIZE, SAFE_FILENAME, UPLOAD_DIR } from './property-images.service';
+import { PropertyImagesService, MAX_IMAGE_SIZE, UPLOAD_DIR } from './property-images.service';
 import type { UploadedImageFile } from './property-images.service';
 
 
@@ -93,14 +93,19 @@ export class PropertiesController {
         return image;
     }
 
-    // Sends the image file itself. No guard: an <img src="..."> tag cannot send
-    // our Bearer token. The file names are random UUIDs (impossible to guess),
-    // and SAFE_FILENAME only accepts names we generated (no "../" path tricks).
-    @Get('images/file/:filename')
-    serveImage(@Param('filename') filename: string, @Res() res: Response){
-        if (!SAFE_FILENAME.test(filename))
+    // Sends the image file itself, only to a logged-in user of the SAME agency.
+    // Before, this route was public; now another agency (or someone without a token)
+    // can't open a photo even if they know its URL (IDOR protection).
+    // The frontend loads it with apiFetch (Bearer token) and shows it as a blob (SecureImage).
+    @Get(':propertyId/images/:imageId/file')
+    @UseGuards(AuthenticationGuard)
+    async serveImage(@Param('propertyId', ParseUUIDPipe) id: string, @Param('imageId', ParseUUIDPipe) imageId: string, @Req() req: any, @Res() res: Response){
+        // The file name comes from the DB, never from the URL (no "../" path tricks)
+        const filename = await this.images.findFileName(id, imageId, req.user.organizationId);
+        if (!filename)
             throw new NotFoundException('Image not found');
         res.setHeader('X-Content-Type-Options', 'nosniff'); // browser must trust our Content-Type
+        res.setHeader('Cache-Control', 'private, no-store'); // private file: no shared/proxy cache
         res.sendFile(filename, { root: UPLOAD_DIR }, (err) => {
             if (err && !res.headersSent)
                 res.status(404).json({ statusCode: 404, message: 'Image not found' });
