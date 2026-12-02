@@ -8,7 +8,7 @@ export const DAY_NAMES = [
   "Saturday",
 ];
 
-export const HOURS = Array.from({ length: 11 }, (_, index) => index + 8);
+export const HOURS = Array.from({ length: 24 }, (_, index) => index);
 export const CALENDAR_COLUMNS = "64px repeat(7, minmax(104px, 1fr))";
 
 export const dateKey = (date: Date) => date.toISOString().slice(0, 10);
@@ -41,4 +41,4 @@ export const formatTime = (value: Date | string) =>
   });
 
 export const isCancelled = (status: string) =>
-  status.toLowerCase() === "cancelled";
+  ["cancelled", "canceled"].includes(status.toLowerCase());

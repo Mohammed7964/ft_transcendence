@@ -8,6 +8,7 @@ from app.booking_client import get_availability
 PROPERTY_ID = '8da5d667-a895-42ac-bcb8-3de773c80179'
 
 
+@patch.dict('os.environ', {'AI_SERVICE_TOKEN': ''})
 class BookingTests(unittest.IsolatedAsyncioTestCase):
     async def request_with_response(self, response):
         def handle(request):
@@ -17,6 +18,16 @@ class BookingTests(unittest.IsolatedAsyncioTestCase):
         client = httpx.AsyncClient(transport=httpx.MockTransport(handle))
         with patch('app.booking_client.httpx.AsyncClient', return_value=client):
             return await get_availability(PROPERTY_ID, '2026-11-01')
+
+    async def test_availability_uses_casablanca_offset(self):
+        def handle(request):
+            import json
+            body = json.loads(request.content)
+            self.assertEqual(body['timezone'], '+00:00')
+            return httpx.Response(200, json={'property_id': PROPERTY_ID, 'date': '2026-11-30', 'slots': []})
+        client = httpx.AsyncClient(transport=httpx.MockTransport(handle))
+        with patch('app.booking_client.httpx.AsyncClient', return_value=client):
+            self.assertEqual((await get_availability(PROPERTY_ID, '2026-11-30'))['slots'], [])
 
     async def test_slots(self):
         data = {'property_id': PROPERTY_ID, 'date': '2026-11-01', 'slots': [{
