@@ -11,7 +11,7 @@ import { QueryPropertyDto } from './query-property.dto';
 // 1) plainToInstance turns the JSON into a DTO object, 2) validate() runs the decorators.
 // whitelist + forbidNonWhitelisted = unknown fields are an error (like in main.ts).
 async function errorsFor(dtoClass: any, body: object) {
-    const dto = plainToInstance(dtoClass, body);
+    const dto: object = plainToInstance(dtoClass, body as Record<string, unknown>);
     const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
     return errors.map((e) => e.property); // names of the invalid fields
 }
@@ -58,6 +58,19 @@ describe('CreatePropertyDto', () => {
 
     it('rejects a title longer than the database column (255)', async () => {
         expect(await errorsFor(CreatePropertyDto, { ...validProperty, title: 'x'.repeat(256) })).toEqual(['title']);
+    });
+
+    it('rejects a title or country made only of spaces', async () => {
+        expect(await errorsFor(CreatePropertyDto, { ...validProperty, title: '   ' })).toEqual(['title']);
+        expect(await errorsFor(CreatePropertyDto, { ...validProperty, country: ' ' })).toEqual(['country']);
+        expect(await errorsFor(UpdatePropertyDto, { title: '  ' })).toEqual(['title']);
+    });
+
+    it('rejects a price or area with more than 2 decimals (the columns keep 2)', async () => {
+        expect(await errorsFor(CreatePropertyDto, { ...validProperty, price: 100.555 })).toEqual(['price']);
+        expect(await errorsFor(CreatePropertyDto, { ...validProperty, area: 80.123 })).toEqual(['area']);
+        expect(await errorsFor(UpdatePropertyDto, { price: 100.5 })).toEqual([]);
+        expect(await errorsFor(UpdatePropertyDto, { price: 100.555 })).toEqual(['price']);
     });
 
     it('rejects organization_id: the client can never choose the agency', async () => {
@@ -131,6 +144,10 @@ describe('QueryPropertyDto', () => {
         expect(dto.bedrooms).toBe(2);
         expect(dto.page).toBe(3);
         expect(await validate(dto)).toEqual([]);
+    });
+
+    it('rejects a city filter longer than the column (100)', async () => {
+        expect(await errorsFor(QueryPropertyDto, { city: 'x'.repeat(101) })).toEqual(['city']);
     });
 
     it('rejects bad filters', async () => {

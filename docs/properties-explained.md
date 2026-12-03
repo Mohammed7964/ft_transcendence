@@ -133,28 +133,30 @@ async create(@Body() dto: CreatePropertyDto, @Req() req: any){
 @Post(':propertyId/images')
 @UseGuards(AuthenticationGuard, AuthorizationGuard)
 @ROLES('owner', 'moderator')
-@UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_SIZE, files: 1 } }))
+@UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_PDF_SIZE, files: 1 } }))
 async uploadImage(@Param('propertyId', ParseUUIDPipe) id: string, @UploadedFile() file: UploadedImageFile | undefined, @Req() req: any){
 ```
 - `FileInterceptor('file', …)` runs **Multer**, the library that reads `multipart/form-data` (the format browsers use to send files). `'file'` is the form field name.
-- `limits.fileSize`: Multer stops reading after 5 MB and Nest answers **413 Payload Too Large**. A huge file is never fully loaded into memory.
+- `limits.fileSize`: Multer stops reading after 10 MB (the PDF limit) and Nest answers **413 Payload Too Large**. A huge file is never fully loaded into memory. The service then applies the smaller 5 MB limit to photos.
+- The same route takes photos **and** PDFs; the service decides which one it is from the bytes.
 - `@UploadedFile()` gives the file object (`buffer` = the bytes, in memory).
+- `@UseFilters(UploadErrorFilter)` (`upload-error.filter.ts`): a bad multipart form (file sent under the field `photo`, two files…) is a **400**, not a 500. Multer 2 says "Unexpected file field" but NestJS only recognises "Unexpected field", so without the filter the user got a 500. The filter answers 400 (or 413 for a too big file) for every `MulterError` and lets Nest handle every other error as usual.
 
 ```ts
-@Get('images/file/:filename')
-serveImage(@Param('filename') filename: string, @Res() res: Response){
-    if (!SAFE_FILENAME.test(filename))
-        throw new NotFoundException('Image not found');
+@Get(':propertyId/images/:imageId/file')
+@UseGuards(AuthenticationGuard)
+async serveImage(@Param('propertyId', ParseUUIDPipe) id, @Param('imageId', ParseUUIDPipe) imageId, @Req() req, @Res() res){
+    const filename = await this.images.findFileName(id, imageId, req.user.organizationId);
+    if (!filename) throw new NotFoundException('Image not found');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (filename.endsWith('.pdf')) res.setHeader('Content-Disposition', 'attachment; filename="document.pdf"');
     res.sendFile(filename, { root: UPLOAD_DIR }, (err) => { ... 404 ... });
 }
 ```
-- This route has **no guard** on purpose: an `<img src="…">` tag cannot send our Bearer token.
-- It stays safe for three reasons:
-  1. File names are random UUIDs (122 random bits), so nobody can guess one.
-  2. `SAFE_FILENAME` only accepts `<uuid>.jpg|png|webp`, so `../../.env` is refused.
-  3. `sendFile` with `root` cannot leave the uploads folder.
-- `nosniff` tells the browser to trust our `Content-Type` and never treat the file as HTML or script.
+- Sends one photo or PDF, **only** to a logged-in user (401 otherwise) of the **same agency** (404 otherwise). See section 7 for why.
+- The URL only carries two UUIDs. The file name comes from the database row (`findFileName`), never from the URL.
+- `nosniff` tells the browser to trust our `Content-Type` and never treat the file as HTML or script. `no-store`: a private file must not stay in a shared cache.
 
 ### 2.3 `properties.service.ts`: the queries
 
@@ -216,14 +218,24 @@ async findCities(organizationId: string){
 
 ```ts
 async update(dto, propertyId, organizationId){
+    const { expected_updated_at, ...changes } = dto;                     // not a column
     const property = await this.findOne(propertyId, organizationId);   // 1) is it ours?
     if (!property) return null;                                          //    no → controller sends 404
-    return this.prisma.properties.update({
-        where: {id: propertyId},
-        data: {...dto, updated_at: new Date()},                          // 2) only the validated fields
-    });
+    const where = { id: propertyId, organization_id: organizationId };
+    if (expected_updated_at) {                                           // 2) optimistic lock
+        const seen = new Date(expected_updated_at);
+        where.updated_at = { gte: seen, lt: new Date(seen.getTime() + 1) };   // same millisecond
+    }
+    const result = await this.prisma.properties.updateMany({ where, data: { ...changes, updated_at: new Date() } });
+    if (result.count === 0) throw new ConflictException('Someone else changed this property …');   // 409
+    return this.prisma.properties.findFirst({ where: { id: propertyId, organization_id: organizationId } });
 }
 ```
+- **Why `expected_updated_at`?** Two users open the same edit form. A changes the price and saves; B changes the title and saves. B's form still holds the *old* price, so before this fix A's change was silently erased (a "lost update"). Now the form sends the `updated_at` it was loaded with. If the row changed since (A saved, or someone archived it), the `WHERE` finds nothing and B gets **409 Conflict** with a Reload button.
+- **Why `updateMany` and not `findFirst` + `update`?** `updateMany` is **one** SQL `UPDATE … WHERE id = … AND updated_at = …`. Postgres locks the row while it writes, so with two saves at the same time only the first one matches; the second sees the new `updated_at` and matches 0 rows. Checking first and writing after would leave a gap between the two steps.
+- Postgres keeps microseconds, JavaScript only milliseconds, so we accept the whole millisecond (`gte` / `lt`).
+- The field is optional: the Restore button (`PATCH { status }`) and other modules still work without it.
+- `findAll` also refuses `minPrice > maxPrice` with a 400 and a clear message (instead of an empty list).
 - `create` does `{...dto, organization_id: organizationId}`. The agency is written **after** the spread, so the token's value always wins.
 - `archive` is the same as `update`, with `data: { status: 'hidden' }`.
 
@@ -232,18 +244,22 @@ async update(dto, propertyId, organizationId){
 Constants:
 ```ts
 export const UPLOAD_DIR = join(process.cwd(), 'uploads', 'properties');  // <backend>/uploads/properties
-export const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+export const MAX_IMAGE_SIZE = 5 * 1024 * 1024;      // photos
+export const MAX_PDF_SIZE = 10 * 1024 * 1024;       // PDFs
 export const MAX_IMAGES_PER_PROPERTY = 10;
-export const IMAGE_URL_PREFIX = '/properties/images/file/';
-export const SAFE_FILENAME = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;           // regex: uuid + allowed extension
+export const MAX_PDFS_PER_PROPERTY = 3;
+export const SAFE_FILENAME = /^[0-9a-f-]{36}\.(jpg|png|webp|pdf)$/;     // regex: uuid + allowed extension
+export const ONLY_PDFS = { image_url: { endsWith: '.pdf' } };           // Prisma filters to keep
+export const ONLY_PHOTOS = { NOT: ONLY_PDFS };                          // photos and PDFs apart
 ```
 
 **Magic bytes**
 ```ts
-export function detectImageType(buffer: Buffer): 'jpg' | 'png' | 'webp' | null {
+export function detectFileType(buffer: Buffer): 'jpg' | 'png' | 'webp' | 'pdf' | null {
     if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'jpg';
     if (buffer.subarray(0, 8).equals(PNG_SIGNATURE))                     return 'png';
     if (buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') return 'webp';
+    if (buffer.toString('ascii', 0, 5) === '%PDF-')                      return 'pdf';
     return null;
 }
 ```
@@ -253,16 +269,25 @@ export function detectImageType(buffer: Buffer): 'jpg' | 'png' | 'webp' | null {
 **upload()**, step by step:
 1. `if (!file)` → 400. The form field was missing.
 2. `findProperty(propertyId, organizationId)` → `null` → the controller sends 404. The same agency check as everywhere.
-3. `detectImageType` → `null` → 400. Not a real image.
-4. `count >= 10` → 400.
+3. `detectFileType` → `null` → 400. Not a real image or PDF.
+4. Size: photo > 5 MB or PDF > 10 MB → 413.
 5. `filename = randomUUID() + '.' + extension`. We never use the user's file name on disk (it could be `../../x` or contain strange characters).
 6. `mkdir(..., { recursive: true })` (like `mkdir -p`), then `writeFile`.
-7. `property_images.create({ display_order: count })`: the first image gets 0, which makes it the cover.
-8. If the database insert fails, we `unlink` the file, so no orphan file stays on disk.
+7. **One transaction** (`prisma.$transaction(async (tx) => …)`):
+   - `lockProperty(tx, propertyId)` = `SELECT id FROM properties WHERE id = … FOR UPDATE`. It **locks this property's row** until the transaction ends. A second upload (or delete) of the same property waits here; other properties are not blocked.
+   - Count **of the same kind** (`ONLY_PHOTOS` or `ONLY_PDFS`): 10 photos or 3 PDFs max → 400.
+   - `property_images.create({ image_url: filename, display_order: count })`: only the file name is saved (no URL). The first photo gets 0, which makes it the cover. PDFs have their own 0, 1, 2.
+8. If anything in the transaction fails (limit reached, DB error), we `unlink` the file, so no orphan file stays on disk.
 
-**remove()**: checks the property (agency), then finds the image **with `property_id` in the where**. An image id from another property is not found. Then it deletes the row, calls `renumber()`, and deletes the file. `basename()` keeps only the file name part, so the path cannot leave the folder.
+**Why the lock?** Without it, two uploads at the same time both counted "9 photos", both passed the check, and the property ended with 11 (in a test, 15 uploads at once gave 15 photos, several with the same `display_order`). With the lock, the second request counts *after* the first one has inserted. Test result: 15 uploads at once → 10 × 201 + 5 × 400, orders 0…9. Like a `pthread_mutex` per property, but held by the database.
 
-**renumber()**: reads the remaining images in order and sets `display_order` to 0, 1, 2… inside a `$transaction`, so all updates happen together or none do. After the cover is deleted, the next image becomes the cover.
+**findFileName()**: used by the file route. Checks the property (agency), finds the image with `property_id` in the where, takes `basename(image_url)` (old rows saved `/properties/images/file/<name>`, new rows save `<name>`), and returns it only if it matches `SAFE_FILENAME`. Otherwise `null` → 404.
+
+**PDFs in the same table.** There is no "document" table for files (`property_documents` holds text chunks for the AI). To avoid a schema change, a PDF is a `property_images` row named `<uuid>.pdf`. The extension we generated tells the type. The cover query uses `ONLY_PHOTOS`, so a PDF is never a cover. A cleaner `property_files` table is proposed in the team notes.
+
+**remove()**: checks the property (agency), then, **in one transaction with the same row lock**, finds the image **with `property_id` in the where** (an image id from another property is not found), deletes the row and calls `renumber()`. After the transaction it deletes the file. `basename()` keeps only the file name part, so the path cannot leave the folder.
+
+**renumber()**: reads the remaining images **of the same kind** (photos or PDFs) in order and sets `display_order` to 0, 1, 2… inside the same transaction, so a delete and an upload running at the same time can't mix their numbers. After the cover is deleted, the next image becomes the cover.
 
 ### 2.5 DTOs (`dto/`): validation of everything that comes in
 
@@ -280,13 +305,15 @@ app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: t
 export const PROPERTY_TYPES = ['apartment', 'villa', 'house', 'riad', 'land', 'office'];
 export const PROPERTY_STATUSES = ['available', 'reserved', 'sold', 'rented', 'hidden'];
 
-@IsString() @IsNotEmpty() @MaxLength(255) title: string;     // 255 = VarChar(255) in schema.prisma
-@IsNumber() @IsPositive() @Max(999999999999) price: number;  // Decimal(14,2)
+@IsString() @IsNotEmpty() @MaxLength(255) @Matches(NOT_BLANK) title: string;  // 255 = VarChar(255); "   " refused
+@IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() @Max(999999999999) price: number;  // Decimal(14,2)
 @IsIn(PROPERTY_TYPES) property_type: string;                 // only known values
 @IsOptional() @IsInt() @Min(0) @Max(100) bedrooms?: number;  // optional, whole number ≥ 0
 ```
 - The `Max` / `MaxLength` values copy the database column sizes. Without them, a 300-character title would pass validation and then crash in Postgres (500 instead of 400).
 - `status` is **not** in the create DTO: a new property is always `available` (the database default).
+- `NOT_BLANK = /\S/`: `@IsNotEmpty()` alone accepts `"   "`. Title and country must have at least one non-space character.
+- `maxDecimalPlaces: 2` (price, area): the columns keep 2 decimals; without it `100.555` was saved as `100.56` without telling the user.
 
 **City: a fixed list** (`moroccan-cities.ts`, 90 cities, one spelling, no accents, A → Z)
 ```ts
@@ -309,6 +336,7 @@ const skipIfMissing = (field: string) => ValidateIf((body) => body[field] !== un
 ```
 - `{ "bedrooms": null }` is accepted (it clears the value).
 - `{ "title": null }` is refused (400). With `@IsOptional()` it would reach Postgres and crash, because `title` is NOT NULL.
+- `expected_updated_at` (`@IsOptional() @IsISO8601()`): not a column, the version the edit form was loaded with (see `update()` in 2.3).
 
 `query-property.dto.ts`
 ```ts
@@ -316,6 +344,7 @@ const skipIfMissing = (field: string) => ValidateIf((body) => body[field] !== un
 ```
 - Everything in a URL is text. `@Type(() => Number)` (from *class-transformer*) converts `"100"` into `100` **before** validation.
 - It extends `PaginationDto` (shared): `page ≥ 1`, `1 ≤ limit ≤ 100`. The limit cap stops someone from asking for a million rows.
+- `city` has `@MaxLength(100)` (the column size); `listing_type` / `property_type` reuse the same lists as the create DTO.
 
 ### 2.6 Tests (`*.spec.ts`, Jest)
 
@@ -324,9 +353,12 @@ const skipIfMissing = (field: string) => ValidateIf((body) => body[field] !== un
 | `dto/property-dtos.spec.ts` | Runs the same steps as `ValidationPipe` (`plainToInstance` + `validate` with whitelist). It checks required fields, numbers, allowed lists, sizes, `organization_id` refused, `null` rules, query string → number conversion, and the city list (every listed city passes; `Tanja`, `marrakech`, `Paris` fail; the real `ValidationPipe` answers 400 for `Tanja`). |
 | `properties.service.spec.ts` | Replaces Prisma by a **fake in-memory database with two agencies**. It checks that the filters become the right `where` / `orderBy` / `skip` / `take`, and that agency A never sees, updates or archives agency B's property. `findCities` asks for the distinct cities of the agency only. |
 | `properties.controller.spec.ts` | The controller uses the token's agency and turns `null` into 404. Every write route has `@ROLES('owner','moderator')`, and the real `AuthorizationGuard` refuses `staff`. `getCities` uses the token's agency and is declared before `getOne`. |
-| `property-images.service.spec.ts` | Magic bytes, safe file names, the 10-image limit, the random name, cover = 0, and agency scoping on upload and delete. File system calls are mocked (`jest.mock('fs/promises')`), so nothing is written. |
+| `property-images.service.spec.ts` | Magic bytes, safe file names, the 10-image limit, the random name, cover = 0, and agency scoping on upload and delete. The property row is **locked before counting** (`$queryRaw … FOR UPDATE` is called before `count`), and a refused upload removes its file. File system calls are mocked (`jest.mock('fs/promises')`), so nothing is written. |
+| `upload-error.filter.spec.ts` | A `MulterError` "Unexpected file field" becomes a 400 (not 500), "File too large" a 413, other errors go to Nest as usual. |
 
-Run: `cd apps/backend && bun ./node_modules/jest/bin/jest.js src/properties`. There are 51 tests.
+The service spec also checks the optimistic lock: the write is one `updateMany` filtered by id **and** agency (and by `updated_at` when `expected_updated_at` is sent), and 0 rows → `ConflictException` (409).
+
+Run: `cd apps/backend && bun ./node_modules/jest/bin/jest.js src/properties`. There are 77 tests.
 A **mock** is a fake object that records how it was called, like a stub function in C that counts its calls.
 
 ---
@@ -344,16 +376,19 @@ A **mock** is a fake object that records how it was called, like a stub function
 ### 3.2 `property.ts`: types and helpers (no JSX)
 
 ```ts
-export type PropertyImage = { id: string; image_url: string; display_order: number };
+export type PropertyImage = { id: string; property_id: string; image_url: string; display_order: number };
 export type Property = { id: string; price: string; area: string | null; …; property_images?: PropertyImage[] };
 ```
 - `price` is a `string` because Prisma sends `Decimal` columns as text, to avoid float rounding. We call `Number(p.price)` to display it.
 
 ```ts
 export const canManageProperties = (role: string | undefined) => role === "owner" || role === "moderator";
-export const imageSrc = (image) => `${API_URL}${image.image_url}`;     // backend address + path
+export const imagePath = (image) => `/properties/${image.property_id}/images/${image.id}/file`;  // protected path
+export const isPdf = (file) => file.image_url.toLowerCase().endsWith(".pdf");                    // photo or PDF?
 export const restoreProperty = async (id) => { PATCH { status: "available" } … return res.ok ? res.json() : null; };
 ```
+- `imagePath` is shown with `<SecureImage>` (section 7), never with a plain `<img>`.
+- Also in this file: `pickPhotos` / `checkPdf` (client-side checks), `uploadFile` (XMLHttpRequest with progress, section 7), `downloadFile` / `openFile` (PDFs, with the token).
 - `canManageProperties` mirrors `@ROLES('owner','moderator')`. It **only hides buttons**. The real protection is the backend guard.
 
 ### 3.3 `Properties.tsx`: the catalogue
@@ -392,11 +427,14 @@ useEffect(() => {
 - `load` is a separate async function because the effect function itself must not be `async` (React expects it to return nothing or a cleanup function).
 - Every filter change also calls `setPage(1)`, because page 5 of a new filter may not exist.
 - `retry` is a counter: the "Try again" button adds 1 to it, which re-runs the effect.
+- **Old answers are ignored.** Typing `150000` in Min price starts 6 requests; the network can answer them in any order. The effect returns a cleanup `() => { ignore = true; }`: React calls it when the filters change, so an old request that answers late does nothing. This is the standard React pattern for fetching in an effect.
+- **Min price > max price**: `priceError` shows "Min price must be lower than max price" under the filters, the inputs get a red border + `aria-invalid`, and no request is sent (the backend would answer 400).
+- The Active / Hidden tabs have `aria-pressed`, so a screen reader says which one is selected.
 
 **Card.** `PropertyCard` takes `p` (a property) and `onRestore` (optional):
 ```tsx
 const cover = p.property_images?.[0];
-{cover && <img src={imageSrc(cover)} … />}     // "&&": draw only if cover exists
+{cover && <SecureImage src={imagePath(cover)} … />}     // "&&": draw only if cover exists
 {onRestore && <button onClick={onRestore}>Restore</button>}
 ```
 - `onRestore` is passed only on the Hidden tab and only to owner / moderator, so the button simply does not exist for others. It is **hidden, not disabled**.
@@ -463,6 +501,7 @@ const setField = (name, value) => setValues((prev) => ({ ...prev, [name]: value 
 const validate = (v) => { if (!v.title.trim()) errors.title = "Title is required"; … if (Number(v.price) <= 0) … };
 ```
 - This client check is only for a quick message. The backend DTO checks everything again: **never trust the browser**, because anyone can send requests with curl.
+- Every field has the **same rule as the DTO**: title ≤ 255, address ≤ 255, description ≤ 5000, price > 0 and ≤ 999 999 999 999 with 2 decimals max, area > 0 and ≤ 99 999 999 with 2 decimals, bedrooms / bathrooms whole numbers 0–100, city from the list, type and listing type from their lists. The inputs also have `maxLength` / `max` and `aria-invalid`.
 - **City** is a `<select>` filled from `MOROCCAN_CITIES` (`moroccanCities.ts`), and `validate` also checks `MOROCCAN_CITIES.includes(v.city)`. When editing an old property whose city is not in the list (e.g. `Tanja`), the select shows it as a disabled option "Tanja (not in the list)": the user sees the old value and must pick a real city before saving. **Country** is a read-only field: "Morocco".
 
 **Submit:**
@@ -483,6 +522,7 @@ const handleSubmit = async (e: FormEvent) => {
 };
 ```
 - `errorsFromBackend`: Nest sends `message: ["price must be a positive number", …]`. class-validator messages start with the field name, so the first word tells which input the message belongs under.
+- **Edit mode sends `expected_updated_at`** (`loadedVersion` = the `updated_at` of the loaded property). A **409** means someone else saved or archived the property meanwhile: the form shows the message and a **Reload** button (`setReloadKey(k => k + 1)` re-runs the load effect with the new version). Nothing is overwritten.
 - Staff who type `/properties/new` see `ViewOnlyBanner` instead of the form. Even if they forced a request, the backend would answer 403.
 
 **Photos in the create form** (`PhotoPicker.tsx`)
@@ -494,28 +534,38 @@ On submit (create):
 const res = await apiFetch("/properties", { method: "POST", … });   // 1. create the property
 const saved: Property = await res.json();                           // 2. now we have saved.id
 for (let i = 0; i < newPhotos.length; i++) {                        // 3. one request per file, in order
-    setProgress(`Uploading photos ${i + 1}/${newPhotos.length}...`);
-    const { image } = await uploadPhoto(saved.id, newPhotos[i].file);
-    if (!image) failed++;
+    const onProgress = (percent) => setUpload({ current: i + 1, total: newPhotos.length, fileName, percent });
+    const result = await uploadFile(saved.id, file, accessToken, onProgress);   // % bar
+    if (result.expired) { expired = true; failed = newPhotos.length - i; break; } // logged out: stop
+    if (!result.image) failed++;
 }
 navigate(`/properties/${saved.id}`);                                 // 4. open the property
 ```
 - **Why upload after creating?** The images endpoint is `POST /properties/:id/images`: it needs the property id, and the backend checks that this property exists and belongs to your agency. Before the POST there is no id, so there is nowhere to attach a photo.
 - **Order**: files are sent one after the other (`await` inside the loop), so the first chosen photo gets `display_order` 0 and becomes the cover.
 - **Errors**: if the POST fails with 400, we stop before step 3: the field errors are shown and the chosen photos stay in the form. If the property is created but some photos fail, we still open the property (it exists) and show a toast: "Property saved, 1 photo could not be uploaded. You can add it from Edit."
-- The file checks (`pickPhotos`) and the upload request (`uploadPhoto`) live in `property.ts` and are shared with `PropertyImages`, so both pages apply the same rules.
+- **Session expired**: if the upload gets a 401 even after one token refresh, we stop and the toast says the session expired and how many photos are missing.
+- The file checks (`pickPhotos`) and the upload request (`uploadFile`) live in `property.ts` and are shared with `PropertyImages`, so both pages apply the same rules.
 
 ### 3.6 `PropertyImages.tsx`: photos on the edit page
 
 - `images` holds the photos already saved. `pending` holds files chosen but not uploaded yet, each with a **preview**.
 - `URL.createObjectURL(file)` creates a temporary `blob:` URL so `<img>` can show a local file. That memory stays allocated until `URL.revokeObjectURL()` is called. We revoke when a preview is removed or uploaded, and all of them when the page is left (the `useEffect` cleanup), a bit like `free()` for previews.
 - `pickPhotos` (in `property.ts`): type and 5 MB check, plus a room count (10 max), and makes the previews. Again, this is only for quick feedback.
-- `uploadAll`: uploads the files **one by one** with `uploadPhoto` (in `property.ts`). Each request carries one file as `FormData` with field `"file"`. We do **not** set `Content-Type`: the browser adds `multipart/form-data; boundary=…` itself. It stops at the first error.
+- `uploadAll`: uploads the files **one by one** with `uploadFile` (in `property.ts`), with the `UploadProgress` bar ("Uploading photos 2/3 · name · 45%"). Each request carries one file as `FormData` with field `"file"`. We do **not** set `Content-Type`: the browser adds `multipart/form-data; boundary=…` itself. It stops at the first error.
 - `deleteImage`: DELETE, then renumbers locally the same way the backend does, so the next photo shows the "Cover" badge.
+- The `<input type="file">` is `sr-only` (invisible but still focusable), inside a `<label>` styled as a button with a `focus-within` ring. It used to be `hidden` (`display: none`), which the Tab key skips: keyboard users could not add photos. Same in `PhotoPicker` and `PropertyDocuments`.
+
+### 3.6b `SecureImage.tsx`, `UploadProgress.tsx`, `PropertyDocuments.tsx`
+
+- `SecureImage`: shows a protected photo (token → blob → object URL). Used by the cards, the gallery, the edit page and the create previews. See section 7.
+- `UploadProgress`: "Uploading photos 2/3 · name" + a real percent bar.
+- `PropertyDocuments` (edit page): add PDFs (checked by `checkPdf`, uploaded right away with the % bar) and delete them. `DocumentList` is the list (icon + Open + Download), also shown read-only on the detail page.
 
 ### 3.7 `ConfirmModal.tsx` and `ViewOnlyBanner.tsx`
 
 - `ConfirmModal`: if `open` is false it returns `null` (draws nothing). Clicking the dark background cancels. `e.stopPropagation()` on the box stops a click inside from "bubbling" up to the background.
+  Keyboard: when it opens, focus goes to **Cancel** (the safe choice); **Escape** closes it. The dialog has `aria-labelledby` / `aria-describedby`, so a screen reader reads its title and text.
 - `ViewOnlyBanner`: a static message for staff.
 
 ### 3.8 Routes in `App.tsx`
@@ -542,7 +592,7 @@ navigate(`/properties/${saved.id}`);                                 // 4. open 
 7. **`ValidationPipe` + `UpdatePropertyDto`**: `status` is in `PROPERTY_STATUSES`, and there are no unknown fields, so it continues (otherwise **400**).
 8. **Controller** `update()` → `service.update(dto, id, req.user.organizationId)`.
 9. **Service**: `findOne(id, orgId)` → `SELECT … WHERE id = $1 AND organization_id = $2`. Not found → `null` → controller **404**.
-10. **Prisma** `update` → `UPDATE properties SET status='available', updated_at=now() WHERE id=$1`.
+10. **Prisma** `updateMany` → `UPDATE properties SET status='available', updated_at=$3 WHERE id=$1 AND organization_id=$2` (Restore sends no `expected_updated_at`; the edit form does, and then `AND updated_at` is added → 409 if someone changed it meanwhile).
 11. **Postgres** returns the row. Prisma gives a JS object, Nest sends it as JSON with **200**.
 12. **React**: `res.ok` → toast "Property restored" → `setRetry(retry+1)` → the effect reloads the Hidden list, and the card is gone.
 
@@ -552,7 +602,8 @@ navigate(`/properties/${saved.id}`);                                 // 4. open 
 
 | Check | Where | Attack it stops |
 |---|---|---|
-| JWT verified on every route except the image file route | `AuthenticationGuard` | Anonymous access. A forged token (bad signature) is refused. |
+| JWT verified on **every** route, files included | `AuthenticationGuard` | Anonymous access. A forged token (bad signature) is refused. |
+| File route checks the agency of the property and the image's `property_id` | `findFileName` | IDOR: agency B opening agency A's photos or PDFs with a known URL. |
 | `organization_id` taken from the token, never from the request | controller → service | Agency A reading or editing agency B's data by changing an id or a body field. |
 | `organization_id` in **every** `where` (`findFirst`, `findMany`, image checks) | service, images service | Same as above, including through image ids. |
 | **404, not 403**, for another agency's property | controller | Enumeration: with 403, an attacker could learn which ids exist in other agencies. |
@@ -565,18 +616,24 @@ navigate(`/properties/${saved.id}`);                                 // 4. open 
 | `ParseUUIDPipe` | controller | Garbage ids reaching Postgres (it would throw on an invalid uuid). |
 | `limit ≤ 100` | `PaginationDto` | Asking for every row at once (slow server). |
 | Prisma parameters | Prisma | SQL injection. |
-| Guards before Multer | Nest order | Staff or anonymous users making the server read a 5 MB upload. |
+| Guards before Multer | Nest order | Staff or anonymous users making the server read a 10 MB upload. |
 | 5 MB limit inside Multer | `FileInterceptor` | Filling the server's memory or disk. |
-| Magic bytes check | `detectImageType` | An HTML/JS file renamed to `.png` (stored XSS). |
+| Magic bytes check | `detectFileType` | An HTML/JS file renamed to `.png` or `.pdf` (stored XSS). |
+| 5 MB photos / 10 MB PDFs, checked in the browser **and** on the server | `pickPhotos` / `checkPdf`, Multer + service | Huge files. The browser check is only for a quick message. |
+| PDFs sent with `Content-Disposition: attachment` | serve route | A file being shown as a page on the API's address. |
 | Random UUID file names | images service | Path tricks in file names, overwriting another file, guessing URLs. |
-| `SAFE_FILENAME` + `sendFile({ root })` + `basename()` | serve / delete | Path traversal (`../../.env`). |
+| File name read from the DB, `ParseUUIDPipe` on both ids, `SAFE_FILENAME` + `sendFile({ root })` + `basename()` | serve / delete | Path traversal (`../../.env`). |
 | `X-Content-Type-Options: nosniff` | serve route | The browser "guessing" that a file is HTML. |
-| 10 images max | images service | Disk filling. |
+| 10 photos / 3 PDFs max | images service | Disk filling. |
 | Archive instead of delete | service | Losing data by mistake. |
+| Row lock (`SELECT … FOR UPDATE`) around count + insert / delete + renumber | images service | Two uploads at the same time going past 10 photos / 3 PDFs, or two photos with the same order. |
+| Optimistic lock (`expected_updated_at` + one `updateMany`) | service + form | Two users editing at once: the second save would silently erase the first (409 instead). Saving a form opened before an archive. |
+| `UploadErrorFilter` | upload route | A broken multipart form crashing with 500 (now 400 / 413). |
 
 **Known limits** (say them before the evaluator does):
-- The image URLs are public but unguessable. Truly private images would need cookie auth or signed URLs.
-- Two uploads at exactly the same moment could both pass the "count < 10" check. Fixing that needs a DB lock or a unique index.
+- PDFs are shown as "Document 1, 2…": the original file name and size are not stored (that needs the schema change proposed in the team notes).
+- ~~Two uploads at exactly the same moment could both pass the "count < 10" check.~~ Fixed: the property row is locked during count + insert (section 2.4).
+- nginx (team config) refuses bodies over 1 MB by default: until `client_max_body_size 11m;` is added, photos over 1 MB fail through `https://localhost:5173` (the backend itself accepts 5 MB / 10 MB). See the team notes.
 - The UI reads the role from `/users/me` (the database), while the backend uses the role inside the JWT. If an owner changes someone's role, the backend sees it after the next token refresh (15 minutes at most).
 - In Docker, `uploads/` lives inside the container. It needs a volume to survive a rebuild (see the team notes).
 
@@ -606,13 +663,13 @@ navigate(`/properties/${saved.id}`);                                 // 4. open 
    It is an archive: `status = 'hidden'`. Data and history (leads, visits linked to the property) are kept, and it can be restored with `PATCH { status: 'available' }`.
 
 8. **How do you validate an uploaded file?**
-   Guards first (role, agency). Multer stops at 5 MB (413). Then we read the first bytes (magic numbers) to know whether it is really JPG, PNG or WEBP; the name and the mimetype can lie. Then the 10-per-property limit, then a random UUID file name.
+   Twice. In the browser (`pickPhotos` / `checkPdf`: type, size, count) for a quick message. On the server, for real: guards first (role, agency), Multer stops at 10 MB (413), then we read the first bytes (magic numbers) to know whether it is really JPG, PNG, WEBP or PDF (the name and the mimetype can lie), then 5 MB for photos, the per-property limits, then a random UUID file name.
 
-9. **Why is the image file route public? Isn't that a hole?**
-   An `<img>` tag can't send a Bearer header. The names are random UUIDs (impossible to guess), only names we generated are accepted, and `sendFile` is locked to the uploads folder. It is the same model as a public bucket with random keys. The alternatives are signed URLs or cookie auth.
+9. **Who can open a photo or a PDF?**
+   Only a logged-in user of the same agency. The route `GET /properties/:propertyId/images/:imageId/file` has `AuthenticationGuard` (401 without a token) and checks that the property is in `req.user.organizationId` (404 otherwise). Because `<img>` can't send a Bearer header, the frontend downloads the file with `apiFetch` and shows it through a `blob:` URL (`SecureImage`).
 
 10. **How is the cover chosen?**
-    The image with `display_order = 0`. The first upload gets 0. After a delete we renumber 0, 1, 2… in a transaction, so there is always a cover. The list query includes only `take: 1` image, ordered by `display_order`.
+    The **photo** (never a PDF: `ONLY_PHOTOS`) with `display_order = 0`. The first upload gets 0. After a delete we renumber 0, 1, 2… in a transaction, so there is always a cover. The list query includes only `take: 1` image, ordered by `display_order`.
 
 11. **How do filters and pagination work?**
     The query string is converted and validated by `QueryPropertyDto` (`@Type(() => Number)`). The service builds a Prisma `where` (`gte` / `lte` for the price range), an `orderBy`, and `skip = (page - 1) * limit`, `take = limit`. Postgres does the filtering, not the browser.
@@ -630,8 +687,63 @@ navigate(`/properties/${saved.id}`);                                 // 4. open 
     `apiFetch` gets a 401, calls `/auth/refresh` (httpOnly cookie), stores the new access token, and retries the same request once. If the refresh fails, the user is logged out.
 
 **Bonus questions:**
-- *Why Prisma (ORM)?* Typed queries generated from `schema.prisma`, no raw SQL strings (no injection), and migrations.
+- *Why Prisma (ORM)?* Typed queries generated from `schema.prisma`, values always sent as parameters (no injection), and migrations. The only raw SQL in the slice is the row lock `` tx.$queryRaw`SELECT id FROM properties WHERE id = ${propertyId}::uuid FOR UPDATE` ``: a *tagged template*, so `${propertyId}` is still sent as a parameter, not pasted into the SQL. Prisma has no "lock this row" method, so this one line is raw.
+- *Two users upload photos at the same time: can a property get 11 photos?* No. Count and insert run in one transaction that first locks the property row (`FOR UPDATE`); the second upload waits, then counts 10 and gets 400. Tested with 15 uploads at once: 10 accepted, 5 refused.
+- *Two users edit the same property at the same time?* The form sends the `updated_at` it loaded; the backend writes with one `UPDATE … WHERE updated_at = that value`. The first save wins, the second gets 409 "Someone else changed this property…" with a Reload button. Nobody's change is silently lost. Same if the property was archived while the form was open.
 - *Why `findFirst` and not `findUnique`?* `findUnique` only accepts unique columns (`id`). `findFirst` lets us add `organization_id` to the same condition.
 - *Why a fixed list of cities, and why check it in the backend if the form already uses a `<select>`?* Clean data (one spelling per city, so filters and stats work), and never trust the client: curl skips the form, so `@IsIn` answers 400.
 - *Why is `@Get('cities')` above `@Get(':propertyId')`?* Nest takes the first route that matches. `:propertyId` matches any word, so it would catch `cities` and `ParseUUIDPipe` would answer 400.
 - *How do you test without a database?* We replace `PrismaService` with a fake object (dependency injection makes that easy) and check the arguments it receives.
+
+---
+
+## 7. The "File upload and management" module
+
+### 7.1 Why files are not public any more
+Before, photos were served by `GET /properties/images/file/<uuid>.png` with **no login**. The names were random, but a URL can leak (browser history, a copied link, a screenshot, a former employee). Anyone with the link could open it, from any agency or without an account. That is an **IDOR** (Insecure Direct Object Reference): knowing an object's reference is enough to access it, with no check of *who* asks.
+
+Now the only way to get a file is `GET /properties/:propertyId/images/:imageId/file`:
+1. `AuthenticationGuard` → no or bad token = **401**.
+2. `ParseUUIDPipe` on both ids → `../` or garbage = **400**, before any query.
+3. `findFileName(propertyId, imageId, req.user.organizationId)`: the property must be in **my** agency, and the image must belong to **that** property → otherwise **404** (same answer as "doesn't exist", so nothing leaks).
+4. The file name comes from the **database row**, never from the URL, and is checked again with `SAFE_FILENAME`. `sendFile({ root: UPLOAD_DIR })` cannot leave the folder.
+
+Tests: `properties.controller.spec.ts` ("Photo files: token + same agency") runs the real `AuthenticationGuard` with real JWTs: no token → 401, other agency → 404, same agency → file sent.
+
+### 7.2 How `SecureImage` works (token → blob → object URL)
+An `<img src>` request is made by the browser itself: we can't add `Authorization: Bearer …` to it. So:
+```tsx
+const res = await apiFetch(src);          // 1. our own request, WITH the token (and refresh on 401)
+const blob = await res.blob();            // 2. the raw bytes of the image
+const url = URL.createObjectURL(blob);    // 3. a local "blob:" URL, only valid in this tab
+<img src={url} />                         // 4. now <img> can show it
+return () => URL.revokeObjectURL(url);    // 5. cleanup when src changes / component leaves (like free())
+```
+- While loading: a grey pulsing box. On error: an "image off" icon.
+- A `cancelled` flag ignores an answer that arrives after the component is gone (no state update on a dead component).
+- If `src` is already a `blob:` URL (a local preview in the forms), it is shown as is.
+- PDFs use the same idea: `downloadFile` (a hidden `<a download>` clicked by code) and `openFile` (a new tab opened **inside the click**, so it is not blocked as a pop-up, then pointed at the blob URL).
+
+### 7.3 Why `XMLHttpRequest` for the progress bar
+`fetch()` has no event for "how many bytes are sent so far". `XMLHttpRequest` has: `xhr.upload.onprogress` gives `loaded` and `total`, so `percent = loaded / total * 100`. We use it **only** for the upload request (`postWithProgress` in `property.ts`), with:
+- the same `Authorization: Bearer <token>` header (token from `useAuth()`), and `withCredentials = true` like `apiFetch`;
+- on **401**: one `refreshAccessToken()` and one retry (access tokens live 15 min); if it is still 401 → `"Your session expired…"`, the upload stops, nothing fails silently.
+
+`UploadProgress` shows "Uploading photos 2/3 · house.jpg" and a bar with the real percent.
+
+### 7.4 Server-side validation by content, not only by extension
+The browser sends a name (`house.png`) and a mimetype (`image/png`): both are just text the client chose, so curl can lie. The server reads the **first bytes** of the file (magic numbers): JPG `FF D8 FF`, PNG `89 50 4E 47 0D 0A 1A 0A`, WEBP `RIFF....WEBP`, PDF `%PDF-`. An HTML/JS file renamed to `.png` or `.pdf` is refused (400). The saved file gets **our** extension (from the bytes) and a random UUID name, so the extension on disk is always true.
+The browser check (`pickPhotos`, `checkPdf`) is only for a fast message; the server check is the real one.
+
+### 7.5 File upload module checklist
+
+| Subject point | Where in the code |
+|---|---|
+| Multiple file types (images, documents) | Photos JPG/PNG/WEBP + PDF documents: `detectFileType` (backend), `PropertyImages` / `PhotoPicker` (photos), `PropertyDocuments` (PDFs) |
+| Client-side validation (type, size, format) | `pickPhotos` (type, 5 MB, 10 max) and `checkPdf` (PDF, 10 MB, 3 max) in `property.ts`; `accept=` on the inputs |
+| Server-side validation (type, size, format) | Multer 10 MB limit (413), `detectFileType` magic bytes (400), 5 MB for photos (413), 10 photos / 3 PDFs per property (400) in `property-images.service.ts` |
+| Secure storage with access control | Random UUID names outside any public folder; `GET /properties/:propertyId/images/:imageId/file` with `AuthenticationGuard` + agency check (`findFileName`); `@ROLES('owner','moderator')` for upload / delete; tests in `properties.controller.spec.ts` |
+| File preview | Photos: `SecureImage` (saved photos) and `blob:` previews before upload; PDFs: icon + "Open" in the browser's PDF viewer (`openFile`) |
+| Progress indicators | `uploadFile` (`XMLHttpRequest` + `xhr.upload.onprogress`) + `UploadProgress` ("Uploading photos 2/3" + %), on the create form, the edit photos and the edit PDFs |
+| Delete uploaded files | `DELETE /properties/:propertyId/images/:imageId` (row + file on disk, renumber); trash buttons in `PropertyImages` and `PropertyDocuments` |
+
