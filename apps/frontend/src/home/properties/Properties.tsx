@@ -9,7 +9,7 @@ import { Spinner } from "../../organization/componenets/Spinner";
 import { StateCard } from "./StateCard";
 import { SecureImage } from "./SecureImage";
 import { AlertCircle, Bath, BedDouble, Building2, ChevronLeft, ChevronRight, Maximize, Plus, SearchX } from "lucide-react";
-import { badgeClass, btnPrimaryClass, btnSecondaryClass, cardClass, inputClass, pageClass, pageInnerClass, subtitleClass, titleClass } from "./ui";
+import { badgeClass, btnPrimaryClass, btnSecondaryClass, cardClass, fieldErrorClass, inputClass, pageClass, pageInnerClass, subtitleClass, titleClass } from "./ui";
 
 
 // onRestore is only given on the Hidden tab, for owner / moderator
@@ -87,47 +87,55 @@ export const Properties = () => {
         loadCities();
     }, [retry]);
 
-    useEffect(() => {
-        const load = async () => {
+    // Min price bigger than max price: no request (the backend would answer 400), a message instead
+    const priceError = minPrice !== "" && maxPrice !== "" && Number(minPrice) > Number(maxPrice)
+        ? "Min price must be lower than max price" : "";
 
-                try {
-                    const params = new URLSearchParams();
-                    if (city) params.set("city", city);
-                    if (listingType) params.set("listing_type", listingType);
-                    if (sort) params.set("sort", sort);
-                    if (property_type) params.set("property_type", property_type);
-                    if (bedrooms) params.set("bedrooms", bedrooms);
-                    if (maxPrice) params.set("maxPrice", maxPrice);
-                    if (minPrice) params.set("minPrice", minPrice);
-                    // Without status, the backend returns every status except "hidden"
-                    if (showHidden) params.set("status", "hidden");
-                    params.set("page", String(page));
-                    params.set("limit", String(limit));
-                    const res = await apiFetch(`/properties?${params}`);
-                    if (!res.ok)
-                    {
-                        throw new Error("Failed to load properties")
-                    }
-                    const data = await res.json();
-                    setProperties(data)
-                    if (data.length < limit){
-                        setHasnext(false);
-                    }else {
-                        params.set("page", String(page + 1));
-                        const nextRes = await apiFetch(`/properties?${params}`);
-                        const nextData = nextRes.ok ? await nextRes.json() : [];
-                        setHasnext(nextData.length > 0);
-                    }
-                    setError(false)
-                } catch{
-                    setProperties([]);   // remove cards l9dam
-                    setError(true);
-                    setHasnext(false);
+    useEffect(() => {
+        if (priceError) return;
+        // Typing "150000" in Min price starts 6 requests. If an old one answers last,
+        // it must not replace the newest list: `ignore` becomes true when the filters change.
+        let ignore = false;
+        const load = async () => {
+            try {
+                const params = new URLSearchParams();
+                if (city) params.set("city", city);
+                if (listingType) params.set("listing_type", listingType);
+                if (sort) params.set("sort", sort);
+                if (property_type) params.set("property_type", property_type);
+                if (bedrooms) params.set("bedrooms", bedrooms);
+                if (maxPrice) params.set("maxPrice", maxPrice);
+                if (minPrice) params.set("minPrice", minPrice);
+                // Without status, the backend returns every status except "hidden"
+                if (showHidden) params.set("status", "hidden");
+                params.set("page", String(page));
+                params.set("limit", String(limit));
+                const res = await apiFetch(`/properties?${params}`);
+                if (!res.ok) throw new Error("Failed to load properties");
+                const data = await res.json();
+                // Is there a next page? Ask for it only when this page is full.
+                let next = false;
+                if (data.length === limit) {
+                    params.set("page", String(page + 1));
+                    const nextRes = await apiFetch(`/properties?${params}`);
+                    const nextData = nextRes.ok ? await nextRes.json() : [];
+                    next = nextData.length > 0;
                 }
-                setLoading(false);
-            };
-            load();
-    }, [city, listingType, sort, property_type, bedrooms, maxPrice, minPrice, page, retry, showHidden])
+                if (ignore) return; // the filters changed meanwhile: a newer request will answer
+                setProperties(data);
+                setHasnext(next);
+                setError(false);
+            } catch {
+                if (ignore) return;
+                setProperties([]);   // remove cards l9dam
+                setError(true);
+                setHasnext(false);
+            }
+            setLoading(false);
+        };
+        load();
+        return () => { ignore = true; };
+    }, [city, listingType, sort, property_type, bedrooms, maxPrice, minPrice, page, retry, showHidden, priceError])
     const handleRestore = async (id: string) => {
         const restored = await restoreProperty(id).catch(() => null);
         if (restored) {
@@ -169,8 +177,8 @@ export const Properties = () => {
                     {/* Filters card: tabs on top, then the selects (like the CRM leads table) */}
                     <section className={cardClass}>
                         <div className="flex flex-wrap gap-2">
-                            <button className={tabClass(!showHidden)} onClick={() => switchTab(false)}>Active</button>
-                            <button className={tabClass(showHidden)} onClick={() => switchTab(true)}>Hidden</button>
+                            <button className={tabClass(!showHidden)} aria-pressed={!showHidden} onClick={() => switchTab(false)}>Active</button>
+                            <button className={tabClass(showHidden)} aria-pressed={showHidden} onClick={() => switchTab(true)}>Hidden</button>
                         </div>
                         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             <select aria-label="City" className={inputClass()} value={city} onChange={(e) => {setCity(e.target.value); setPage(1);}}>
@@ -208,22 +216,25 @@ export const Properties = () => {
                                 <option value="4">4+</option>
                             </select>
 
-                            <input type="number" placeholder="Min price" aria-label="Min price"
-                                    className={inputClass()}
+                            <input type="number" min="0" placeholder="Min price" aria-label="Min price"
+                                    aria-invalid={!!priceError} aria-describedby={priceError ? "price-error" : undefined}
+                                    className={inputClass(!!priceError)}
                                     value={minPrice} onChange={(e) => {
                                         if (Number(e.target.value) >= 0) {setMinPrice(e.target.value); setPage(1);}
                                     }}/>
-                            <input type="number" placeholder="Max price" aria-label="Max price"
-                                    className={inputClass()}
+                            <input type="number" min="0" placeholder="Max price" aria-label="Max price"
+                                    aria-invalid={!!priceError} aria-describedby={priceError ? "price-error" : undefined}
+                                    className={inputClass(!!priceError)}
                                     value={maxPrice} onChange={(e) => {
                                         if (Number(e.target.value) >= 0) {setMaxPrice(e.target.value);setPage(1);}
                                     }}/>
                         </div>
+                        {priceError && <p id="price-error" role="alert" className={fieldErrorClass}>{priceError}</p>}
                     </section>
 
                     {loading && <Spinner />}
 
-                    {!loading && !error && properties.length === 0 && hasFilters && (
+                    {!loading && !error && !priceError && properties.length === 0 && hasFilters && (
                         <StateCard icon={<SearchX size={30} />} title="No properties match" text="Try changing or clearing your filters.">
                             <button onClick={() => { setCity(""); setListingType(""); setProperty_Type(""); setBedrooms(""); setMaxPrice(""); setMinPrice(""); setPage(1);}} className={btnPrimaryClass}>
                                 Clear all filters
@@ -245,7 +256,7 @@ export const Properties = () => {
                         </StateCard>
                     )}
 
-                    {properties.length > 0 && (
+                    {properties.length > 0 && !priceError && (
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
                             {properties.map((p) => (
                                 <PropertyCard
