@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PropertiesService } from './properties.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ConflictException } from '@nestjs/common';
 
 // We never touch a real database in these tests: PrismaService is replaced
 // by a small fake that keeps properties in an array.
@@ -13,6 +14,8 @@ const rows = [
     { id: 'p-a2', organization_id: AGENCY_A, title: 'A old flat', city: 'Agadir', status: 'hidden' },
     { id: 'p-b1', organization_id: AGENCY_B, title: 'B riad', city: 'Fes', status: 'available' },
 ];
+
+let nextUpdateManyCount = 1;
 
 // Only what the service uses. findFirst / findMany filter on id, organization_id and a simple status.
 function makeFakePrisma() {
@@ -27,6 +30,8 @@ function makeFakePrisma() {
             findMany: jest.fn(async ({ where }: any) => rows.filter((r) => matches(r, where))),
             create: jest.fn(async ({ data }: any) => ({ id: 'new', ...data })),
             update: jest.fn(async ({ where, data }: any) => ({ ...rows.find((r) => r.id === where.id), ...data })),
+            // count 0 when the row "changed since" (the test decides with nextUpdateManyCount)
+            updateMany: jest.fn(async () => ({ count: nextUpdateManyCount })),
         },
     };
 }
@@ -36,6 +41,7 @@ describe('PropertiesService', () => {
     let prisma: ReturnType<typeof makeFakePrisma>;
 
     beforeEach(async () => {
+        nextUpdateManyCount = 1;
         prisma = makeFakePrisma();
         const module: TestingModule = await Test.createTestingModule({
             providers: [PropertiesService, { provide: PrismaService, useValue: prisma }],
@@ -131,6 +137,7 @@ describe('PropertiesService', () => {
         it('update of another agency property returns null and changes nothing', async () => {
             expect(await service.update({ title: 'hacked' }, 'p-b1', AGENCY_A)).toBeNull();
             expect(prisma.properties.update).not.toHaveBeenCalled();
+            expect(prisma.properties.updateMany).not.toHaveBeenCalled();
         });
 
         it('archive of another agency property returns null and changes nothing', async () => {
@@ -141,6 +148,30 @@ describe('PropertiesService', () => {
         it('archive of own property sets status hidden (nothing is deleted)', async () => {
             const archived = await service.archive('p-a1', AGENCY_A);
             expect(archived?.status).toBe('hidden');
+        });
+    });
+
+    describe('two users editing at the same time (update)', () => {
+        const lastUpdateManyArgs = () => (prisma.properties.updateMany.mock.calls.at(-1) as any)[0];
+
+        it('the write is ONE updateMany filtered by id AND organization', async () => {
+            await service.update({ title: 'New' }, 'p-a1', AGENCY_A);
+            expect(lastUpdateManyArgs().where).toEqual({ id: 'p-a1', organization_id: AGENCY_A });
+            expect(lastUpdateManyArgs().data.title).toBe('New');
+        });
+
+        it('with expected_updated_at: only matches the version the form was loaded with', async () => {
+            await service.update({ title: 'New', expected_updated_at: '2026-01-01T10:00:00.123Z' }, 'p-a1', AGENCY_A);
+            const { where, data } = lastUpdateManyArgs();
+            expect(where.updated_at.gte.toISOString()).toBe('2026-01-01T10:00:00.123Z');
+            expect(where.updated_at.lt.toISOString()).toBe('2026-01-01T10:00:00.124Z');
+            expect(data.expected_updated_at).toBeUndefined(); // never sent to Prisma as a column
+        });
+
+        it('property changed since the form was loaded -> 409 Conflict', async () => {
+            nextUpdateManyCount = 0;
+            await expect(service.update({ title: 'Old form', expected_updated_at: '2026-01-01T10:00:00.000Z' }, 'p-a1', AGENCY_A))
+                .rejects.toThrow(ConflictException);
         });
     });
 });
