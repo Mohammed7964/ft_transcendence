@@ -51,8 +51,9 @@ export class UsersService {
   }
 
   async findUserbyEmail(email: string) {
+    const lowercaseEmail = email.trim().toLowerCase()
     const user = await this.prisma.users.findUnique({
-      where: { email },
+      where: { email:lowercaseEmail },
     });
     return user;
   }
@@ -220,9 +221,10 @@ export class UsersService {
     lastName: string;
     googleId: string;
   }) {
+    const lowercaseEmail = d.email.trim().toLowerCase()
     return this.prisma.users.create({
       data: {
-        email: d.email,
+        email: lowercaseEmail,
         first_name: d.firstName,
         last_name: d.lastName,
         google_id: d.googleId,

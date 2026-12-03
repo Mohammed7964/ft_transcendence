@@ -14,7 +14,6 @@ import { Body, UnauthorizedException } from '@nestjs/common';
 import { SignUpDto } from '../dtos/signup.dto';
 import { AuthService } from './auth.service';
 import { LoginDTO } from '../dtos/login.dto';
-import { refreshTokenDto } from '../dtos/refreshToken.dto';
 import { changePasswordDto } from '../dtos/changePassword.dto';
 import { AuthenticationGuard } from '../guards/authentication.guard';
 import { forgotPasswordDto } from '../dtos/forgotpass.dto';
@@ -27,7 +26,13 @@ import { OnboardingGuard } from '../guards/onbording.guard';
 import { OnboardingDto } from '../dtos/Onboarding.dto';
 import { TokensService } from '../tokens/tokens.service';
 import { ConfigService } from '@nestjs/config';
-import {GoogleAuthExceptionFilter} from "../auth/filters/google-auth.filter"
+import { GoogleAuthExceptionFilter } from '../auth/filters/google-auth.filter';
+import { AuthThrottlerGuard } from '../guards/authThrottler.guard';
+import { Throttle } from '@nestjs/throttler';
+
+// 5 attempts per 60 seconds
+const AUTH_LIMIT = { default: { limit: 5, ttl: 60_000 } };
+
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -35,11 +40,16 @@ export class AuthController {
     private token: TokensService,
     private config: ConfigService,
   ) {}
+
+  @UseGuards(AuthThrottlerGuard)
+  @Throttle(AUTH_LIMIT)
   @Post('sign-up')
   async signUp(@Body() SignUpData: SignUpDto) {
     return this.auth.signup(SignUpData);
   }
 
+  @UseGuards(AuthThrottlerGuard)
+  @Throttle(AUTH_LIMIT)
   @Post('login')
   async login(
     @Body() LogInData: LoginDTO,
@@ -54,6 +64,9 @@ export class AuthController {
     this.auth.setRefreshCookie(res, result.refreshToken);
     return { accessToken: result.accessToken };
   }
+
+  @UseGuards(AuthThrottlerGuard)
+  @Throttle(AUTH_LIMIT)
   @Post('2fa/verify')
   @HttpCode(HttpStatus.OK)
   async verify2fa(
@@ -67,6 +80,7 @@ export class AuthController {
     this.auth.setRefreshCookie(res, refreshToken);
     return { accessToken };
   }
+
   @UseGuards(AuthenticationGuard)
   @Post('2fa/enable')
   @HttpCode(HttpStatus.OK)
@@ -80,20 +94,22 @@ export class AuthController {
   async disableTwoFa(@Req() req: any) {
     return this.auth.disableTwoFa(req.user.sub);
   }
+
+  @UseGuards(AuthThrottlerGuard)
+  @Throttle(AUTH_LIMIT)
   @Post('2fa/resend')
   @HttpCode(HttpStatus.OK)
   async resendOtp(@Body() resendData: resendOtpDto) {
     return this.auth.resendOtp(resendData.tempToken);
   }
+
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  async refreshToken(
-    @Req() req: any,
-  ) {
+  async refreshToken(@Req() req: any) {
     const getRefreshToken = req.cookies?.refreshToken;
     if (!getRefreshToken) throw new UnauthorizedException('No refresh token');
-    const accessToken  = await this.auth.refreshToken(getRefreshToken);
-    return accessToken ;
+    const accessToken = await this.auth.refreshToken(getRefreshToken);
+    return accessToken;
   }
 
   @UseGuards(AuthenticationGuard)
@@ -106,6 +122,8 @@ export class AuthController {
     };
   }
 
+  @UseGuards(AuthThrottlerGuard)
+  @Throttle(AUTH_LIMIT)
   @Post('forgot-password')
   async forgotPassword(@Body() emailDto: forgotPasswordDto) {
     const { email } = emailDto;
@@ -113,6 +131,8 @@ export class AuthController {
     return this.auth.forgotPassword(email);
   }
 
+  @UseGuards(AuthThrottlerGuard)
+  @Throttle(AUTH_LIMIT)
   @Post('reset-password')
   async resetPassword(@Body() ResetPasswdDataDto: ResetPasswdDto) {
     const { NewPassword, reset_token } = ResetPasswdDataDto;
@@ -126,12 +146,13 @@ export class AuthController {
     const userid = req.user.sub;
     return this.auth.logout(userid, res);
   }
+
   @UseGuards(GoogleAuthGuard)
   @Get('google/login')
   async googleLogin() {
     return { message: 'Google login endpoint' };
   }
-  
+
   @UseGuards(GoogleAuthGuard)
   @UseFilters(GoogleAuthExceptionFilter)
   @Get('google/callback')
@@ -146,7 +167,6 @@ export class AuthController {
       const refreshToken = this.token.generateRefreshToken(
         user.id,
         user.organization_id,
-  
       );
       await this.token.saveToken(refreshToken, user.id);
       this.auth.setRefreshCookie(res, refreshToken);

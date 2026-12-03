@@ -16,6 +16,7 @@ import { LeadsModule } from './leads/leads.module';
 import { OtpService } from './otp/otp.service';
 import { OtpModule } from './otp/otp.module';
 import { WhatsappIntegrationModule } from './whatsapp-integration/whatsapp-integration.module';
+import { ThrottlerModule } from "@nestjs/throttler";
 @Module({
   controllers: [AppController],
   providers: [AppService, OrganizationService, OtpService],
@@ -27,7 +28,10 @@ import { WhatsappIntegrationModule } from './whatsapp-integration/whatsapp-integ
       isGlobal: true,
       envFilePath: '.env'
     }),
-
+    ThrottlerModule.forRoot({
+      throttlers: [{ name: "default", ttl: 60_000, limit: 50 }],
+      errorMessage: "Too many attempts. Please try again in a minute.",
+    }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

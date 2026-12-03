@@ -8,9 +8,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StaffUserDto } from '../dtos/StaffUserDto';
 import * as bcrypt from 'bcrypt';
 import { AssignableRole, ROLES } from '../decorator/roles.decorator';
+import { UsersService } from '../users/users.service';
 @Injectable()
 export class OrganizationService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService,private userService:UsersService) {}
   async getOrganizationById(id: string) {
     return this.prisma.organizations.findFirst({
       where: {
@@ -63,8 +64,12 @@ export class OrganizationService {
       message: 'User has been Deleted',
     };
   }
-  async addUserToOrganization(StaffUser: StaffUserDto, orgId: string,UserRole:string) {
+  async addUserToOrganization(StaffUser: StaffUserDto, orgId: string,userId:string) {
 
+    const User = await this.userService.findUserbyId(userId);
+    if(!User)
+      throw new NotFoundException('User not Found To Do This Action')
+    const UserRole = User.role;
     const { firstName, lastName, email, phone, password } = StaffUser;
     const role: AssignableRole = StaffUser.role ?? 'staff';
     const useremail = await this.prisma.users.findFirst({
