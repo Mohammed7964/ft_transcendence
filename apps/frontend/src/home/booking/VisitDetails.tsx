@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { X, CalendarClock, Ban, Loader2 } from "lucide-react";
-import { formatDate, formatTime, isCancelled, dateKey } from "./bookingHelpers";
+import {
+  formatDate,
+  formatTime,
+  isCancelled,
+  dateKey,
+  getZonedTimeParts,
+} from "./bookingHelpers";
 import { CustomDatePicker } from "./CustomDatePicker";
 import { CustomTimePicker } from "./CustomTimePicker";
 import type { Visit } from "./bookingApi";
@@ -25,12 +31,17 @@ export function VisitDetails({
 
   const now = new Date();
   const todayStr = dateKey(now);
-  const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const currentTime = getZonedTimeParts(now);
+
+  const currentHHMM =
+    `${String(currentTime.hour).padStart(2, "0")}:` +
+    `${String(currentTime.minute).padStart(2, "0")}`;
   const minTimeForSelectedDate = rescheduleDate === todayStr ? currentHHMM : undefined;
 
   const isPastDateTime =
-    Boolean(rescheduleDate && rescheduleTime) &&
-    new Date(`${rescheduleDate}T${rescheduleTime}`) <= now;
+  Boolean(rescheduleDate && rescheduleTime) &&
+  `${rescheduleDate}T${rescheduleTime}` <=
+    `${dateKey(now)}T${currentHHMM}`;
 
   const handleRescheduleSubmit = () => {
     if (!rescheduleDate || !rescheduleTime || isPastDateTime) return;
