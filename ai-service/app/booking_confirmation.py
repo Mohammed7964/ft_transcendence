@@ -41,9 +41,9 @@ async def confirm_booking(confirmation: BookingConfirmation) -> ChatResult:
         raise HTTPException(409, 'This slot is no longer available')
     duration = (datetime.fromisoformat(slot['ends_at'].replace('Z', '+00:00')) - confirmation.starts_at).total_seconds() / 60
     # Keep this learning MVP at 30 minutes, matching the default booking duration.
-    if duration != 30:
-        raise HTTPException(409, 'This MVP currently supports 30-minute visits')
-    data = confirmation.model_dump(mode='json', exclude={'confirmed_by_customer', 'visit_id'})
+    if duration != 60:
+        raise HTTPException(409, 'This MVP currently supports 60-minute visits')
+    data = confirmation.model_dump(mode='json', exclude={'confirmed_by_customer'})
     data.update(lead_id=current.customer.lead_id, contact_id=current.customer.contact_id)
     if confirmation.visit_id:
         visits = await upcoming_visits(confirmation.property_id)

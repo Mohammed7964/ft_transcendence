@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Clock3, Plus, Save, Trash2, RotateCcw, Loader2, CalendarOff } from "lucide-react";
+import { Check, Clock3, Plus, Save, Trash2, RotateCcw, Loader2, CalendarOff, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../../auth/AuthContext";
 import { createException, deleteException, fetchExceptions, fetchWeeklyAvailability, saveWeeklyAvailability } from "./availabilityApi";
@@ -8,8 +8,6 @@ import { CustomSelect } from "../booking/CustomSelect";
 import { CustomDatePicker } from "../booking/CustomDatePicker";
 import { CustomTimePicker } from "../booking/CustomTimePicker";
 import { weeklyRulesSchema, exceptionSchema } from "./availabilitySchemas"
-import { FiRefreshCw } from "react-icons/fi";
-import { visitSchema } from "./visitSchema"
 
 const DURATION_OPTIONS = [
   { value: 60, label: "60 minutes" },
@@ -216,7 +214,7 @@ export const Availability = () => {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] p-4 text-[#0f172a] sm:p-8">
-      <div className="mx-auto max-w-[1180px] space-y-5">
+      <div className="mx-auto max-w-295 space-y-5">
         <header>
           <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
             <span>Scheduling &amp; Agent Dispatch</span>
@@ -333,7 +331,10 @@ export const Availability = () => {
                 setRules(savedRules);
                 setMessage(null);
                 setError(null);
-                toast("Changes reset", { icon: "↩️", position: "top-right" });
+                toast("Changes reset", {
+                icon: <RefreshCw size={14} className="animate-[spin_0.6s_ease-in-out_1]" />,
+                position: "top-right",
+              });
               }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 shadow-2xs transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 active:scale-95"
             >

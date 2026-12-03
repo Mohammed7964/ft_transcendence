@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motivation letter — Mohammed El Baddi</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-family: "Liberation Serif", Georgia, "Times New Roman", serif;
+    font-size: 10.3pt;
+    line-height: 1.4;
+    color: #1b1b1b;
+    padding: 15mm 19mm 13mm 19mm;
+  }
+  .sender { font-size: 9.6pt; color: #333; margin-bottom: 10pt; }
+  .sender b { font-size: 11pt; color: #17293f; }
+  .to { font-size: 9.6pt; color: #333; margin-bottom: 10pt; }
+  .meta { font-size: 9.6pt; color: #444; margin-bottom: 11pt; }
+  .subject { font-weight: 700; margin-bottom: 9pt; color: #17293f; }
+  p { margin: 0 0 6.5pt 0; text-align: justify; }
+  .sign { margin-top: 9pt; }
+  .sign .name { font-weight: 700; color: #17293f; }
+  .sign .line { font-size: 9.6pt; color: #444; }
+</style>
+</head>
+<body>
+
+<div class="sender">
+  <b>Mohammed El Baddi</b><br>
+  [City, Morocco] · [phone]<br>
+  mohammedelbaddi71@gmail.com · [linkedin.com/in/…] · [github.com/…]
+</div>
+
+<div class="to">
+  Korpor — Human Resources<br>
+  hr@korpor.com
+</div>
+
+<div class="meta">[City], 1 December 2026</div>
+
+<div class="subject">Application — Final-year project (PFE): Rameau</div>
+
+<p>Dear Korpor team,</p>
+
+<p>
+  I am a final-year student at 1337, the 42 Network campus in Morocco, and I am applying for the PFE subject
+  <b>Rameau</b>: an AI agent that updates an application from a plain-language request, with the owner approving every
+  change before it goes live. Of the three subjects you have opened, this is the one I would most like to spend four to
+  six months on, because it sits exactly where my last project forced me to think hardest.
+</p>
+
+<p>
+  In <i>ft_transcendence</i>, our final team project, we built an AI-powered real-estate CRM: a React and TypeScript
+  front end, a NestJS backend over PostgreSQL, and a Gemini assistant reachable from WhatsApp. I owned the booking and
+  availability module, but the part that changed how I think about agents was the assistant itself. Making it answer
+  questions was the easy half. The half that mattered was making it <i>act</i> — search real listings, read real
+  availability, create a real visit — without ever letting it do something the customer had not explicitly agreed to.
+  We ended up with a two-step flow: the agent proposes a numbered slot, and nothing is written until the customer sends
+  a matching confirmation code. On confirmation the server re-reads the property and the slot and rejects the write if
+  anything moved in between. The model is treated as an untrusted proposer; the backend decides.
+</p>
+
+<p>
+  That is the same shape as Rameau's approval gate, one layer up: a plain-language request becomes a concrete change to
+  a codebase, and the owner must be able to see what will change, understand it, and say yes or no before it reaches
+  production. I expect the interesting problems to be the ones I met at a smaller scale — producing a change that is
+  reviewable rather than merely plausible, keeping a readable diff and a reversible history, re-validating the target
+  state at the moment of application instead of trusting what was true when the request was made, and making failure
+  explicit rather than silently half-applied.
+</p>
+
+<p>
+  On your stack I already work with React, TypeScript, PostgreSQL, validated APIs and Docker, and I am used to code
+  review and pull requests rather than committing straight to main. Go, Valkey and GitLab CI/CD are the parts I would
+  be learning rather than claiming; I am comfortable in typed backend code, containers and pipelines, and I would aim
+  to be productive in Go early instead of defending a gap. What I bring from day one is the habit of finishing
+  features end to end — schema, API, validation, UI, tests, notes — and asking what happens when the happy path breaks.
+</p>
+
+<p>
+  I am available for a four to six month internship from 1 February 2027 and glad to work on site in Tunisia with the
+  team. My CV is attached. I would welcome the chance to walk you through the booking module and the confirmation flow,
+  and to hear how Rameau should behave when an owner rejects a change and asks for a different one.
+</p>
+
+<p>Thank you for your time and for considering my application.</p>
+
+<div class="sign">
+  <p style="margin-bottom:4pt">Yours sincerely,</p>
+  <div class="name">Mohammed El Baddi</div>
+  <div class="line">mohammedelbaddi71@gmail.com · [phone]</div>
+</div>
+
+</body>
+</html>
