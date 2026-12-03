@@ -11,7 +11,7 @@ import { QueryPropertyDto } from './query-property.dto';
 // 1) plainToInstance turns the JSON into a DTO object, 2) validate() runs the decorators.
 // whitelist + forbidNonWhitelisted = unknown fields are an error (like in main.ts).
 async function errorsFor(dtoClass: any, body: object) {
-    const dto = plainToInstance(dtoClass, body);
+    const dto: object = plainToInstance(dtoClass, body as Record<string, unknown>);
     const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
     return errors.map((e) => e.property); // names of the invalid fields
 }
