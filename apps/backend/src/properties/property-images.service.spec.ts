@@ -18,7 +18,7 @@ const PDF_BYTES = Buffer.from('%PDF-1.7\n%...', 'ascii');
 const fileOf = (buffer: Buffer, size = buffer.length) => ({ originalname: 'photo.png', mimetype: 'image/png', size, buffer });
 
 function makeFakePrisma(imageCount = 0) {
-    return {
+    const prisma = {
         // property p-a1 belongs to agency A only
         properties: {
             findFirst: jest.fn(async ({ where }: any) =>
@@ -35,8 +35,12 @@ function makeFakePrisma(imageCount = 0) {
             delete: jest.fn(async () => ({})),
             update: jest.fn(),
         },
-        $transaction: jest.fn(async () => []),
+        // Interactive transaction: the service gets a "tx" client; here tx = this same fake
+        $transaction: jest.fn(async (work: any) => work(prisma)),
+        // lockProperty(): SELECT ... FOR UPDATE
+        $queryRaw: jest.fn(async () => []),
     };
+    return prisma;
 }
 
 describe('detectFileType (checks the real bytes)', () => {
@@ -110,6 +114,26 @@ describe('PropertyImagesService', () => {
         expect(await service.remove('p-a1', 'img-1', AGENCY_A)).not.toBeNull();
         expect(prisma.property_images.delete).toHaveBeenCalledWith({ where: { id: 'img-1' } });
         expect(prisma.$transaction).toHaveBeenCalled();
+        expect(prisma.$queryRaw).toHaveBeenCalled(); // property row locked first
+    });
+
+    it('upload: locks the property row BEFORE counting (two uploads at once cannot pass the limit)', async () => {
+        const prisma = makeFakePrisma(0);
+        await new PropertyImagesService(prisma as any).upload('p-a1', AGENCY_A, fileOf(PNG_BYTES));
+        expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+        const lockOrder = prisma.$queryRaw.mock.invocationCallOrder[0];
+        const countOrder = prisma.property_images.count.mock.invocationCallOrder[0];
+        expect(lockOrder).toBeLessThan(countOrder);
+        // the SQL really asks for a row lock
+        const sqlParts: string[] = (prisma.$queryRaw.mock.calls[0] as any)[0];
+        expect(sqlParts.join('?')).toContain('FOR UPDATE');
+    });
+
+    it('upload: limit reached inside the transaction -> the file written on disk is removed', async () => {
+        const { unlink } = jest.requireMock('fs/promises');
+        const service = new PropertyImagesService(makeFakePrisma(MAX_IMAGES_PER_PROPERTY) as any);
+        await expect(service.upload('p-a1', AGENCY_A, fileOf(PNG_BYTES))).rejects.toThrow(BadRequestException);
+        expect(unlink).toHaveBeenCalledTimes(1);
     });
 
     it('upload: a PDF is accepted, saved as <uuid>.pdf and counted with the PDFs only', async () => {

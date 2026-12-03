@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, PayloadTooLargeException } from '@nest
 import { randomUUID } from 'crypto';
 import { mkdir, unlink, writeFile } from 'fs/promises';
 import { basename, join } from 'path';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Files are saved on the backend's disk, in <backend folder>/uploads/properties/.
@@ -70,31 +71,38 @@ export class PropertyImagesService {
         // Multer already stops at 10 MB; photos have a smaller limit (5 MB)
         if (file.size > (isPdf ? MAX_PDF_SIZE : MAX_IMAGE_SIZE))
             throw new PayloadTooLargeException(isPdf ? 'A PDF must be 10 MB max' : 'A photo must be 5 MB max');
-        // Photos and PDFs are counted (and ordered) separately
-        const count = await this.prisma.property_images.count({
-            where: { property_id: propertyId, ...(isPdf ? ONLY_PDFS : ONLY_PHOTOS) },
-        });
-        if (isPdf && count >= MAX_PDFS_PER_PROPERTY)
-            throw new BadRequestException(`A property can have at most ${MAX_PDFS_PER_PROPERTY} PDFs`);
-        if (!isPdf && count >= MAX_IMAGES_PER_PROPERTY)
-            throw new BadRequestException(`A property can have at most ${MAX_IMAGES_PER_PROPERTY} images`);
-
         // Random name: never use the user's file name on disk.
         const filename = `${randomUUID()}.${extension}`;
         await mkdir(UPLOAD_DIR, { recursive: true });
         await writeFile(join(UPLOAD_DIR, filename), file.buffer);
         try {
-            return await this.prisma.property_images.create({
-                data: {
-                    property_id: propertyId,
-                    // Only the file name is saved. The file is read back through the
-                    // protected route GET /properties/:propertyId/images/:imageId/file.
-                    image_url: filename,
-                    display_order: count, // 0 for the first photo = the cover (PDFs have their own 0, 1, 2)
-                },
+            // One transaction = count + insert happen "together".
+            // lockProperty() makes a 2nd upload (or delete) of the SAME property wait
+            // until this one is finished, so two uploads at the same time can't both
+            // see "9 photos" and end with 11, and two photos never get the same order.
+            return await this.prisma.$transaction(async (tx) => {
+                await lockProperty(tx, propertyId);
+                // Photos and PDFs are counted (and ordered) separately
+                const count = await tx.property_images.count({
+                    where: { property_id: propertyId, ...(isPdf ? ONLY_PDFS : ONLY_PHOTOS) },
+                });
+                if (isPdf && count >= MAX_PDFS_PER_PROPERTY)
+                    throw new BadRequestException(`A property can have at most ${MAX_PDFS_PER_PROPERTY} PDFs`);
+                if (!isPdf && count >= MAX_IMAGES_PER_PROPERTY)
+                    throw new BadRequestException(`A property can have at most ${MAX_IMAGES_PER_PROPERTY} images`);
+                return tx.property_images.create({
+                    data: {
+                        property_id: propertyId,
+                        // Only the file name is saved. The file is read back through the
+                        // protected route GET /properties/:propertyId/images/:imageId/file.
+                        image_url: filename,
+                        display_order: count, // 0 for the first photo = the cover (PDFs have their own 0, 1, 2)
+                    },
+                });
             });
         } catch (error) {
-            await unlink(join(UPLOAD_DIR, filename)).catch(() => {}); // DB failed: don't keep an orphan file
+            // Limit reached or DB failed: don't keep an orphan file on disk
+            await unlink(join(UPLOAD_DIR, filename)).catch(() => {});
             throw error;
         }
     }
@@ -123,33 +131,43 @@ export class PropertyImagesService {
         const property = await this.findProperty(propertyId, organizationId);
         if (!property)
             return null;
-        // property_id in the where: an image id from another property (or agency) is not found
-        const image = await this.prisma.property_images.findFirst({
-            where: { id: imageId, property_id: propertyId },
+        // Same lock as upload(): delete + renumber can't mix with an upload running at the same time
+        const image = await this.prisma.$transaction(async (tx) => {
+            await lockProperty(tx, propertyId);
+            // property_id in the where: an image id from another property (or agency) is not found
+            const found = await tx.property_images.findFirst({
+                where: { id: imageId, property_id: propertyId },
+            });
+            if (!found)
+                return null;
+            await tx.property_images.delete({ where: { id: imageId } });
+            await renumber(tx, propertyId, found.image_url.endsWith('.pdf'));
+            return found;
         });
         if (!image)
             return null;
-        await this.prisma.property_images.delete({ where: { id: imageId } });
-        await this.renumber(propertyId, image.image_url.endsWith('.pdf'));
         // basename() keeps only the file name part, so the path always stays inside UPLOAD_DIR
         await unlink(join(UPLOAD_DIR, basename(image.image_url))).catch(() => {}); // already gone = fine
         return image;
     }
+}
 
-    // After a delete, give the photos (or the PDFs) the orders 0, 1, 2... again,
-    // so there is always a photo with display_order 0 (the cover).
-    private async renumber(propertyId: string, pdfs: boolean) {
-        const images = await this.prisma.property_images.findMany({
-            where: { property_id: propertyId, ...(pdfs ? ONLY_PDFS : ONLY_PHOTOS) },
-            orderBy: [{ display_order: 'asc' }, { created_at: 'asc' }],
-        });
-        await this.prisma.$transaction(
-            images.map((image, index) =>
-                this.prisma.property_images.update({
-                    where: { id: image.id },
-                    data: { display_order: index },
-                }),
-            ),
-        );
-    }
+// The Prisma client given inside $transaction(async (tx) => ...)
+type Tx = Prisma.TransactionClient;
+
+// Lock the property row until the end of the transaction (SQL "SELECT ... FOR UPDATE").
+// Another transaction that wants the same lock waits; other properties are not blocked.
+async function lockProperty(tx: Tx, propertyId: string) {
+    await tx.$queryRaw`SELECT id FROM properties WHERE id = ${propertyId}::uuid FOR UPDATE`;
+}
+
+// After a delete, give the photos (or the PDFs) the orders 0, 1, 2... again,
+// so there is always a photo with display_order 0 (the cover).
+async function renumber(tx: Tx, propertyId: string, pdfs: boolean) {
+    const images = await tx.property_images.findMany({
+        where: { property_id: propertyId, ...(pdfs ? ONLY_PDFS : ONLY_PHOTOS) },
+        orderBy: [{ display_order: 'asc' }, { created_at: 'asc' }],
+    });
+    for (let index = 0; index < images.length; index++)
+        await tx.property_images.update({ where: { id: images[index].id }, data: { display_order: index } });
 }
