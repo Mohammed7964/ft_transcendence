@@ -29,7 +29,7 @@ export class GetWeeklyRulesService {
     if (!rules || rules.length === 0) {
       return {
         userId,
-        slotDuration: 30,
+        slotDuration: 60,
         isDefault: true,
         rules: [
           { dayOfWeek: 1, startTime: '09:00', endTime: '18:00' },
@@ -43,7 +43,7 @@ export class GetWeeklyRulesService {
 
     return {
       userId,
-      slotDuration: rules[0]?.slotDuration || 30,
+      slotDuration: rules[0]?.slotDuration || 60,
       isDefault: false,
       rules: rules.map((r: { dayOfWeek: number; startTime: string; endTime: string }) => ({
         dayOfWeek: r.dayOfWeek,

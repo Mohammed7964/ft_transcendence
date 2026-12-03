@@ -105,7 +105,7 @@ export function WeekCalendar({
 
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="min-w-[792px]">
+      <div className="min-w-198">
         <div
           className="grid border-b border-slate-200 bg-slate-50"
           style={{ gridTemplateColumns: CALENDAR_COLUMNS }}

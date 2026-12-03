@@ -13,8 +13,8 @@ export class BookingController {
   constructor(private readonly bookingService: BookingService) {}
 
   @Post('availability')
-  getAvailability(@Body() body: GetAvailabilityDto) {
-    return this.bookingService.getAvailability(body);
+  getAvailability(@Body() body: GetAvailabilityDto, @Req() req:any) {
+    return this.bookingService.getAvailability(body, req.user.organizationId);
   }
   @Post('visits')
   createVisitFromAI(@Req() req:any, @Body() createVisitDto: VisitDto)
@@ -38,7 +38,7 @@ export class BookingController {
     return this.bookingService.rescheduleVisit(id, body.starts_at, req.user.organizationId);
   }
   @Patch('/visits/:id/cancel')
-  cancel(@Param('id') id: string) {
-    return this.bookingService.cancelVisit(id);
+  cancel(@Param('id', ParseUUIDPipe) id: string, @Req() req:any) {
+    return this.bookingService.cancelVisit(id, req.user.organizationId);
   }
 }
