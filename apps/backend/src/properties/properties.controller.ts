@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards, Req, Res, NotFoundException, Param, ParseUUIDPipe, Post, Body, Query, Patch, Delete, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { Controller, Get, UseGuards, Req, Res, NotFoundException, Param, ParseUUIDPipe, Post, Body, Query, Patch, Delete, UseInterceptors, UploadedFile, UseFilters } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { AuthenticationGuard } from '../guards/authentication.guard';
@@ -10,6 +10,7 @@ import { AuthorizationGuard } from '../guards/authorization.guard';
 import { ROLES } from '../decorator/roles.decorator';
 import { PropertyImagesService, MAX_PDF_SIZE, UPLOAD_DIR } from './property-images.service';
 import type { UploadedImageFile } from './property-images.service';
+import { UploadErrorFilter } from './upload-error.filter';
 
 
 @Controller('properties')
@@ -77,6 +78,7 @@ export class PropertiesController {
     @UseGuards(AuthenticationGuard, AuthorizationGuard)
     @ROLES('owner', 'moderator')
     @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_PDF_SIZE, files: 1 } }))
+    @UseFilters(UploadErrorFilter) // a bad multipart form (wrong field name...) -> 400, not 500
     async uploadImage(@Param('propertyId', ParseUUIDPipe) id: string, @UploadedFile() file: UploadedImageFile | undefined, @Req() req: any){
         const image = await this.images.upload(id, req.user.organizationId, file);
         if (!image)
