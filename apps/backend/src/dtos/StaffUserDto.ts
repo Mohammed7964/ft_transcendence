@@ -29,6 +29,7 @@ export class StaffUserDto {
   @IsNotEmpty()
   lastName: string;
 
+  @Transform(({ value }) => (typeof value === "string" ? value.trim().toLowerCase() : value))
   @Transform(trim)
   @MaxLength(255)
   @IsEmail()
