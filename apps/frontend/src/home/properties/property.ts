@@ -151,13 +151,16 @@ export const pickPhotos = (files: File[], room: number) => {
     return { accepted, problems };
 };
 
-// Backend errors look like { message: "..." } or { message: ["..."] }
-const readError = (text: string) => {
+// Backend errors look like { message: "..." } or { message: ["..."] }.
+// A proxy in front of the backend (nginx) answers with an HTML page instead:
+// then we use the status code to still say something useful.
+const readError = (text: string, status: number) => {
+    const fallback = status === 413 ? "file too large" : "Upload failed";
     try {
         const data = JSON.parse(text);
-        return Array.isArray(data.message) ? data.message[0] : data.message ?? "Upload failed";
+        return Array.isArray(data.message) ? data.message[0] : data.message ?? fallback;
     } catch {
-        return "Upload failed";
+        return fallback;
     }
 };
 
@@ -202,7 +205,7 @@ export const uploadFile = async (propertyId: string, file: File, token: string |
             res = await postWithProgress(path, body, newToken, onProgress);
             if (res.status === 401) return { error: SESSION_EXPIRED, expired: true };
         }
-        if (res.status < 200 || res.status >= 300) return { error: `${file.name}: ${readError(res.text)}` };
+        if (res.status < 200 || res.status >= 300) return { error: `${file.name}: ${readError(res.text, res.status)}` };
         return { image: JSON.parse(res.text) };
     } catch {
         return { error: "The server did not answer. Try again." };
