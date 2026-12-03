@@ -52,6 +52,11 @@ describe('PropertiesService', () => {
             expect(lastFindManyArgs().where).toEqual({ organization_id: AGENCY_A, status: { not: 'hidden' } });
         });
 
+        it('minPrice bigger than maxPrice -> 400 (equal is fine)', async () => {
+            await expect(service.findAll(AGENCY_A, { minPrice: '500', maxPrice: '100' } as any)).rejects.toThrow('minPrice');
+            await expect(service.findAll(AGENCY_A, { minPrice: '100', maxPrice: '100' } as any)).resolves.toBeDefined();
+        });
+
         it('status=hidden shows only archived properties (Hidden tab)', async () => {
             await service.findAll(AGENCY_A, { status: 'hidden' } as any);
             expect(lastFindManyArgs().where.status).toBe('hidden');

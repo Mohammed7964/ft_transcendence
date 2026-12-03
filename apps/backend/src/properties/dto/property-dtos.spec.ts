@@ -60,6 +60,19 @@ describe('CreatePropertyDto', () => {
         expect(await errorsFor(CreatePropertyDto, { ...validProperty, title: 'x'.repeat(256) })).toEqual(['title']);
     });
 
+    it('rejects a title or country made only of spaces', async () => {
+        expect(await errorsFor(CreatePropertyDto, { ...validProperty, title: '   ' })).toEqual(['title']);
+        expect(await errorsFor(CreatePropertyDto, { ...validProperty, country: ' ' })).toEqual(['country']);
+        expect(await errorsFor(UpdatePropertyDto, { title: '  ' })).toEqual(['title']);
+    });
+
+    it('rejects a price or area with more than 2 decimals (the columns keep 2)', async () => {
+        expect(await errorsFor(CreatePropertyDto, { ...validProperty, price: 100.555 })).toEqual(['price']);
+        expect(await errorsFor(CreatePropertyDto, { ...validProperty, area: 80.123 })).toEqual(['area']);
+        expect(await errorsFor(UpdatePropertyDto, { price: 100.5 })).toEqual([]);
+        expect(await errorsFor(UpdatePropertyDto, { price: 100.555 })).toEqual(['price']);
+    });
+
     it('rejects organization_id: the client can never choose the agency', async () => {
         const body = { ...validProperty, organization_id: '11111111-1111-1111-1111-111111111111' };
         expect(await errorsFor(CreatePropertyDto, body)).toEqual(['organization_id']);
@@ -131,6 +144,10 @@ describe('QueryPropertyDto', () => {
         expect(dto.bedrooms).toBe(2);
         expect(dto.page).toBe(3);
         expect(await validate(dto)).toEqual([]);
+    });
+
+    it('rejects a city filter longer than the column (100)', async () => {
+        expect(await errorsFor(QueryPropertyDto, { city: 'x'.repeat(101) })).toEqual(['city']);
     });
 
     it('rejects bad filters', async () => {
