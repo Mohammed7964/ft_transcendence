@@ -36,8 +36,9 @@ type FormValues = {
     area: string;
 };
 type FieldName = keyof FormValues;
-// One message per field, plus "general" for errors that belong to no field.
-type FormErrors = Partial<Record<FieldName | "general", string>>;
+// One message per field, plus "general" for errors that belong to no field,
+// plus "conflict" when someone else changed the property meanwhile (409).
+type FormErrors = Partial<Record<FieldName | "general" | "conflict", string>>;
 
 const emptyValues: FormValues = {
     title: "",
@@ -141,6 +142,10 @@ export const PropertyForm = () => {
     const [loadedImages, setLoadedImages] = useState<PropertyImage[]>([]); // edit mode: photos already saved
     const [newPhotos, setNewPhotos] = useState<PendingPhoto[]>([]); // create mode: photos chosen, not uploaded yet
     const [upload, setUpload] = useState<UploadState | null>(null); // the % bar, null when not uploading
+    // updated_at of the version shown in the form. Sent back on save: if someone else
+    // saved or archived the property meanwhile, the backend answers 409 instead of erasing their work.
+    const [loadedVersion, setLoadedVersion] = useState("");
+    const [reloadKey, setReloadKey] = useState(0); // +1 = load the property again ("Reload" button)
     const { user, accessToken } = useAuth(); // the token is sent with each photo (XMLHttpRequest)
     const canManage = canManageProperties(user?.role);
 
@@ -157,7 +162,9 @@ export const PropertyForm = () => {
                 } else {
                     const data: Property = await res.json();
                     setValues(toFormValues(data));
+                    setLoadedVersion(data.updated_at);
                     setLoadedImages(data.property_images ?? []);
+                    setErrors({});
                 }
             } catch {
                 setErrors({ general: "We couldn't load this property. Try again in a moment." });
@@ -165,7 +172,7 @@ export const PropertyForm = () => {
             setLoading(false);
         };
         load();
-    }, [id, isEdit]);
+    }, [id, isEdit, reloadKey]);
 
     // Controlled inputs: every keystroke updates `values`, React re-renders the input.
     const setField = (name: FieldName, value: string) => {
@@ -183,8 +190,14 @@ export const PropertyForm = () => {
             const res = await apiFetch(isEdit ? `/properties/${id}` : "/properties", {
                 method: isEdit ? "PATCH" : "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(toPayload(values)),
+                body: JSON.stringify(isEdit ? { ...toPayload(values), expected_updated_at: loadedVersion } : toPayload(values)),
             });
+            if (res.status === 409) {
+                // Another user saved (or archived) this property after we opened the form
+                const data = await res.json();
+                setErrors({ conflict: data.message });
+                return;
+            }
             if (res.status === 400) {
                 const data = await res.json();
                 setErrors(errorsFromBackend(data.message));
@@ -305,6 +318,15 @@ export const PropertyForm = () => {
 
                 {errors.general && (
                     <p role="alert" className={errorBoxClass}>{errors.general}</p>
+                )}
+                {errors.conflict && (
+                    <div role="alert" className={`${errorBoxClass} flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`}>
+                        <span>{errors.conflict}</span>
+                        {/* Loads the new version: what was typed here is replaced */}
+                        <button type="button" onClick={() => setReloadKey((k) => k + 1)} className={`${btnSecondaryClass} shrink-0`}>
+                            Reload
+                        </button>
+                    </div>
                 )}
 
                 <Field label="Title *" error={errors.title}>

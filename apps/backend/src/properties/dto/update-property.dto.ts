@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsNumber, IsPositive, IsIn, IsOptional, IsInt, Min, Max, MaxLength, Matches, ValidateIf } from "class-validator";
+import { IsString, IsNotEmpty, IsNumber, IsPositive, IsIn, IsOptional, IsInt, Min, Max, MaxLength, Matches, ValidateIf, IsISO8601 } from "class-validator";
 import { PROPERTY_TYPES, LISTING_TYPES, PROPERTY_STATUSES, CITY_MESSAGE, NOT_BLANK } from "./create-property.dto";
 import { MOROCCAN_CITIES } from "../moroccan-cities";
 
@@ -82,4 +82,11 @@ export class UpdatePropertyDto
     @IsIn(PROPERTY_STATUSES)
     @skipIfMissing('status')
     status?: string;
+
+    // Not a column: the "updated_at" the edit form was loaded with (optimistic lock).
+    // If the property changed since, the PATCH answers 409 Conflict. Optional, so
+    // other callers (restore button, other modules) can still PATCH without it.
+    @IsOptional()
+    @IsISO8601()
+    expected_updated_at?: string;
 }
