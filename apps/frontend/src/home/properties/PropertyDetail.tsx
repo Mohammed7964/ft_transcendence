@@ -56,7 +56,7 @@ const Gallery = ({ images, title }: { images: PropertyImage[]; title: string }) 
             {images.length > 1 && (
                 <div className="flex gap-2 overflow-x-auto">
                     {images.map((image, index) => (
-                        <button key={image.id} onClick={() => setSelected(index)} className={`h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 transition-colors ${index === selected ? "border-blue-600" : "border-transparent hover:border-slate-300"}`}>
+                        <button key={image.id} onClick={() => setSelected(index)} aria-label={`Show photo ${index + 1}`} aria-pressed={index === selected} className={`h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 transition-colors ${index === selected ? "border-blue-600" : "border-transparent hover:border-slate-300"}`}>
                             <SecureImage src={imagePath(image)} alt={`Photo ${index + 1}`} className="h-full w-full object-cover" />
                         </button>
                     ))}
@@ -139,7 +139,7 @@ export const PropertyDetail = () => {
         );
     }
     if (notFound) {
-        return <StateBox title="This property isn't available" text="It was archived, or it belongs to another agency." />;
+        return <StateBox title="This property isn't available" text="It doesn't exist, or it belongs to another agency." />;
     }
     if (error || !property) {
         return <StateBox title="We couldn't load this property" text="The server did not answer. Try again in a moment." />;
