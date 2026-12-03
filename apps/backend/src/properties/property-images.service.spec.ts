@@ -17,8 +17,8 @@ const PNG_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0
 const PDF_BYTES = Buffer.from('%PDF-1.7\n%...', 'ascii');
 const fileOf = (buffer: Buffer, size = buffer.length) => ({ originalname: 'photo.png', mimetype: 'image/png', size, buffer });
 
-function makeFakePrisma(imageCount = 0) {
-    const prisma = {
+function makeFakePrisma(imageCount = 0): any {
+    const prisma: any = {
         // property p-a1 belongs to agency A only
         properties: {
             findFirst: jest.fn(async ({ where }: any) =>
