@@ -108,7 +108,7 @@ export const Booking = () => {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] p-4 text-slate-900 sm:p-8">
-      <div className="mx-auto max-w-[1440px] space-y-5">
+      <div className="mx-auto max-w-360 space-y-5">
         <BookingHeader loading={loading} onRefresh={() => void loadVisits(true)} onNewVisit={() => setCreateOpen(true)} />
         {loading && <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">Loading live visit calendar...</div>}
         {error && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{error}</div>}
@@ -127,10 +127,10 @@ export const Booking = () => {
                 onReschedule={(value) => void handleReschedule(selectedVisit.id, value)}
               />
             ) : (
-              <div className="flex min-h-[420px] flex-col items-center justify-center text-center">
+              <div className="flex min-h-105 flex-col items-center justify-center text-center">
                 <CalendarDays size={30} className="text-blue-500" />
                 <h2 className="mt-3 font-semibold">Select a visit</h2>
-                <p className="mt-1 max-w-[220px] text-xs text-slate-500">
+                <p className="mt-1 max-w-55 text-xs text-slate-500">
                   {filteredVisits.length} matching visit{filteredVisits.length === 1 ? "" : "s"}. Choose an event to inspect its details.
                 </p>
               </div>

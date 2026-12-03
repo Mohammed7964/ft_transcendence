@@ -65,7 +65,7 @@ export function BookingToolbar({
             <ChevronLeft size={16} />
           </button>
 
-          <span className="min-w-[170px] text-center text-xs font-semibold text-slate-700">
+          <span className="min-w-42.5 text-center text-xs font-semibold text-slate-700">
             {formatDate(week)} – {formatDate(days[6]?.date ?? week)}
           </span>
 

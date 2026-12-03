@@ -10,7 +10,7 @@ import { dayBounds, localTime } from './booking-time';
 export class BookingService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getAvailability(data: GetAvailabilityDto) {
+  async getAvailability(data: GetAvailabilityDto, organizationId: string) {
     const property = await this.prisma.properties.findUnique({
       where: {
         id: data.property_id,
@@ -20,7 +20,13 @@ export class BookingService {
     if (!property) {
       throw new NotFoundException(`Property with ID ${data.property_id} not found`);
     }
-
+    const organization = await this.prisma.organizations.findUnique({
+      where: {
+        id: organizationId
+      }
+    })
+    if (!organization)
+      throw new NotFoundException('Organization not found');
     const agent = await this.prisma.users.findFirst({
       where: {
         organization_id: property.organization_id,
@@ -162,13 +168,18 @@ for (const rule of rules) {
     //       throw new NotFoundException('You already booking');
 
     const startsAt = new Date(dto.starts_at);
+    if (isNaN(startsAt.getTime()) || startsAt <= new Date()) {
+      throw new BadRequestException(
+        'Cannot create a visit in the past.'
+      );
+    }
     const duration = dto.duration_minutes || 30;
     const endsAt = new Date(startsAt.getTime() + duration * 60 * 1000);
 
     const dateStr = dto.starts_at.split('T')[0];
     const plainDate = Temporal.PlainDate.from(dateStr);
     const dayOfWeek = plainDate.dayOfWeek % 7;
-
+    
     return await this.prisma.$transaction(async (tx) => {
       const weeklyRules = await tx.weeklyAvailability.findMany({
         where: {
@@ -187,8 +198,8 @@ for (const rule of rules) {
       const check_exception = await tx.calendarException.findFirst({
         where: {
           userId: dto.agent_id,
-          startTime: { lt: startsAt },
-          endTime: { gt: endsAt },
+          startTime: { lt: endsAt },
+          endTime: { gt: startsAt },
         },
       });
 
@@ -246,7 +257,18 @@ for (const rule of rules) {
           status: 'confirmed',
         },
       });
-
+      await tx.leads.updateMany({
+      where: {
+        id: dto.lead_id,
+        status: {
+          in: ['New', 'Contacted', 'Interested'],
+        },
+      },
+      data: {
+        status: 'Visit Scheduled',
+        updated_at: new Date(),
+      },
+    });
       return {
         visit_id: createdVisit.id,
         status: createdVisit.status,
@@ -276,75 +298,171 @@ for (const rule of rules) {
     });
   }
 
-  async rescheduleVisit(id: string, startsAt: string) {
-    const check_id = await this.prisma.visit.findUnique({ where: { id } });
-    if (!check_id) {
-      throw new NotFoundException('Visit not found for the given ID');
+  
+async rescheduleVisit(id: string, startsAt: string, organizationId: string) {
+  const check_id = await this.prisma.visit.findUnique({
+    where: { id },
+  });
+  if (!check_id) {
+    throw new NotFoundException('Visit not found for the given ID');
+  }
+  const organization = await this.prisma.organizations.findUnique({
+    where: {
+      id : organizationId
     }
-    const startDate = new Date(startsAt);
+  })
+  if (!organization)
+    throw new NotFoundException('Organization not found');
+  const startDate = new Date(startsAt);
 
-    if (isNaN(startDate.getTime()) || startDate <= new Date()) {
-      throw new BadRequestException(
-        'Cannot reschedule a visit to a past date or time.',
-      );
-    }
-    const endDate = new Date(startDate.getTime() + 30 * 60 * 1000);
+  if (isNaN(startDate.getTime()) || startDate <= new Date()) {
+    throw new BadRequestException(
+      'Cannot reschedule a visit to a past date or time.',
+    );
+  }
 
-    const check_exception = await this.prisma.calendarException.findFirst({
-      where: {
-        userId: check_id.userId,
-        startTime: { lt: endDate },
-        endTime: { gt: startDate },
-      },
-    });
+  // Keep the original visit duration
+  const duration = check_id.endAt.getTime() - check_id.startAt.getTime();
 
-    if (check_exception) {
-      throw new ConflictException('This time slot is unavailable due to an exception.');
-    }
-    const existingConflict = await this.prisma.visit.findFirst({
-      where: {
-        id: { not: id },
-        status: { notIn: ['CANCELLED', 'cancelled'] },
-        OR: [
-          { userId: check_id.userId },
-          { property_id: check_id.property_id },
-        ],
-        AND: [
-          { startAt: { lt: endDate } },
-          { endAt: { gt: startDate } },
-        ],
-      },
-    });
-    if (existingConflict) {
-      throw new ConflictException({
-        error: 'SLOT_UNAVAILABLE',
-        message: 'This time slot is no longer available.',
-      });
-    }
-    return this.prisma.visit.update({
-      where: { id },
-      data: {
-        startAt: startDate,
-        endAt: endDate,
-        date_of_visit: startDate,
-        status: 'confirmed',
-      },
+  const endDate = new Date(startDate.getTime() + duration);
+
+  const zone = 'Africa/Casablanca';
+
+  const dateStr = Temporal.Instant
+    .from(startDate.toISOString())
+    .toZonedDateTimeISO(zone)
+    .toPlainDate()
+    .toString();
+
+  const plainDate = Temporal.PlainDate.from(dateStr);
+  const dayOfWeek = plainDate.dayOfWeek % 7;
+
+  // Check agent weekly availability
+  const weeklyRules = await this.prisma.weeklyAvailability.findMany({
+    where: {
+      userId: check_id.userId,
+      dayOfWeek,
+    },
+  });
+
+  const isWithinAvailability = weeklyRules.some((rule) => {
+    const ruleStart = localTime(dateStr, rule.startTime, zone);
+    const ruleEnd = localTime(dateStr, rule.endTime, zone);
+
+    return startDate >= ruleStart && endDate <= ruleEnd;
+  });
+
+  if (!isWithinAvailability) {
+    throw new ConflictException({
+      error: 'SLOT_UNAVAILABLE',
+      message: 'This time slot is outside the agent availability.',
     });
   }
 
-  async cancelVisit(id: string) {
-    const check_id = await this.prisma.visit.findUnique({ where: { id } });
-    if (!check_id) {
+  // Check calendar exceptions
+  const exception = await this.prisma.calendarException.findFirst({
+    where: {
+      userId: check_id.userId,
+      startTime: { lt: endDate },
+      endTime: { gt: startDate },
+    },
+  });
+
+  if (exception) {
+    throw new ConflictException({
+      error: 'SLOT_UNAVAILABLE',
+      message: 'This time slot is not available.',
+    });
+  }
+
+  // Check conflicts with other visits
+  const existingConflict = await this.prisma.visit.findFirst({
+    where: {
+      id: { not: id },
+      status: { notIn: ['CANCELLED', 'cancelled'] },
+      OR: [
+        { userId: check_id.userId },
+        { property_id: check_id.property_id },
+      ],
+      AND: [
+        { startAt: { lt: endDate } },
+        { endAt: { gt: startDate } },
+      ],
+    },
+  });
+
+  if (existingConflict) {
+    throw new ConflictException({
+      error: 'SLOT_UNAVAILABLE',
+      message: 'This time slot is no longer available.',
+    });
+  }
+
+  return this.prisma.visit.update({
+    where: { id },
+    data: {
+      startAt: startDate,
+      endAt: endDate,
+      date_of_visit: startDate,
+      status: 'confirmed',
+    },
+  });
+}
+
+  async cancelVisit(id: string, organizationId: string) {
+  return this.prisma.$transaction(async (tx) => {
+    const visit = await tx.visit.findUnique({
+      where: { id },
+    });
+    
+    if (!visit) {
       throw new NotFoundException('Visit not found for the given ID');
     }
-    if (check_id.status === 'cancelled') {
+    const organization = await tx.organizations.findUnique({
+      where: {
+        id: organizationId
+      }
+    })
+      if (!organization)
+        throw new NotFoundException('Organization not found');
+
+    if (
+      visit.status === 'cancelled' ||
+      visit.status === 'CANCELLED'
+    ) {
       throw new BadRequestException('Visit is already cancelled');
     }
-    return this.prisma.visit.update({
+
+    const cancelledVisit = await tx.visit.update({
       where: { id },
       data: {
         status: 'cancelled',
       },
     });
-  }
+
+    const stillActive = await tx.visit.count({
+      where: {
+        leadId: visit.leadId,
+        status: {
+          notIn: ['cancelled', 'CANCELLED'],
+        },
+      },
+    });
+
+    if (stillActive === 0) {
+      await tx.leads.updateMany({
+        where: {
+          id: visit.leadId,
+          status: 'Visit Scheduled',
+        },
+        data: {
+          status: 'Interested',
+          updated_at: new Date(),
+        },
+      });
+    }
+
+    return cancelledVisit;
+  });
+}
 }
