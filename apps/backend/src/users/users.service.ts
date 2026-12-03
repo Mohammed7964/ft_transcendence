@@ -99,13 +99,26 @@ export class UsersService {
     });
     return result;
   }
-
+  async resetPasswordByToken(Id: string, NewPassword_hash: string)
+  {
+     await this.prisma.users.update({
+      where: {
+        id: Id,
+      },
+      data: {
+        reset_token:null,
+        token_hash:null,
+        password_hash: NewPassword_hash,
+      },
+    });
+  }
   async updateUserPassword(Id: string, NewPassword_hash: string) {
     await this.prisma.users.update({
       where: {
         id: Id,
       },
       data: {
+        token_hash:null,
         password_hash: NewPassword_hash,
       },
     });

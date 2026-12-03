@@ -52,7 +52,10 @@ A trusted gateway can send `X-Backend-Token` and a `context` object containing
 `organization_id`, `lead_id`, and `contact_id`. A structured `booking_confirmation`
 contains the selected `property_id`, `agent_id`, `starts_at`, and
 `confirmed_by_customer: true`. The separate `/bookings` endpoint accepts those
-confirmation fields plus `context` at the top level.
+confirmation fields plus `context` at the top level. To move an existing visit,
+include its `visit_id` in the confirmation. On WhatsApp, selecting a new time
+for the same property shows the existing visit and asks the customer to confirm
+the move. If several visits match, the customer is directed to the agency.
 
 These routes are for application integration. WhatsApp customers use only messages
 and the confirmation commands above. Confirmed booking errors are not automatically

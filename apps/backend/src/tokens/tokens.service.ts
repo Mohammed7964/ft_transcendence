@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
-import { createHash,randomUUID } from 'crypto';
+import { createHash } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 @Injectable()
 export class TokensService {

@@ -20,6 +20,8 @@ class FakeGemini:
     async def __aexit__(self, *args): pass
 
     async def generate_content(self, *, config, **kwargs):
+        if not config.tools:
+            return SimpleNamespace(text='ALLOW')
         self.tool_result = await config.tools[2]('What are your opening hours?')
         return SimpleNamespace(text='Done', function_calls=None)
 

@@ -12,6 +12,7 @@ import httpx
 from fastapi import APIRouter, HTTPException, Request
 
 from app.backend_context import BackendIdentity, identity
+from app.booking_client import upcoming_visits
 from app.booking_confirmation import confirm_booking
 from app.conversations import whatsapp_conversation, get_messages, save_exchange, bind_customer
 from app.gemini_service import chat_with_tools
@@ -73,9 +74,21 @@ async def reply_to_message(conversation_id, message):
         number = int(choice[1]) - 1
         if number < 0 or number >= len(slots):
             return 'Please choose one of the numbered slots from the latest list.'
+        slot = slots[number]
+        try:
+            existing = await upcoming_visits(slot['property_id'])
+        except HTTPException as error:
+            save_slots(conversation_id, slots)
+            return str(error.detail)
+        if len(existing) > 1 or (existing and existing[0]['userId'] != slot['agent_id']):
+            save_slots(conversation_id, slots)
+            return 'Please contact the agency to choose which existing visit to move.'
+        slot['visit_id'] = existing[0]['id'] if existing else None
+        action = ('move your visit from ' + slot_label({**slot, 'starts_at': existing[0]['startAt']})
+                  if existing else 'book this visit')
         code = secrets.token_hex(3).upper()
         save_slots(conversation_id, slots, number, code)
-        return f"Selected: {slot_label(slots[number])}.\nReply CONFIRM {code} to book, or CANCEL."
+        return f"Selected: {slot_label(slots[number])}.\nReply CONFIRM {code} to {action}, or CANCEL."
     if command.startswith('CONFIRM'):
         if selected is None or command != f'CONFIRM {code}':
             return 'Choose a slot using BOOK followed by its number, then send the confirmation code.'
@@ -85,7 +98,7 @@ async def reply_to_message(conversation_id, message):
         try:
             result = await confirm_booking(BookingConfirmation(
                 property_id=slot['property_id'], agent_id=slot['agent_id'],
-                starts_at=slot['starts_at'], confirmed_by_customer=True))
+                starts_at=slot['starts_at'], visit_id=slot.get('visit_id'), confirmed_by_customer=True))
             return result.reply
         except HTTPException as error:
             return str(error.detail)

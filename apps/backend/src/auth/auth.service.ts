@@ -122,7 +122,7 @@ export class AuthService {
   setRefreshCookie(res: Response, refreshToken: string) {
     res.cookie('refreshToken', refreshToken, {
       httpOnly: true,
-      secure: false, // true in prod (https)
+      secure: true, 
       sameSite: 'strict',
       path: '/auth/refresh',
       maxAge: 7 * 24 * 60 * 60 * 1000,
@@ -142,14 +142,16 @@ export class AuthService {
     await this.userService.updateUserPassword(userId, NewPassword_hash);
   }
   async forgotPassword(email: string) {
+    const front = this.config.get<string>('FRONTEND_URL') 
     const user = await this.userService.findUserbyEmail(email);
     if (user) {
       const expireDate = new Date();
       expireDate.setMinutes(expireDate.getMinutes() + 15);
       const restToken = nanoid(64);
-      await this.userService.addRestToken(user.id, restToken, expireDate);
+      const hashedResetToken = this.Token.hashToken(restToken)
+      await this.userService.addRestToken(user.id, hashedResetToken, expireDate);
       const subject = 'Reset Link';
-      const link = `${process.env.FRONTEND_URL ?? 'https://localhost:5173'}/reset-password?token=${restToken}`;
+      const link = `${front}/reset-password?token=${restToken}`;
       const html = `Hi ${user.first_name},
               We received a request to reset your password.
               <a href="${link}">Reset Password</a>
@@ -171,14 +173,14 @@ export class AuthService {
   }
 
   async resetPassword(new_password: string, token: string) {
-    const user = await this.userService.findUserbyToken(token);
+    const hashedToken = this.Token.hashToken(token)
+    const user = await this.userService.findUserbyToken(hashedToken);
     if (!user) {
       throw new BadRequestException('Invalid token or expired');
     }
 
     const hashedPassword = await bcrypt.hash(new_password, 10);
-    await this.userService.updateUserPassword(user.id, hashedPassword);
-    await this.userService.addRestToken(user.id, null, null);
+    await this.userService.resetPasswordByToken(user.id, hashedPassword);
     return {
       message: 'Password has been reset successfully',
     };

@@ -9,7 +9,9 @@ import {
 import { Transform } from 'class-transformer';
 
 export class SignUpDto {
-  @Transform(({ value }) => value.trim().replace(/\s+/g, ' '))
+ @Transform(({ value }) =>
+  typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
+)
   @MinLength(2)
   @MaxLength(150)
   @IsString()

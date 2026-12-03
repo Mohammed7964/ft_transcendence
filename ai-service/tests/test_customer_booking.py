@@ -151,6 +151,16 @@ class CustomerBookingTests(unittest.IsolatedAsyncioTestCase):
         with patch('app.backend_context.httpx.AsyncClient', side_effect=backend):
             first = await self.client.post('/bookings', headers=self.headers, json=payload)
             second = await self.client.post('/bookings', headers=self.headers, json=payload)
+            change = {**payload, 'visit_id': first.json()['visit_id'], 'starts_at': mock_backend.END}
+            wrong_customer = {**change, 'context': {**payload['context'], 'lead_id': CONTACT}}
+            denied = await self.client.post('/bookings', headers=self.headers, json=wrong_customer)
+            self.assertEqual(denied.status_code, 409)
+            moved = await self.client.post('/bookings', headers=self.headers, json=change)
+            self.assertEqual(moved.status_code, 200, moved.text)
+            self.assertEqual(moved.json()['visit_id'], change['visit_id'])
+            self.assertEqual(len(mock_backend.booked), 1)
+            freed = await self.client.post('/bookings', headers=self.headers, json=payload)
+            self.assertEqual(freed.status_code, 200, freed.text)
         self.assertEqual(first.status_code, 200, first.text)
         self.assertEqual(first.json()['status'], 'demo')
         self.assertEqual(second.status_code, 409, second.text)

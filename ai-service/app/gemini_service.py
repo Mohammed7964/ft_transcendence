@@ -6,6 +6,7 @@ from google import genai
 from google.genai import types
 
 from app.models import ChatMessage, ChatResult
+from app.chat_policy import REDIRECT, allowed_question, clearly_off_topic
 from app.prompt import system_prompt
 from app.agency_context import context_agency
 from app.booking_client import get_availability as fetch_availability
@@ -20,6 +21,8 @@ class AIServiceError(Exception):
 
 
 async def chat_with_tools(message: str, history: list[ChatMessage] | None = None) -> ChatResult:
+    if clearly_off_topic(message):
+        return ChatResult(reply=REDIRECT)
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise AIServiceError("GEMINI_API_KEY is missing from the AI service environment.")
@@ -91,6 +94,8 @@ async def chat_with_tools(message: str, history: list[ChatMessage] | None = None
         async with genai.Client(
             api_key=api_key, http_options=types.HttpOptions(timeout=30000)
         ).aio as client:
+            if not await allowed_question(client, message, history):
+                return ChatResult(reply=REDIRECT, property_source=source)
             response = await asyncio.wait_for(
                 client.models.generate_content(
                     model=os.getenv("GEMINI_MODEL", "gemini-flash-latest"),
