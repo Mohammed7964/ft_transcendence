@@ -7,7 +7,7 @@ import httpx
 from fastapi import HTTPException
 
 from app.backend_context import identity, backend_headers
-from app.booking_client import get_availability, create_visit
+from app.booking_client import get_availability, create_visit, upcoming_visits
 from app.models import BookingConfirmation, ChatResult
 
 
@@ -45,9 +45,19 @@ async def confirm_booking(confirmation: BookingConfirmation) -> ChatResult:
         raise HTTPException(409, 'This MVP currently supports 60-minute visits')
     data = confirmation.model_dump(mode='json', exclude={'confirmed_by_customer'})
     data.update(lead_id=current.customer.lead_id, contact_id=current.customer.contact_id)
-    result = await create_visit(data)
+    if confirmation.visit_id:
+        visits = await upcoming_visits(confirmation.property_id)
+        if not any(v['id'] == confirmation.visit_id and v['userId'] == confirmation.agent_id for v in visits):
+            raise HTTPException(409, 'The original visit is no longer available to reschedule.')
+        result = await create_visit(data, confirmation.visit_id)
+    else:
+        result = await create_visit(data)
     if 'error' in result:
         raise HTTPException(409 if 'no longer available' in result['error'] else 503, result['error'])
     reply = ('Demo visit created; this is not a real appointment.' if result['status'] == 'demo'
              else 'Your visit is confirmed for ' + result['starts_at'] + '.')
+    if confirmation.visit_id and result['status'] != 'demo':
+        reply = 'Your visit has been rescheduled to ' + result['starts_at'] + '.'
+    elif confirmation.visit_id:
+        reply = 'Demo visit rescheduled.'
     return ChatResult(reply=reply, property_source='backend', booking=result)

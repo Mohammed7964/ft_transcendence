@@ -84,6 +84,9 @@ async def retrieve(question, organization_id):
 
 
 async def answer(question, organization_id):
+    from app.chat_policy import REDIRECT, clearly_off_topic
+    if clearly_off_topic(question):
+        return {'answer': REDIRECT, 'sources': []}
     results = await retrieve(question, organization_id)
     if not results:
         return {'answer': 'I could not find that information in the agency documents.', 'sources': []}

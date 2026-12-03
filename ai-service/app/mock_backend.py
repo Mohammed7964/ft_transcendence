@@ -4,7 +4,7 @@ Run only for local development; it does not create real visits or properties.
 """
 import asyncio
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel
 
@@ -14,7 +14,8 @@ AGENT_ID = '22222222-2222-4222-8222-222222222222'
 ORGANIZATION_ID = '33333333-3333-4333-8333-333333333333'
 SLOT = '2026-11-10T10:00:00+01:00'
 END = '2026-11-10T10:30:00+01:00'
-booked = set()
+SLOTS = {datetime.fromisoformat(SLOT), datetime.fromisoformat(END)}
+booked = {}
 lock = asyncio.Lock()
 
 
@@ -81,20 +82,48 @@ async def availability(request: AvailabilityRequest):
     if request.property_id != PROPERTY_ID:
         raise HTTPException(404, 'Demo property not found')
     slots = []
-    if request.preferred_date == '2026-11-10' and SLOT not in booked:
-        slots.append({'starts_at': SLOT, 'ends_at': END, 'agent_id': AGENT_ID, 'agent_name': 'Demo agent'})
+    for start in sorted(SLOTS):
+        if start.date().isoformat() == request.preferred_date and all(v['startAt'] != start for v in booked.values()):
+            slots.append({'starts_at': start, 'ends_at': start + timedelta(minutes=30),
+                          'agent_id': AGENT_ID, 'agent_name': 'Demo agent'})
     return {'property_id': PROPERTY_ID, 'date': request.preferred_date, 'slots': slots, 'demo': True}
+
+
+def check_slot(start, visit_id=None):
+    if start not in SLOTS:
+        raise HTTPException(404, 'Demo slot not found')
+    if any(v['startAt'] == start and v['id'] != visit_id for v in booked.values()):
+        raise HTTPException(409, 'Demo slot unavailable')
 
 
 @app.post('/internal/ai/visits')
 async def visit(request: VisitRequest):
-    if (str(request.property_id) != PROPERTY_ID or str(request.agent_id) != AGENT_ID or
-            request.starts_at != datetime.fromisoformat(SLOT)):
+    if str(request.property_id) != PROPERTY_ID or str(request.agent_id) != AGENT_ID:
         raise HTTPException(404, 'Demo slot not found')
     async with lock:
-        if SLOT in booked:
-            raise HTTPException(409, 'Demo slot unavailable')
-        booked.add(SLOT)
-    return {'visit_id': str(uuid.uuid4()), 'status': 'demo', 'property_id': PROPERTY_ID,
-            'agent': {'id': AGENT_ID, 'name': 'Demo agent'}, 'starts_at': SLOT, 'ends_at': END,
-            'message': 'This is a demo booking, not a real appointment.'}
+        check_slot(request.starts_at)
+        visit_id = str(uuid.uuid4())
+        end = request.starts_at + timedelta(minutes=30)
+        booked[visit_id] = {'id': visit_id, 'leadId': str(request.lead_id), 'property_id': PROPERTY_ID,
+                            'userId': AGENT_ID, 'status': 'demo', 'startAt': request.starts_at, 'endAt': end}
+    return {'visit_id': visit_id, 'status': 'demo', 'property_id': PROPERTY_ID,
+            'agent': {'id': AGENT_ID, 'name': 'Demo agent'}, 'starts_at': request.starts_at, 'ends_at': end}
+
+
+@app.get('/internal/ai/leads/{lead_id}/properties/{property_id}/upcoming-visits')
+async def upcoming_visits(lead_id: uuid.UUID, property_id: uuid.UUID):
+    return [v for v in booked.values() if v['leadId'] == str(lead_id) and v['property_id'] == str(property_id)]
+
+
+class RescheduleRequest(BaseModel):
+    starts_at: datetime
+
+
+@app.patch('/internal/ai/visits/{visit_id}/reschedule')
+async def reschedule(visit_id: str, request: RescheduleRequest):
+    async with lock:
+        if visit_id not in booked:
+            raise HTTPException(404, 'Demo visit not found')
+        check_slot(request.starts_at, visit_id)
+        booked[visit_id].update(startAt=request.starts_at, endAt=request.starts_at + timedelta(minutes=30))
+        return booked[visit_id]

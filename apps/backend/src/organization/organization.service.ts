@@ -63,7 +63,8 @@ export class OrganizationService {
       message: 'User has been Deleted',
     };
   }
-  async addUserToOrganization(StaffUser: StaffUserDto, orgId: string) {
+  async addUserToOrganization(StaffUser: StaffUserDto, orgId: string,UserRole:string) {
+
     const { firstName, lastName, email, phone, password } = StaffUser;
     const role: AssignableRole = StaffUser.role ?? 'staff';
     const useremail = await this.prisma.users.findFirst({
@@ -72,7 +73,7 @@ export class OrganizationService {
       },
     });
     if (useremail) throw new BadRequestException('email already in use');
-
+    if(UserRole !== 'owner' && role === 'moderator')  throw new ForbiddenException('Only owner can add moderator');
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = await this.prisma.users.create({
       data: {

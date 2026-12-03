@@ -45,7 +45,7 @@ export class OrganizationController {
     @Post('/users')
     async addUserToOrganization(@Body() StaffUser: StaffUserDto, @Req() req: any) {
         const orgId = req.user.organizationId
-        return this.orgService.addUserToOrganization(StaffUser, orgId);
+        return this.orgService.addUserToOrganization(StaffUser, orgId,req.user.role);
     }
     @UseGuards(AuthenticationGuard)
     @Get("/users")
