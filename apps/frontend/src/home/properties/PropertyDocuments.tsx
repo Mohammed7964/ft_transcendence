@@ -116,11 +116,11 @@ export const PropertyDocuments = ({ propertyId, initialDocuments }: { propertyId
             {documents.length > 0 && <DocumentList documents={documents} onDelete={deleteDocument} busy={busy} />}
 
             <div>
-                {/* Same trick as for photos: hidden file input inside a label that looks like a button */}
-                <label className={`${btnSecondaryClass} ${full || busy ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
+                {/* Same trick as for photos: sr-only file input (keyboard can reach it) inside a label that looks like a button */}
+                <label className={`${btnSecondaryClass} ${full || busy ? "cursor-not-allowed opacity-60" : "cursor-pointer"} focus-within:ring-2 focus-within:ring-blue-600/40`}>
                     <FilePlus size={16} />
                     {upload ? `Uploading ${upload.current}/${upload.total}...` : "Add PDF"}
-                    <input type="file" accept="application/pdf,.pdf" multiple disabled={full || busy} onChange={handleSelect} className="hidden" />
+                    <input type="file" accept="application/pdf,.pdf" multiple disabled={full || busy} onChange={handleSelect} className="sr-only" />
                 </label>
             </div>
         </section>
