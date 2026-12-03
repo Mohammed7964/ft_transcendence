@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsNumber, IsPositive, IsIn, IsOptional, IsInt, Min, Max, MaxLength } from "class-validator";
+import { IsString, IsNotEmpty, IsNumber, IsPositive, IsIn, IsOptional, IsInt, Min, Max, MaxLength, Matches } from "class-validator";
 import { MOROCCAN_CITIES } from "../moroccan-cities";
 
 // Allowed values, shared with UpdatePropertyDto so both stay in sync.
@@ -9,6 +9,8 @@ export const PROPERTY_STATUSES = ['available', 'reserved', 'sold', 'rented', 'hi
 // Short message: the default one would print all 90 cities.
 // It starts with "city" so the frontend shows it under the City field.
 export const CITY_MESSAGE = 'city must be a Moroccan city from the list';
+// At least one character that is not a space: "   " is refused (IsNotEmpty alone accepts it).
+export const NOT_BLANK = /\S/;
 
 // The Max / MaxLength limits match the column sizes in prisma/schema.prisma.
 // Without them, a too-long value would pass validation and crash in Postgres (500).
@@ -17,9 +19,10 @@ export class CreatePropertyDto
     @IsString()
     @IsNotEmpty()
     @MaxLength(255)
+    @Matches(NOT_BLANK, { message: 'title must not be only spaces' })
     title: string;
 
-    @IsNumber()
+    @IsNumber({ maxDecimalPlaces: 2 }) // column has 2 decimals: 100.555 would be rounded silently
     @IsPositive()
     @Max(999999999999) // column is Decimal(14, 2)
     price: number;
@@ -27,6 +30,7 @@ export class CreatePropertyDto
     @IsString()
     @IsNotEmpty()
     @MaxLength(100)
+    @Matches(NOT_BLANK, { message: 'country must not be only spaces' })
     country: string;
 
     // Only cities from the fixed list (moroccan-cities.ts): "Tanja" or "casa" -> 400.
@@ -66,7 +70,7 @@ export class CreatePropertyDto
     bathrooms?: number;
 
     @IsOptional()
-    @IsNumber()
+    @IsNumber({ maxDecimalPlaces: 2 })
     @IsPositive()
     @Max(99999999) // column is Decimal(10, 2)
     area?: number;

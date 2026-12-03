@@ -1,4 +1,4 @@
-import { Injectable} from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePropertyDto } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
@@ -12,6 +12,9 @@ export class PropertiesService {
     async findAll(organizationId: string, query: QueryPropertyDto){
         const page = Number(query.page) || 1;
         const limit = Number(query.limit) || 20;
+        // ?minPrice=500&maxPrice=100 can never match anything: say it clearly (400) instead of an empty list
+        if (query.minPrice !== undefined && query.maxPrice !== undefined && Number(query.minPrice) > Number(query.maxPrice))
+            throw new BadRequestException('minPrice must be less than or equal to maxPrice');
         const where: any = { organization_id: organizationId};
         let orderBy: any = {created_at: 'desc'};
         // mode 'insensitive': ?city=marrakech also finds "Marrakech"
