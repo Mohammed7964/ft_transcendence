@@ -71,11 +71,12 @@ export const PhotoPicker = ({ photos, onChange, disabled }: Props) => {
             )}
 
             <div>
-                {/* The real <input type="file"> is invisible; the label around it looks like a button */}
-                <label className={`${btnSecondaryClass} ${full || disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
+                {/* The real <input type="file"> is invisible (sr-only, still reachable with Tab);
+                    the label around it looks like a button and shows a ring when the input has focus */}
+                <label className={`${btnSecondaryClass} ${full || disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"} focus-within:ring-2 focus-within:ring-blue-600/40`}>
                     <ImagePlus size={16} />
                     Choose photos
-                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={full || disabled} onChange={handleSelect} className="hidden" />
+                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={full || disabled} onChange={handleSelect} className="sr-only" />
                 </label>
             </div>
         </section>
