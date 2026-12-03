@@ -1,5 +1,5 @@
-import { IsString, IsNotEmpty, IsNumber, IsPositive, IsIn, IsOptional, IsInt, Min, Max, MaxLength, ValidateIf } from "class-validator";
-import { PROPERTY_TYPES, LISTING_TYPES, PROPERTY_STATUSES, CITY_MESSAGE } from "./create-property.dto";
+import { IsString, IsNotEmpty, IsNumber, IsPositive, IsIn, IsOptional, IsInt, Min, Max, MaxLength, Matches, ValidateIf, IsISO8601 } from "class-validator";
+import { PROPERTY_TYPES, LISTING_TYPES, PROPERTY_STATUSES, CITY_MESSAGE, NOT_BLANK } from "./create-property.dto";
 import { MOROCCAN_CITIES } from "../moroccan-cities";
 
 // Same rules as CreatePropertyDto, but every field is optional:
@@ -16,10 +16,11 @@ export class UpdatePropertyDto
     @IsString()
     @IsNotEmpty()
     @MaxLength(255)
+    @Matches(NOT_BLANK, { message: 'title must not be only spaces' })
     @skipIfMissing('title')
     title?: string;
 
-    @IsNumber()
+    @IsNumber({ maxDecimalPlaces: 2 }) // column has 2 decimals: 100.555 would be rounded silently
     @IsPositive()
     @Max(999999999999)
     @skipIfMissing('price')
@@ -28,6 +29,7 @@ export class UpdatePropertyDto
     @IsString()
     @IsNotEmpty()
     @MaxLength(100)
+    @Matches(NOT_BLANK, { message: 'country must not be only spaces' })
     @skipIfMissing('country')
     country?: string;
 
@@ -69,7 +71,7 @@ export class UpdatePropertyDto
     bathrooms?: number;
 
     @IsOptional()
-    @IsNumber()
+    @IsNumber({ maxDecimalPlaces: 2 })
     @IsPositive()
     @Max(99999999)
     area?: number;
@@ -80,4 +82,11 @@ export class UpdatePropertyDto
     @IsIn(PROPERTY_STATUSES)
     @skipIfMissing('status')
     status?: string;
+
+    // Not a column: the "updated_at" the edit form was loaded with (optimistic lock).
+    // If the property changed since, the PATCH answers 409 Conflict. Optional, so
+    // other callers (restore button, other modules) can still PATCH without it.
+    @IsOptional()
+    @IsISO8601()
+    expected_updated_at?: string;
 }

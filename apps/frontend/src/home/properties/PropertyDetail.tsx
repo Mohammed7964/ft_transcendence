@@ -2,12 +2,14 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../lib/api";
-import { canManageProperties, imageSrc, restoreProperty, statusStyle, type Property, type PropertyImage } from "./property";
+import { canManageProperties, imagePath, isPdf, restoreProperty, statusStyle, type Property, type PropertyImage } from "./property";
 import { ConfirmModal } from "./ConfirmModal";
 import { useAuth } from "../../auth/AuthContext";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
 import { Spinner } from "../../organization/componenets/Spinner";
 import { StateCard } from "./StateCard";
+import { SecureImage } from "./SecureImage";
+import { DocumentList } from "./PropertyDocuments";
 import { Archive, ArrowLeft, Building2, MapPin, Pencil, RotateCcw } from "lucide-react";
 import { backLinkClass, badgeClass, btnDangerClass, btnPrimaryClass, btnSecondaryClass, cardClass, cardTitleClass, pageClass, pageInnerClass, titleClass } from "./ui";
 
@@ -49,13 +51,13 @@ const Gallery = ({ images, title }: { images: PropertyImage[]; title: string }) 
     return (
         <section className="flex flex-col gap-3">
             <div className="h-56 overflow-hidden rounded-2xl bg-slate-200 shadow-sm sm:h-80 sm:rounded-3xl">
-                <img src={imageSrc(big)} alt={title} className="h-full w-full object-cover" />
+                <SecureImage src={imagePath(big)} alt={title} className="h-full w-full object-cover" />
             </div>
             {images.length > 1 && (
                 <div className="flex gap-2 overflow-x-auto">
                     {images.map((image, index) => (
-                        <button key={image.id} onClick={() => setSelected(index)} className={`h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 transition-colors ${index === selected ? "border-blue-600" : "border-transparent hover:border-slate-300"}`}>
-                            <img src={imageSrc(image)} alt={`Photo ${index + 1}`} className="h-full w-full object-cover" />
+                        <button key={image.id} onClick={() => setSelected(index)} aria-label={`Show photo ${index + 1}`} aria-pressed={index === selected} className={`h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 transition-colors ${index === selected ? "border-blue-600" : "border-transparent hover:border-slate-300"}`}>
+                            <SecureImage src={imagePath(image)} alt={`Photo ${index + 1}`} className="h-full w-full object-cover" />
                         </button>
                     ))}
                 </div>
@@ -137,7 +139,7 @@ export const PropertyDetail = () => {
         );
     }
     if (notFound) {
-        return <StateBox title="This property isn't available" text="It was archived, or it belongs to another agency." />;
+        return <StateBox title="This property isn't available" text="It doesn't exist, or it belongs to another agency." />;
     }
     if (error || !property) {
         return <StateBox title="We couldn't load this property" text="The server did not answer. Try again in a moment." />;
@@ -217,7 +219,8 @@ export const PropertyDetail = () => {
                     </div>
                 </div>
 
-                <Gallery images={property.property_images ?? []} title={property.title} />
+                {/* property_images has photos AND PDFs: photos go to the gallery, PDFs to "Documents" */}
+                <Gallery images={(property.property_images ?? []).filter((f) => !isPdf(f))} title={property.title} />
 
                 {/* Body: 2 colonnes (main + aside) */}
                 <div className="grid items-start gap-6 lg:grid-cols-3">
@@ -238,6 +241,14 @@ export const PropertyDetail = () => {
                             <section className={cardClass}>
                                 <h2 className={`${cardTitleClass} mb-3`}>Description</h2>
                                 <p className="max-w-prose text-sm leading-relaxed text-slate-600 wrap-break-word">{property.description}</p>
+                            </section>
+                        )}
+
+                        {/* Documents (PDF): everyone of the agency can open / download them */}
+                        {property.property_images?.some(isPdf) && (
+                            <section className={cardClass}>
+                                <h2 className={`${cardTitleClass} mb-3`}>Documents</h2>
+                                <DocumentList documents={property.property_images.filter(isPdf)} />
                             </section>
                         )}
 
