@@ -4,7 +4,6 @@ import hmac
 import logging
 import os
 import re
-import secrets
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -17,6 +16,7 @@ from app.booking_confirmation import confirm_booking
 from app.conversations import whatsapp_conversation, get_messages, save_exchange, bind_customer
 from app.gemini_service import chat_with_tools
 from app.models import ChatMessage, CustomerContext, BookingConfirmation
+from app.whatsapp_booking import COPY, interpret_reply
 from app.whatsapp_state import get_slots, save_slots, get_reply, save_reply
 
 logger = logging.getLogger(__name__)
@@ -57,64 +57,75 @@ async def phone_chat_id(session, chat_id):
     return chat_id
 
 
+def local_time(value):
+    return datetime.fromisoformat(value.replace('Z', '+00:00')).astimezone(ZoneInfo('Africa/Casablanca'))
+
+
 def slot_label(slot):
-    time = datetime.fromisoformat(slot['starts_at'].replace('Z', '+00:00'))
-    time = time.astimezone(ZoneInfo('Africa/Casablanca'))
-    return f"{slot['title']} — {time:%Y-%m-%d %H:%M} (Casablanca)"
+    start = local_time(slot['starts_at'])
+    end = local_time(slot['ends_at'])
+    label = f"{start:%d/%m/%Y %H:%M}–{end:%H:%M}"
+    return f"{slot['title']} · {label}" if slot.get('title') else label
 
 
 async def reply_to_message(conversation_id, message):
-    slots, selected, code = get_slots(conversation_id)
-    command = message.strip().upper()
-    if command == 'CANCEL':
-        save_slots(conversation_id, [])
-        return 'Selection cancelled. No new visit was booked.'
-    choice = re.fullmatch(r'BOOK (\d+)', command)
-    if choice:
-        number = int(choice[1]) - 1
-        if number < 0 or number >= len(slots):
-            return 'Please choose one of the numbered slots from the latest list.'
-        slot = slots[number]
-        try:
-            existing = await upcoming_visits(slot['property_id'])
-        except HTTPException as error:
-            save_slots(conversation_id, slots)
-            return str(error.detail)
-        if len(existing) > 1 or (existing and existing[0]['userId'] != slot['agent_id']):
-            save_slots(conversation_id, slots)
-            return 'Please contact the agency to choose which existing visit to move.'
-        slot['visit_id'] = existing[0]['id'] if existing else None
-        action = ('move your visit from ' + slot_label({**slot, 'starts_at': existing[0]['startAt']})
-                  if existing else 'book this visit')
-        code = secrets.token_hex(3).upper()
-        save_slots(conversation_id, slots, number, code)
-        return f"Selected: {slot_label(slots[number])}.\nReply CONFIRM {code} to {action}, or CANCEL."
-    if command.startswith('CONFIRM'):
-        if selected is None or command != f'CONFIRM {code}':
-            return 'Choose a slot using BOOK followed by its number, then send the confirmation code.'
-        slot = slots[selected]
-        # Clear the selection before creating a visit; never automatically retry it.
-        save_slots(conversation_id, [])
-        try:
-            result = await confirm_booking(BookingConfirmation(
-                property_id=slot['property_id'], agent_id=slot['agent_id'],
-                starts_at=slot['starts_at'], visit_id=slot.get('visit_id'), confirmed_by_customer=True))
-            return result.reply
-        except HTTPException as error:
-            return str(error.detail)
+    slots, selected, _ = get_slots(conversation_id)
     history = [ChatMessage(**item) for item in get_messages(conversation_id)[-20:]]
+    if slots:
+        reply = await interpret_reply(message, history, selected)
+        copy = COPY[reply.language]
+        if reply.intent == 'decline' and selected is not None:
+            save_slots(conversation_id, slots)
+            return copy['declined']
+        if reply.intent == 'select':
+            number = (reply.slot_number or 0) - 1
+            if not 0 <= number < len(slots):
+                return copy['select']
+            slot = slots[number]
+            try:
+                existing = await upcoming_visits(slot['property_id'])
+            except HTTPException:
+                save_slots(conversation_id, slots)
+                return copy['error']
+            if len(existing) > 1 or (existing and existing[0]['userId'] != slot['agent_id']):
+                save_slots(conversation_id, slots)
+                return copy['agency']
+            slot['visit_id'] = existing[0]['id'] if existing else None
+            save_slots(conversation_id, slots, number)
+            if existing:
+                old = local_time(existing[0]['startAt'])
+                return copy['move'].format(old=f'{old:%d/%m/%Y %H:%M}', slot=slot_label(slot))
+            return copy['book'].format(slot=slot_label(slot))
+        if reply.intent == 'confirm':
+            if selected is None:
+                return copy['select']
+            slot = slots[selected]
+            # Consume the selection before calling the backend so a retry cannot book again.
+            save_slots(conversation_id, [])
+            try:
+                result = await confirm_booking(BookingConfirmation(
+                    property_id=slot['property_id'], agent_id=slot['agent_id'],
+                    starts_at=slot['starts_at'], visit_id=slot.get('visit_id'), confirmed_by_customer=True),
+                    expected_end=slot['ends_at'])
+            except HTTPException as error:
+                return copy['unavailable'] if error.status_code in (404, 409) else copy['error']
+            if result.booking and result.booking['status'] == 'demo':
+                return copy['demo']
+            return copy['moved' if slot.get('visit_id') else 'confirmed'].format(slot=slot_label(slot))
+        if selected is not None:
+            save_slots(conversation_id, slots)
     result = await chat_with_tools(message, history)
     offered = []
-    titles = {p.id: p.title or 'Property visit' for p in result.properties}
+    titles = {p.id: p.title for p in result.properties}
     for available in result.availability:
         for slot in available.slots:
             offered.append({**slot.model_dump(mode='json'), 'property_id': available.property_id,
-                            'title': titles.get(available.property_id, 'Property visit')})
+                            'title': titles.get(available.property_id)})
     if offered:
         offered = offered[:10]
         save_slots(conversation_id, offered)
         options = '\n'.join(f'{i}. {slot_label(slot)}' for i, slot in enumerate(offered, 1))
-        return result.reply + '\n\n' + options + '\nReply BOOK 1 (or another number) to select a visit.'
+        return result.reply + '\n\n' + options
     return result.reply
 
 

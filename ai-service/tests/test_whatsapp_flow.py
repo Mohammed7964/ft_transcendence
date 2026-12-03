@@ -8,6 +8,7 @@ import httpx
 from app.main import app
 from app.backend_context import BackendIdentity, identity
 from app.models import ChatResult, CustomerContext, Availability
+from app.whatsapp_booking import BookingReply
 from app.whatsapp_state import get_slots, save_slots
 from app.conversations import whatsapp_conversation
 
@@ -29,6 +30,16 @@ class WhatsAppFlowTests(unittest.IsolatedAsyncioTestCase):
         self.customer.start()
         self.sender = patch('app.whatsapp.send_text', new=AsyncMock())
         self.send = self.sender.start()
+        replies = {
+            '1': BookingReply(intent='select', language='en', slot_number=1),
+            'confirmit': BookingReply(intent='confirm', language='en'),
+            'oui je confirme': BookingReply(intent='confirm', language='fr'),
+            'yes if it is tomorrow': BookingReply(intent='other', language='en'),
+        }
+        self.interpreter = patch('app.whatsapp.interpret_reply', new=AsyncMock(
+            side_effect=lambda message, *_: replies[message]))
+        self.interpreter.start()
+        self.addCleanup(self.interpreter.stop)
 
     async def asyncTearDown(self):
         await self.client.aclose()
@@ -49,24 +60,21 @@ class WhatsAppFlowTests(unittest.IsolatedAsyncioTestCase):
         with patch('app.whatsapp.chat_with_tools', new=AsyncMock(return_value=ChatResult(reply='Here is a visit.', availability=[available]))):
             response = await self.message('I want to visit', 'first')
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertIn('BOOK 1', self.send.call_args.args[2])
+        self.assertIn('1. ', self.send.call_args.args[2])
         with patch('app.whatsapp.upcoming_visits', new=AsyncMock(return_value=[])):
-            response = await self.message('BOOK 1', 'second')
+            response = await self.message('1', 'second')
         self.assertEqual(response.status_code, 200)
         conversation = whatsapp_conversation('default', CHAT)
-        code = get_slots(conversation)[2]
-        self.assertIn('CONFIRM ' + code, self.send.call_args.args[2])
-        async def confirm(data):
+        self.assertIn('Confirm your visit for', self.send.call_args.args[2])
+        async def confirm(data, *, expected_end):
+            self.assertEqual(expected_end, available.slots[0].model_dump(mode='json')['ends_at'])
             self.assertEqual(identity.get().customer, CUSTOMER)
             self.assertEqual(data.property_id, PROPERTY)
             return ChatResult(reply='Your visit is confirmed.', booking={'status': 'confirmed'})
         with patch('app.whatsapp.confirm_booking', new=AsyncMock(side_effect=confirm)) as booking:
-            wrong = await self.message('CONFIRM WRONG', 'wrong-code')
-            self.assertEqual(wrong.status_code, 200)
-            booking.assert_not_awaited()
-            response = await self.message('CONFIRM ' + code, 'third')
+            response = await self.message('confirmit', 'third')
             self.assertEqual(response.status_code, 200, response.text)
-            duplicate = await self.message('CONFIRM ' + code, 'third')
+            duplicate = await self.message('confirmit', 'third')
             self.assertEqual(duplicate.json()['status'], 'duplicate')
             booking.assert_awaited_once()
         self.assertIsNone(identity.get())
@@ -75,16 +83,26 @@ class WhatsAppFlowTests(unittest.IsolatedAsyncioTestCase):
     async def test_changing_a_slot_confirms_the_existing_visit(self):
         conversation = whatsapp_conversation('default', CHAT)
         save_slots(conversation, [{'property_id': PROPERTY, 'agent_id': AGENT,
-                                   'starts_at': '2027-01-11T11:00:00Z', 'title': 'Villa'}])
+                                   'starts_at': '2027-01-11T11:00:00Z', 'ends_at': '2027-01-11T13:00:00Z',
+                                   'title': 'Villa'}])
         previous = {'id': ORG, 'userId': AGENT, 'startAt': '2027-01-10T11:00:00Z'}
         with patch('app.whatsapp.upcoming_visits', new=AsyncMock(return_value=[previous])):
-            await self.message('BOOK 1', 'select')
-        self.assertIn('move your visit', self.send.call_args.args[2])
-        self.assertIn('2027-01-10', self.send.call_args.args[2])
-        code = get_slots(conversation)[2]
+            await self.message('1', 'select')
+        self.assertIn('Move your visit', self.send.call_args.args[2])
+        self.assertIn('10/01/2027', self.send.call_args.args[2])
         with patch('app.whatsapp.confirm_booking', new=AsyncMock(return_value=ChatResult(reply='Moved'))) as confirm:
-            await self.message('CONFIRM ' + code, 'confirm')
+            await self.message('oui je confirme', 'confirm')
+        self.assertIn('Visite déplacée', self.send.call_args.args[2])
         self.assertEqual(confirm.await_args.args[0].visit_id, previous['id'])
+
+    async def test_conditional_reply_leaves_the_visit_unbooked(self):
+        conversation = whatsapp_conversation('default', CHAT)
+        save_slots(conversation, [{'property_id': PROPERTY}], 0)
+        with patch('app.whatsapp.chat_with_tools', new=AsyncMock(return_value=ChatResult(reply='Which time?'))), \
+             patch('app.whatsapp.confirm_booking', new=AsyncMock()) as booking:
+            self.assertEqual((await self.message('yes if it is tomorrow', 'conditional')).status_code, 200)
+            booking.assert_not_awaited()
+        self.assertIsNone(get_slots(conversation)[1])
 
     async def test_failed_send_retries_reply_without_reprocessing(self):
         self.send.side_effect = [httpx.ReadTimeout('send timeout'), None]

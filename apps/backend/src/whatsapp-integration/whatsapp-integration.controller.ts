@@ -2,7 +2,7 @@ import { Body, Controller, Delete, ForbiddenException, Get, NotFoundException, P
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { IsString, Matches, MaxLength, IsOptional } from 'class-validator';
-import { timingSafeEqual } from 'crypto';
+import { createHash, timingSafeEqual } from 'crypto';
 import type { Response } from 'express';
 import { AuthenticationGuard } from '../guards/authentication.guard';
 import { PrismaService } from '../prisma/prisma.service';
@@ -61,7 +61,12 @@ export class WhatsappIntegrationController {
     if (!key) throw new ServiceUnavailableException('WhatsApp is not configured');
     try {
       return await fetch(`${base.replace(/\/$/, '')}${path}`, {
-        method, headers: { 'X-Api-Key': key, 'Content-Type': 'application/json' },
+        method,
+        headers: {
+          'X-Api-Key': key,
+          ...(body ? { 'Content-Type': 'application/json' } : {}),
+          ...(path.endsWith('/auth/qr') ? { Accept: 'image/png' } : {}),
+        },
         ...(body ? { body: JSON.stringify(body) } : {}),
         signal: AbortSignal.timeout(15000),
       });
@@ -101,13 +106,22 @@ export class WhatsappIntegrationController {
         config: { noweb: { store: { enabled: true, fullSync: true } } },
       });
     } else if (response.ok) {
-      const current: any = await response.json();
-      if (current.status !== 'STOPPED' && current.status !== 'FAILED') return { status: current.status };
-      response = await this.waha(`${route}/${current.status === 'FAILED' ? 'restart' : 'start'}`, 'POST');
+      const current = await response.json();
+      if (current.status === 'FAILED') {
+        // A failed pairing can retain revoked credentials after restart. Keep its name and configuration.
+        const logout = await this.waha(`${route}/logout`, 'POST');
+        if (!logout.ok) throw new ServiceUnavailableException('Could not clear the failed WhatsApp login');
+        response = await this.waha(route);
+        if (!response.ok) throw new ServiceUnavailableException('Could not get WhatsApp status after logout');
+        const reset = await response.json();
+        if (reset.status !== 'STOPPED') return { status: reset.status };
+      } else if (current.status !== 'STOPPED') {
+        return { status: current.status };
+      }
+      response = await this.waha(`${route}/start`, 'POST');
     }
     if (!response.ok) throw new ServiceUnavailableException('Could not start WhatsApp session');
-    const data: any = await response.json();
-    return { status: data.status || 'STARTING' };
+    return { status: 'STARTING' };
   }
 
   @Post('session/restart')
@@ -128,10 +142,14 @@ export class WhatsappIntegrationController {
     const link = await this.prisma.whatsapp_sessions.findUnique({ where: { organization_id: organizationId } });
     if (!link) throw new NotFoundException('Start your WhatsApp session first');
     const response = await this.waha(`/api/${encodeURIComponent(link.session_name)}/auth/qr`);
-    if (!response.ok) throw new NotFoundException('QR code is not ready');
+    const type = response.headers.get('content-type');
+    if (!response.ok || !type?.startsWith('image/')) throw new NotFoundException('QR code is not ready');
+    const image = Buffer.from(await response.arrayBuffer());
     res.set('Cache-Control', 'no-store');
-    res.type(response.headers.get('content-type') || 'image/png');
-    res.send(Buffer.from(await response.arrayBuffer()));
+    res.set('Access-Control-Expose-Headers', 'ETag');
+    res.set('ETag', `"${createHash('sha256').update(image).digest('hex')}"`);
+    res.type(type);
+    res.send(image);
   }
 
   @Post('context')

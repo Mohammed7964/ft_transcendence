@@ -3,7 +3,7 @@ import { z } from "zod";
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:mm format");
 
 export const weeklyRulesSchema = z.object({
-  slotDuration: z.number().int().min(60).max(120),
+  slotDuration: z.number().int().min(15).max(1440),
   rules: z.array(
     z
       .object({

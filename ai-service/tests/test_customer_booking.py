@@ -92,6 +92,7 @@ class CustomerBookingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r.json()['booking'], RESULT)
         self.assertEqual(create.call_args.args[0]['lead_id'], LEAD)
         self.assertEqual(create.call_args.args[0]['contact_id'], CONTACT)
+        self.assertEqual(create.call_args.args[0]['duration_minutes'], 30)
         self.assertNotIn('confirmed_by_customer', create.call_args.args[0])
         model.assert_not_called()
 
@@ -103,9 +104,23 @@ class CustomerBookingTests(unittest.IsolatedAsyncioTestCase):
                      patch('app.booking_confirmation.get_availability', new=AsyncMock(return_value={'slots': slots})), \
                      patch('app.booking_confirmation.create_visit', new=AsyncMock()) as create:
                     with self.assertRaises(HTTPException) as error:
-                        await confirm_booking(BookingConfirmation(**CONFIRM))
+                        await confirm_booking(BookingConfirmation(**CONFIRM), expected_end=SLOT['ends_at'])
                     self.assertEqual(error.exception.status_code, 409)
                     create.assert_not_awaited()
+        finally:
+            identity.reset(handle)
+
+    async def test_configured_durations_reach_the_booking_api(self):
+        handle = identity.set(BackendIdentity('session-token', CustomerContext(**CONTEXT)))
+        try:
+            for duration, end in [(60, '11:00'), (120, '12:00'), (150, '12:30')]:
+                slot = {**SLOT, 'ends_at': f'2026-11-20T{end}:00Z'}
+                with self.subTest(duration=duration), \
+                     patch('app.booking_confirmation.httpx.AsyncClient', side_effect=lambda **kwargs: self.backend_client()), \
+                     patch('app.booking_confirmation.get_availability', new=AsyncMock(return_value={'slots': [slot]})), \
+                     patch('app.booking_confirmation.create_visit', new=AsyncMock(return_value=RESULT)) as create:
+                    await confirm_booking(BookingConfirmation(**CONFIRM), expected_end=slot['ends_at'])
+                    self.assertEqual(create.call_args.args[0]['duration_minutes'], duration)
         finally:
             identity.reset(handle)
 

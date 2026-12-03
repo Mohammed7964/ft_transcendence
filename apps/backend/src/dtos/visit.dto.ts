@@ -27,6 +27,6 @@ export class VisitDto {
   @IsOptional()
   @IsInt()
   @Min(15)
-  @Max(120)
+  @Max(1440)
   duration_minutes?: number;
 }

@@ -4,16 +4,9 @@ import toast from "react-hot-toast";
 import { useAuth } from "../../auth/AuthContext";
 import { createException, deleteException, fetchExceptions, fetchWeeklyAvailability, saveWeeklyAvailability } from "./availabilityApi";
 import type { AvailabilityRule, CalendarException } from "./availabilityApi";
-import { CustomSelect } from "../booking/CustomSelect";
 import { CustomDatePicker } from "../booking/CustomDatePicker";
 import { CustomTimePicker } from "../booking/CustomTimePicker";
 import { weeklyRulesSchema, exceptionSchema } from "./availabilitySchemas"
-
-const DURATION_OPTIONS = [
-  { value: 60, label: "60 minutes" },
-  { value: 90, label: "90 minutes" },
-  { value: 120, label: "120 minutes" },
-];
 
 const WEEK_DAYS = [
   { name: "Monday", dayOfWeek: 1 },
@@ -254,14 +247,18 @@ export const Availability = () => {
               <p className="mt-1 text-xs text-slate-500">Only enabled days are returned as available booking slots.</p>
             </div>
 
-            <CustomSelect<number>
-              value={duration}
-              onChange={setDuration}
-              options={DURATION_OPTIONS}
-              prefix="SLOT DURATION:"
-              align="right"
-              buttonClassName="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-1.5 text-xs font-bold text-blue-600 shadow-2xs transition hover:border-slate-300 hover:bg-slate-100/70 focus:outline-none focus:ring-2 focus:ring-blue-500/20 active:scale-[0.99]"
-            />
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+              Slot duration (minutes)
+              <input
+                type="number"
+                min={15}
+                max={1440}
+                step={1}
+                value={Number.isNaN(duration) ? "" : duration}
+                onChange={(event) => setDuration(event.currentTarget.valueAsNumber)}
+                className="w-24 rounded-lg border border-slate-200 bg-white px-3 py-1.5"
+              />
+            </label>
           </div>
 
           <div className="mt-5 divide-y divide-slate-100 rounded-xl border border-slate-200/80">

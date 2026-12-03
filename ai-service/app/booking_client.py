@@ -1,5 +1,5 @@
 import os
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 from uuid import UUID
 
@@ -87,7 +87,9 @@ async def create_visit(data: dict, visit_id: str | None = None) -> dict:
         async with httpx.AsyncClient(timeout=10) as client:
             if visit_id:
                 response = await client.patch(f'{url}/{visit_id}/reschedule',
-                                              json={'starts_at': data['starts_at']}, headers=headers)
+                                              json={'starts_at': data['starts_at'],
+                                                    'duration_minutes': data['duration_minutes']},
+                                              headers=headers)
             else:
                 response = await client.post(url, json=data, headers=headers)
         if response.status_code == 409:
@@ -110,6 +112,8 @@ async def create_visit(data: dict, visit_id: str | None = None) -> dict:
         requested = datetime.fromisoformat(str(data.get('starts_at', '')).replace('Z', '+00:00'))
         if starts.utcoffset() is None or ends.utcoffset() is None or starts != requested or ends <= starts:
             raise ValueError('Invalid booking timestamps')
+        if ends - starts != timedelta(minutes=data.get('duration_minutes', 30)):
+            raise ValueError('Booking duration does not match the selected slot')
         return result
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
         # A timeout does not prove that the backend failed to create a visit.
