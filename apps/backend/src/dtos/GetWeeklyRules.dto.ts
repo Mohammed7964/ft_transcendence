@@ -22,8 +22,8 @@ export class SetWeeklyAvailabilityDto {
   userId: string;
 
   @IsInt()
-  @Min(60)
-  @Max(120)
+  @Min(15)
+  @Max(1440)
   slotDuration: number;
 
   @IsArray()

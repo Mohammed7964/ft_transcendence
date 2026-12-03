@@ -2,7 +2,6 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException ,
 import { PrismaService } from '../prisma/prisma.service';
 import { GetAvailabilityDto } from '../dtos/availability.dto';
 import { VisitDto } from '../dtos/visit.dto';
-import { RescheduleVisitDto } from '../dtos/rescheduleVisit.dto';
 import { Temporal } from '@js-temporal/polyfill';
 import { dayBounds, localTime } from './booking-time';
 
@@ -176,8 +175,8 @@ for (const rule of rules) {
     const duration = dto.duration_minutes || 30;
     const endsAt = new Date(startsAt.getTime() + duration * 60 * 1000);
 
-    const dateStr = dto.starts_at.split('T')[0];
-    const plainDate = Temporal.PlainDate.from(dateStr);
+    const plainDate = Temporal.Instant.from(startsAt.toISOString())
+      .toZonedDateTimeISO('Africa/Casablanca').toPlainDate();
     const dayOfWeek = plainDate.dayOfWeek % 7;
     
     return await this.prisma.$transaction(async (tx) => {
@@ -212,8 +211,7 @@ for (const rule of rules) {
 
       const existingVisit = await tx.visit.findFirst({
         where: {
-          property_id: dto.property_id,
-          userId: dto.agent_id,
+          OR: [{ property_id: dto.property_id }, { userId: dto.agent_id }],
           startAt: { lt: endsAt },
           endAt: { gt: startsAt },
           status: { notIn: ['CANCELLED', 'cancelled'] },
@@ -280,7 +278,7 @@ for (const rule of rules) {
         starts_at: startsAt.toISOString(),
         ends_at: endsAt.toISOString(),
       };
-    });
+    }, { isolationLevel: 'Serializable' });
   }
 
   
@@ -310,7 +308,7 @@ for (const rule of rules) {
     });
   }
 
-  async rescheduleVisit(id: string, startsAt: string, organizationId: string) {
+  async rescheduleVisit(id: string, startsAt: string, organizationId: string, durationMinutes?: number) {
     if (!organizationId) throw new NotFoundException('Organization not found');
     return this.prisma.$transaction(async (tx) => {
       const check_id = await tx.visit.findFirst({
@@ -329,7 +327,10 @@ for (const rule of rules) {
           'Cannot reschedule a visit to a past date or time.',
         );
       }
-      const endDate = new Date(startDate.getTime() + 30 * 60 * 1000);
+      const durationMs = durationMinutes == null
+        ? check_id.endAt.getTime() - check_id.startAt.getTime()
+        : durationMinutes * 60_000;
+      const endDate = new Date(startDate.getTime() + durationMs);
 
       const check_exception = await tx.calendarException.findFirst({
         where: {
@@ -373,17 +374,6 @@ for (const rule of rules) {
       });
     }, { isolationLevel: 'Serializable' });
   }
-
-  return this.prisma.visit.update({
-    where: { id },
-    data: {
-      startAt: startDate,
-      endAt: endDate,
-      date_of_visit: startDate,
-      status: 'confirmed',
-    },
-  });
-}
 
   async cancelVisit(id: string, organizationId: string) {
   return this.prisma.$transaction(async (tx) => {

@@ -11,8 +11,7 @@ import uuid
 
 import httpx
 from app.main import app
-from app.conversations import whatsapp_conversation
-from app.whatsapp_state import get_slots
+from app.whatsapp_booking import BookingReply
 
 
 class TestGemini:
@@ -26,6 +25,8 @@ class TestGemini:
     async def __aexit__(self, *args): pass
 
     async def generate_content(self, *, config, **kwargs):
+        if not config.tools:
+            return SimpleNamespace(text='ALLOW')
         properties = await config.tools[0](city='Marrakech')
         assert self.property_id in [p['id'] for p in properties['properties']]
         slots = await config.tools[1](self.property_id, self.date)
@@ -64,8 +65,8 @@ async def main():
                 response.raise_for_status()
                 property_id = response.json()['id']
                 response = await backend.put(base + '/api/availability/rules', headers=headers, json={
-                    'userId': account['userId'], 'slotDuration': 30,
-                    'rules': [{'dayOfWeek': (date.weekday() + 1) % 7, 'startTime': '10:00', 'endTime': '12:00'}]})
+                    'userId': account['userId'], 'slotDuration': 120,
+                    'rules': [{'dayOfWeek': (date.weekday() + 1) % 7, 'startTime': '10:00', 'endTime': '14:00'}]})
                 response.raise_for_status()
                 bad = await backend.post(base + '/internal/ai/whatsapp/context', json={'session': session, 'chat_id': chat_id})
                 assert bad.status_code == 401, bad.text
@@ -77,24 +78,39 @@ async def main():
                         assert response.status_code == 200, response.text
                         return response.json()
                     # No message is sent to a real phone during this test.
-                    with patch('app.whatsapp.send_text', new=AsyncMock()) as send, \
+                    interpretations = [
+                        BookingReply(intent='select', language='en', slot_number=1),
+                        BookingReply(intent='confirm', language='en'),
+                        BookingReply(intent='select', language='en', slot_number=1),
+                        BookingReply(intent='confirm', language='en'),
+                    ]
+                    with patch('app.whatsapp.interpret_reply', new=AsyncMock(side_effect=interpretations)), \
+                         patch('app.whatsapp.send_text', new=AsyncMock()) as send, \
                          patch('app.gemini_service.genai.Client', return_value=TestGemini(property_id, date.isoformat())):
                         await message('Suggest a villa and a visit', 'search-' + tag)
-                        assert 'BOOK 1' in send.call_args.args[2]
+                        assert '1. ' in send.call_args.args[2]
                         print('PASS sender resolves to CRM contact/lead; tools retrieve real properties and slots')
-                        await message('BOOK 1', 'select-' + tag)
-                        code = get_slots(whatsapp_conversation(session, chat_id))[2]
-                        await message('CONFIRM ' + code, 'confirm-' + tag)
+                        await message('1', 'select-' + tag)
+                        await message('yes', 'confirm-' + tag)
                         assert 'confirmed' in send.call_args.args[2].lower()
-                        duplicate = await message('CONFIRM ' + code, 'confirm-' + tag)
+                        duplicate = await message('yes', 'confirm-' + tag)
                         assert duplicate['status'] == 'duplicate'
                         print('PASS explicit WhatsApp confirmation creates visit; duplicate delivery is ignored')
+                        before = await backend.get(base + '/internal/ai/visits', headers=headers)
+                        before.raise_for_status()
+                        original = before.json()[0]
+                        await message('Move my visit', 'move-' + tag)
+                        await message('1', 'select-move-' + tag)
+                        await message('I confirm', 'confirm-move-' + tag)
+                        assert 'moved' in send.call_args.args[2].lower()
                 response = await backend.get(base + '/internal/ai/visits', headers=headers)
                 response.raise_for_status()
                 visits = response.json()
                 assert len(visits) == 1, visits
                 visit = visits[0]
                 assert visit['property_id'] == property_id
+                assert visit['id'] == original['id'] and visit['startAt'] != original['startAt']
+                assert datetime.fromisoformat(visit['endAt']) - datetime.fromisoformat(visit['startAt']) == timedelta(hours=2)
                 response = await backend.get(base + '/leads', headers=headers)
                 response.raise_for_status()
                 leads = response.json()

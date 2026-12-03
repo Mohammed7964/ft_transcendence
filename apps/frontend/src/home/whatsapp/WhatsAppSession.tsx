@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../lib/api";
 
 const sessionApi = "/internal/ai/whatsapp/session";
@@ -9,57 +9,87 @@ export function WhatsAppSession() {
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
 
-  const refreshStatus = useCallback(async () => {
-    try {
-      const response = await apiFetch(sessionApi);
-      if (!response.ok) throw new Error("Could not get the WhatsApp status. Are you the agency owner?");
-      const data = await response.json();
-      setStatus(data.status);
-      setError("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not get WhatsApp status.");
+  const lastStatus = useRef("LOADING");
+  const retriedPairing = useRef(false);
+
+  useEffect(() => {
+    if (busy) return;
+    const controller = new AbortController();
+    let timer: number | undefined;
+    async function pollStatus() {
+      try {
+        const response = await apiFetch(sessionApi, { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error("Could not get the WhatsApp status.");
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        if (data.status === "FAILED" && lastStatus.current === "SCAN_QR_CODE" && !retriedPairing.current) {
+          retriedPairing.current = true;
+          lastStatus.current = "FAILED";
+          setStatus("STARTING");
+          const restart = await apiFetch(`${sessionApi}/restart`, { method: "POST", signal: controller.signal });
+          if (!restart.ok) throw new Error("Could not refresh pairing. Try Start session.");
+        } else {
+          if (data.status === "WORKING") retriedPairing.current = false;
+          lastStatus.current = data.status;
+          setStatus(data.status);
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error ? err.message : "Could not get the WhatsApp status.");
+        }
+      } finally {
+        if (!controller.signal.aborted) timer = window.setTimeout(() => void pollStatus(), 3000);
+      }
     }
-  }, []);
+    void pollStatus();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [busy]);
 
   useEffect(() => {
-    void refreshStatus();
-    const timer = window.setInterval(() => void refreshStatus(), 5000);
-    return () => window.clearInterval(timer);
-  }, [refreshStatus]);
-
-  useEffect(() => {
-    if (status !== "SCAN_QR_CODE") return;
+    if (status !== "SCAN_QR_CODE" || busy) return;
+    const controller = new AbortController();
     let url = "";
-    let active = true;
+    let etag = "";
+    let timer: number | undefined;
     async function loadQr() {
       try {
-        const response = await apiFetch(`${sessionApi}/qr`);
+        const response = await apiFetch(`${sessionApi}/qr`, { cache: "no-store", signal: controller.signal });
         if (!response.ok) return;
+        const nextTag = response.headers.get("ETag");
+        if (nextTag && nextTag === etag) return;
         const blob = await response.blob();
-        if (!active) return;
+        if (controller.signal.aborted) return;
         if (url) URL.revokeObjectURL(url);
         url = URL.createObjectURL(blob);
+        etag = nextTag ?? "";
         setQr(url);
       } catch {
-        setError("Could not load the QR code.");
+        // The next poll can recover while WAHA rotates the code.
+      } finally {
+        if (!controller.signal.aborted) timer = window.setTimeout(() => void loadQr(), 3000);
       }
     }
     void loadQr();
-    const timer = window.setInterval(() => void loadQr(), 15000);
     return () => {
-      active = false;
-      window.clearInterval(timer);
+      controller.abort();
+      window.clearTimeout(timer);
       if (url) URL.revokeObjectURL(url);
+      setQr(null);
     };
-  }, [status]);
+  }, [status, busy]);
 
   async function changeSession(action: "start" | "restart") {
+    retriedPairing.current = false;
     setBusy(true);
     try {
       const response = await apiFetch(`${sessionApi}/${action}`, { method: "POST" });
       if (!response.ok) throw new Error("Could not update the WhatsApp session.");
       const data = await response.json();
-      setStatus(data.status || "STARTING");
+      lastStatus.current = data.status || "STARTING";
+      setStatus(lastStatus.current);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update the session.");

@@ -11,7 +11,7 @@ from app.booking_client import get_availability, create_visit, upcoming_visits
 from app.models import BookingConfirmation, ChatResult
 
 
-async def confirm_booking(confirmation: BookingConfirmation) -> ChatResult:
+async def confirm_booking(confirmation: BookingConfirmation, *, expected_end: str | None = None) -> ChatResult:
     current = identity.get()
     if not current or not current.customer:
         raise HTTPException(422, 'Booking requires trusted customer context')
@@ -39,12 +39,15 @@ async def confirm_booking(confirmation: BookingConfirmation) -> ChatResult:
                  and datetime.fromisoformat(item['starts_at'].replace('Z', '+00:00')) == confirmation.starts_at), None)
     if slot is None:
         raise HTTPException(409, 'This slot is no longer available')
-    duration = (datetime.fromisoformat(slot['ends_at'].replace('Z', '+00:00')) - confirmation.starts_at).total_seconds() / 60
-    # Keep this learning MVP at 30 minutes, matching the default booking duration.
-    if duration != 60:
-        raise HTTPException(409, 'This MVP currently supports 60-minute visits')
-    data = confirmation.model_dump(mode='json', exclude={'confirmed_by_customer'})
-    data.update(lead_id=current.customer.lead_id, contact_id=current.customer.contact_id)
+    end = datetime.fromisoformat(slot['ends_at'].replace('Z', '+00:00'))
+    if expected_end is not None and end != datetime.fromisoformat(expected_end.replace('Z', '+00:00')):
+        raise HTTPException(409, 'The selected slot duration has changed')
+    duration = (end - confirmation.starts_at).total_seconds() / 60
+    if not duration.is_integer() or not 15 <= duration <= 1440:
+        raise HTTPException(409, 'The selected slot has an invalid duration')
+    data = confirmation.model_dump(mode='json', exclude={'confirmed_by_customer', 'visit_id'})
+    data.update(lead_id=current.customer.lead_id, contact_id=current.customer.contact_id,
+                duration_minutes=int(duration))
     if confirmation.visit_id:
         visits = await upcoming_visits(confirmation.property_id)
         if not any(v['id'] == confirmation.visit_id and v['userId'] == confirmation.agent_id for v in visits):

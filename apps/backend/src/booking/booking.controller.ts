@@ -35,7 +35,7 @@ export class BookingController {
 
   @Patch('visits/:id/reschedule')
   reschedule(@Req() req: any, @Param('id', ParseUUIDPipe) id: string, @Body() body: RescheduleVisitDto) {
-    return this.bookingService.rescheduleVisit(id, body.starts_at, req.user.organizationId);
+    return this.bookingService.rescheduleVisit(id, body.starts_at, req.user.organizationId, body.duration_minutes);
   }
   @Patch('/visits/:id/cancel')
   cancel(@Param('id', ParseUUIDPipe) id: string, @Req() req:any) {
