@@ -1,7 +1,9 @@
 import asyncio
+import json
 import logging
 import os
 
+import httpx
 from google import genai
 from google.genai import types
 
@@ -20,7 +22,7 @@ class AIServiceError(Exception):
     """An error we can explain to the chat user without exposing secrets."""
 
 
-async def chat_with_tools(message: str, history: list[ChatMessage] | None = None) -> ChatResult:
+async def chat_with_tools(message: str, history: list[ChatMessage] | None = None, *, photos=None, recent_listings=None) -> ChatResult:
     if clearly_off_topic(message):
         return ChatResult(reply=REDIRECT)
     api_key = os.getenv("GEMINI_API_KEY")
@@ -84,10 +86,33 @@ async def chat_with_tools(message: str, history: list[ChatMessage] | None = None
             tool_errors.append("Agency knowledge is temporarily unavailable.")
             return {"error": "Agency knowledge is temporarily unavailable."}
 
+    tools = [search_properties, get_availability, search_agency_knowledge]
+    if photos is not None and source == "backend":
+        from app.whatsapp_photos import load_property_photos
+
+        async def attach_property_photos(property_id: str, gallery: bool = False) -> dict:
+            """Attach the selected listing's cover or its full gallery to this WhatsApp reply."""
+            if property_id not in properties and property_id not in (recent_listings or {}):
+                return {"error": "Search for the listing first to get its real ID."}
+            try:
+                images = await load_property_photos(property_id, gallery)
+            except (ValueError, httpx.HTTPError):
+                return {"error": "Listing photos could not be retrieved."}
+            for image_id, title, jpeg in images:
+                photos[image_id] = (title, jpeg)
+            return {"attached": len(images)}
+
+        tools.append(attach_property_photos)
+
     contents = [types.Content(role="user" if item.role == "user" else "model",
                               parts=[types.Part.from_text(text=item.content)])
                 for item in (history or [])]
-    contents.append(types.Content(role="user", parts=[types.Part.from_text(text=message)]))
+    parts = []
+    if recent_listings:
+        parts.append(types.Part.from_text(text="Previously retrieved listings (ID and title): "
+                                         + json.dumps(recent_listings, ensure_ascii=False)))
+    parts.append(types.Part.from_text(text=message))
+    contents.append(types.Content(role="user", parts=parts))
 
     try:
         # Close the HTTP connection after the request. Timeout is in milliseconds.
@@ -101,8 +126,8 @@ async def chat_with_tools(message: str, history: list[ChatMessage] | None = None
                     model=os.getenv("GEMINI_MODEL", "gemini-flash-latest"),
                     contents=contents,
                     config=types.GenerateContentConfig(
-                        system_instruction=system_prompt(),
-                        tools=[search_properties, get_availability, search_agency_knowledge],
+                        system_instruction=system_prompt(whatsapp_photos=photos is not None and source == "backend"),
+                        tools=tools,
                         automatic_function_calling=types.AutomaticFunctionCallingConfig(
                             maximum_remote_calls=6
                         ),

@@ -1,9 +1,14 @@
+import base64
+import io
+import json
 import os
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import httpx
+from PIL import Image
 
 from app.main import app
 from app.backend_context import BackendIdentity, identity
@@ -117,7 +122,7 @@ class WhatsAppFlowTests(unittest.IsolatedAsyncioTestCase):
         async def agency_context(session, chat_id, name):
             return BackendIdentity('jwt-' + session, CUSTOMER if session == 'agency_one' else second_customer)
         seen = []
-        async def reply(message, history):
+        async def reply(message, history, *, photos, recent_listings):
             seen.append((identity.get().customer.organization_id, len(history)))
             return ChatResult(reply='Hello')
         with patch('app.whatsapp.customer_identity', new=AsyncMock(side_effect=agency_context)), \
@@ -129,6 +134,77 @@ class WhatsAppFlowTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(response.json()['status'], 'replied')
         self.assertEqual(seen, [(ORG, 0), (second_org, 0)])
         self.assertEqual(self.send.await_count, 2)
+
+    async def test_listing_photos_followup_and_partial_delivery_retry(self):
+        listing = {'id': PROPERTY, 'title': 'Villa Atlas', 'city': 'Rabat', 'price': 100000,
+                   'property_type': 'villa', 'organization_id': ORG, 'status': 'available'}
+        images = [
+            {'id': AGENT, 'image_url': 'floor-plan.pdf'},
+            {'id': CUSTOMER.lead_id, 'image_url': 'front.png'},
+            {'id': ORG, 'image_url': 'garden.webp'},
+        ]
+        sent = []
+        fail_once = [True]
+        def handle(request):
+            if request.url.host == 'backend':
+                self.assertEqual(request.headers['Authorization'], 'Bearer jwt')
+                if request.url.path == '/properties':
+                    return httpx.Response(200, json=[listing])
+                if request.url.path == '/properties/' + PROPERTY:
+                    return httpx.Response(200, json={**listing, 'property_images': images})
+                image_id = request.url.path.split('/')[-2]
+                self.assertIn(image_id, [CUSTOMER.lead_id, ORG])
+                fmt = 'PNG' if image_id == CUSTOMER.lead_id else 'WEBP'
+                data = io.BytesIO()
+                Image.new('RGBA', (12, 12), (255, 0, 0, 128)).save(data, format=fmt)
+                return httpx.Response(200, content=data.getvalue(), headers={'Content-Type': 'image/' + fmt.lower()})
+            self.assertEqual(str(request.url), 'http://waha/api/sendImage')
+            self.assertNotIn('Authorization', request.headers)
+            self.assertEqual(request.headers['X-Api-Key'], 'waha-key')
+            body = json.loads(request.content)
+            self.assertEqual((body['session'], body['chatId'], body['caption']), ('default', CHAT, 'Villa Atlas'))
+            self.assertEqual(body['file']['mimetype'], 'image/jpeg')
+            with Image.open(io.BytesIO(base64.b64decode(body['file']['data']))) as decoded:
+                self.assertEqual(decoded.format, 'JPEG')
+            filename = body['file']['filename']
+            if filename == ORG + '.jpg' and fail_once:
+                fail_once.pop()
+                return httpx.Response(503)
+            sent.append(filename)
+            return httpx.Response(201)
+
+        model_calls = []
+        class Model:
+            async def generate_content(self, *, contents, config, **kwargs):
+                if not config.tools:
+                    return SimpleNamespace(text='ALLOW')
+                message = contents[-1].parts[-1].text
+                model_calls.append(message)
+                if message == 'Tell me about Villa Atlas':
+                    await config.tools[0](city='Rabat')
+                attach = next(tool for tool in config.tools if tool.__name__ == 'attach_property_photos')
+                outcome = await attach(PROPERTY, gallery=message == 'Send its pictures')
+                return SimpleNamespace(text=f"{outcome['attached']} photos", function_calls=None)
+
+        client_type = httpx.AsyncClient
+        provider = AsyncMock()
+        provider.aio.__aenter__.return_value = SimpleNamespace(models=Model())
+        def http_client(**kwargs):
+            return client_type(transport=httpx.MockTransport(handle), **kwargs)
+        with patch.dict(os.environ, {'PROPERTY_SOURCE': 'backend', 'GEMINI_API_KEY': 'test',
+                                    'BACKEND_URL': 'http://backend', 'WAHA_URL': 'http://waha', 'WAHA_API_KEY': 'waha-key'}), \
+             patch('app.gemini_service.genai.Client', return_value=provider), \
+             patch('httpx.AsyncClient', side_effect=http_client):
+            first = await self.message('Tell me about Villa Atlas', 'cover')
+            self.assertEqual(first.json(), {'status': 'replied'})
+            self.assertEqual((await self.message('Send its pictures', 'gallery')).status_code, 503)
+            self.assertEqual((await self.message('Send its pictures', 'gallery')).json(), {'status': 'replied'})
+            self.assertEqual((await self.message('Send its pictures', 'gallery')).json(), {'status': 'duplicate'})
+            images[:] = images[:1]
+            self.assertEqual((await self.message('Send its pictures', 'empty')).status_code, 200)
+        self.assertEqual(model_calls, ['Tell me about Villa Atlas', 'Send its pictures', 'Send its pictures'])
+        self.assertEqual(sent, [CUSTOMER.lead_id + '.jpg', CUSTOMER.lead_id + '.jpg', ORG + '.jpg'])
+        self.assertEqual([call.args[2] for call in self.send.await_args_list], ['1 photos', '2 photos', '0 photos'])
 
     async def test_missing_message_id_is_rejected(self):
         response = await self.message('Hello', '')

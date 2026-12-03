@@ -7,3 +7,4 @@ psycopg[binary]
 pgvector
 tzdata
 exa-py==2.29.0
+Pillow

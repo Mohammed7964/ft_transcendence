@@ -1,5 +1,6 @@
 """Route WAHA messages to the agency that owns the session."""
 import asyncio
+import base64
 import hmac
 import logging
 import os
@@ -17,7 +18,7 @@ from app.conversations import whatsapp_conversation, get_messages, save_exchange
 from app.gemini_service import chat_with_tools
 from app.models import ChatMessage, CustomerContext, BookingConfirmation
 from app.whatsapp_booking import COPY, interpret_reply
-from app.whatsapp_state import get_slots, save_slots, get_reply, save_reply
+from app.whatsapp_state import get_slots, save_slots, get_reply, save_reply, pending_photos, mark_photo_sent, recent_listings, remember_listings
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix='/whatsapp')
@@ -30,6 +31,16 @@ async def send_text(session, chat_id, text):
         response = await client.post(os.environ['WAHA_URL'].rstrip('/') + '/api/sendText',
             headers={'X-Api-Key': os.environ['WAHA_API_KEY']},
             json={'session': session, 'chatId': chat_id, 'text': text})
+        response.raise_for_status()
+
+
+async def send_photo(session, chat_id, image_id, title, jpeg):
+    async with httpx.AsyncClient(timeout=30) as client:
+        response = await client.post(os.environ['WAHA_URL'].rstrip('/') + '/api/sendImage',
+            headers={'X-Api-Key': os.environ['WAHA_API_KEY']},
+            json={'session': session, 'chatId': chat_id, 'caption': title,
+                  'file': {'mimetype': 'image/jpeg', 'filename': image_id + '.jpg',
+                           'data': base64.b64encode(jpeg).decode('ascii')}})
         response.raise_for_status()
 
 
@@ -68,7 +79,7 @@ def slot_label(slot):
     return f"{slot['title']} · {label}" if slot.get('title') else label
 
 
-async def reply_to_message(conversation_id, message):
+async def reply_to_message(conversation_id, message, photos):
     slots, selected, _ = get_slots(conversation_id)
     history = [ChatMessage(**item) for item in get_messages(conversation_id)[-20:]]
     if slots:
@@ -114,9 +125,11 @@ async def reply_to_message(conversation_id, message):
             return copy['moved' if slot.get('visit_id') else 'confirmed'].format(slot=slot_label(slot))
         if selected is not None:
             save_slots(conversation_id, slots)
-    result = await chat_with_tools(message, history)
+    result = await chat_with_tools(message, history, photos=photos, recent_listings=recent_listings(conversation_id))
     offered = []
     titles = {p.id: p.title for p in result.properties}
+    if titles and result.property_source == "backend":
+        remember_listings(conversation_id, titles)
     for available in result.availability:
         for slot in available.slots:
             offered.append({**slot.model_dump(mode='json'), 'property_id': available.property_id,
@@ -168,7 +181,8 @@ async def webhook(request: Request):
                     conversation_id = whatsapp_conversation(session, phone_id)
                     if not bind_customer(conversation_id, customer.customer):
                         raise ValueError('WhatsApp customer context changed')
-                    reply = await reply_to_message(conversation_id, message)
+                    photos = {}
+                    reply = await reply_to_message(conversation_id, message, photos)
                     save_exchange(conversation_id, message, reply)
                 finally:
                     identity.reset(handle)
@@ -176,8 +190,11 @@ async def webhook(request: Request):
                 logger.warning('WhatsApp processing failed: %s', type(error).__name__)
                 raise HTTPException(503, 'Could not process WhatsApp message') from error
             # Save before sending. A failed send can retry the reply, not the booking.
-            save_reply(message_id, reply)
+            save_reply(message_id, reply, photos=photos)
         try:
+            for image_id, title, jpeg in pending_photos(message_id):
+                await send_photo(session, chat_id, image_id, title, jpeg)
+                mark_photo_sent(message_id, image_id)
             await send_text(session, chat_id, reply)
         except httpx.HTTPError as error:
             raise HTTPException(503, 'Could not deliver WhatsApp reply') from error
