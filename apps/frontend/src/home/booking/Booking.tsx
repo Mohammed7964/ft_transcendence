@@ -84,7 +84,7 @@ export const Booking = () => {
     if (!value) return;
     setBusy(true);
     try {
-      await rescheduleVisit(id, new Date(value).toISOString());
+      await rescheduleVisit(id, value);
       toast.success("Visit rescheduled successfully", {
         position: "top-right",
         duration: 3000,

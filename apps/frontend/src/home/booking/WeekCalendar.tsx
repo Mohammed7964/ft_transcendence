@@ -1,5 +1,15 @@
 
-import { DAY_NAMES, CALENDAR_COLUMNS, HOURS, formatTime, dateKey, isCancelled } from "./bookingHelpers";
+import {
+  DAY_NAMES,
+  CALENDAR_COLUMNS,
+  HOURS,
+  formatTime,
+  dateKey,
+  isCancelled,
+  getZonedTimeParts,
+  getZonedWeekday,
+  getZonedDay,
+} from "./bookingHelpers";
 import type { Visit } from "./bookingApi";
 
 export type CalendarDay = {
@@ -130,7 +140,7 @@ export function WeekCalendar({
               >
                 <div className="flex items-center justify-center gap-1">
                   <p className={`text-[10px] font-semibold uppercase ${isToday ? "text-blue-600 font-bold" : ""}`}>
-                    {DAY_NAMES[day.date.getDay()].slice(0, 3)}
+                    {DAY_NAMES[getZonedWeekday(day.date)].slice(0, 3)}
                   </p>
                   {isToday && (
                     <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wider text-blue-700">
@@ -139,7 +149,7 @@ export function WeekCalendar({
                   )}
                 </div>
                 <p className={`text-sm font-bold ${isToday ? "text-blue-700 font-extrabold" : ""}`}>
-                  {day.date.getDate()}
+                  {getZonedDay(day.date)}
                 </p>
               </button>
             );
@@ -186,10 +196,11 @@ export function WeekCalendar({
                   {positionedVisits.map((item) => {
                     const { visit, start, end, lane, laneCount } = item;
 
-                    const visitDate = new Date(visit.startAt);
+                    const visitDate = getZonedTimeParts(new Date(visit.startAt));
+
                     const top =
-                      visitDate.getHours() * 56 +
-                      visitDate.getMinutes() * (56 / 60);
+                      visitDate.hour * 56 +
+                      visitDate.minute * (56 / 60);
 
                     const duration = (end - start) / 60000;
                     const height = duration * (56 / 60);
