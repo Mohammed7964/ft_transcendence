@@ -34,6 +34,7 @@ export class SignUpDto {
  
   @MaxLength(255)
   @IsEmail()
+  @Transform(({ value }) => (typeof value === "string" ? value.trim().toLowerCase() : value))
   email: string;
 
   @IsString()
