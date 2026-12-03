@@ -1,7 +1,8 @@
-import { useState ,useEffect} from "react";
+import { useState, useEffect } from "react";
 import { apiFetch } from "../../lib/api";
 import toast from "react-hot-toast";
 import { Building2, Pencil } from "lucide-react";
+
 export const OrganizationNameCard = ({
   name,
   canEdit,
@@ -24,6 +25,12 @@ export const OrganizationNameCard = ({
     setValue(name);
     setError(undefined);
     setEditing(true);
+  };
+
+  const cancelEdit = () => {
+    setValue(name);
+    setError(undefined);
+    setEditing(false);
   };
 
   const handleSave = async () => {
@@ -63,73 +70,90 @@ export const OrganizationNameCard = ({
     }
   };
 
-return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm sm:rounded-3xl sm:p-6 lg:p-8">
-      {/* Title with icon badge */}
-      <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-          <Building2 size={22} />
-        </div>
+  return (
+    <div className="w-full min-w-0 rounded-2xl bg-white p-4 shadow-sm sm:rounded-3xl sm:p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
-            Agency name
-          </h2>
-          <p className="mt-0.5 text-sm text-slate-600">
+          <h2 className="font-semibold text-slate-900">Agency name</h2>
+          <p className="mt-1 text-xs text-slate-500">
             This is the name your team and clients see.
           </p>
         </div>
+
+        {canEdit && !editing && (
+          <button
+            type="button"
+            onClick={startEdit}
+            className="flex w-full shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-dark sm:w-auto"
+          >
+            <Pencil size={16} />
+            Edit name
+          </button>
+        )}
       </div>
 
-      <div className="mt-6">
+      <div className="mt-5">
         {editing ? (
           <div>
-            <input
-              autoFocus
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              className={`w-full max-w-sm rounded-lg border bg-white px-3.5 py-2.5 text-base font-semibold text-slate-900 transition-colors focus:outline-none focus:ring-2 ${
-                error
-                  ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
-                  : "border-slate-300 focus:border-blue-600 focus:ring-blue-600/20"
-              }`}
-            />
+            <div className="relative w-full sm:w-96">
+              <Building2
+                size={16}
+                className="pointer-events-none absolute left-4 top-3.5 text-slate-400"
+              />
+              <input
+                autoFocus
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void handleSave();
+                  if (e.key === "Escape") cancelEdit();
+                }}
+                placeholder="Agency name"
+                aria-label="Agency name"
+                aria-invalid={Boolean(error)}
+                className={`w-full rounded-full border bg-slate-50 py-3 pl-10 pr-4 text-sm outline-none focus:bg-white ${
+                  error
+                    ? "border-red-500 focus:border-red-500"
+                    : "border-slate-200 focus:border-primary"
+                }`}
+              />
+            </div>
+
             {error && (
-              <p role="alert" className="mt-1.5 text-xs text-red-600">
+              <p role="alert" className="mt-2 pl-4 text-xs text-red-600">
                 {error}
               </p>
             )}
 
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mt-4 flex gap-3">
               <button
-                onClick={handleSave}
+                type="button"
+                onClick={() => {
+                  void handleSave();
+                }}
                 disabled={saving}
-                className="w-full rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                className="rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
               >
                 {saving ? "Saving..." : "Save"}
               </button>
               <button
-                onClick={() => setEditing(false)}
+                type="button"
+                onClick={cancelEdit}
                 disabled={saving}
-                className="w-full rounded-lg border border-slate-200 bg-white px-5 py-2 text-sm font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50 sm:w-auto"
+                className="rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
               >
                 Cancel
               </button>
             </div>
           </div>
         ) : (
-          <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center">
-            <p className="min-w-0 wrap-break-word  text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-              {name}
+          <div className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-primary shadow-sm">
+              <Building2 size={18} />
+            </span>
+            <p className="min-w-0 wrap-break-word text-sm font-semibold text-slate-900">
+              {name || "—"}
             </p>
-            {canEdit && (
-              <button
-                onClick={startEdit}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900"
-              >
-                <Pencil size={14} />
-                Edit
-              </button>
-            )}
           </div>
         )}
       </div>
