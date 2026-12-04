@@ -126,7 +126,17 @@ async create(@Body() dto: CreatePropertyDto, @Req() req: any){
 ```
 - `@Body()` is the JSON body, already validated against `CreatePropertyDto`.
 - PATCH and DELETE work the same way, with `null` → 404.
-- **DELETE does not delete.** It archives (`status = 'hidden'`), so data is never lost and it can be restored.
+- **DELETE does not delete.** It archives (`status = 'hidden'`), so data is never lost and it can be restored. This is a **soft delete**. Why not a real `DELETE FROM properties`? Because other tables point to the property (`schema.prisma`):
+
+  | Table | Relation to `properties` | What a real delete would do |
+  |---|---|---|
+  | `leads.property_id` | `onDelete: NoAction` | **fails** with a foreign-key error (→ 500) as soon as one lead is interested in the property |
+  | `property_matches` (AI matching) | `onDelete: NoAction` | **fails** the same way |
+  | `Visit` (booking) | `onDelete: Cascade` | **deletes every visit** of the property, and their history, without warning |
+  | `conversations.property_id` | optional, no rule → `SET NULL` | the chat history loses which property it was about |
+  | `property_images`, `property_documents` | `onDelete: Cascade` | deletes the photos/PDF rows (the files would stay on disk as orphans) and the AI text |
+
+  With the archive, none of this happens: the row stays, every link stays valid, the property just leaves the default list (`status: { not: 'hidden' }`) and the clients/assistant, and **Restore** (`PATCH { status: 'available' }`) brings it back. The HTTP method is still `DELETE` (REST meaning: "remove it from the catalogue"), but the UI never says "Delete" for a property: the button, the dialog and the toast all say **Archive**. Only photos and PDFs have a real "Delete", because they are files nothing else points to.
 
 **Images**
 ```ts
@@ -522,6 +532,7 @@ const handleSubmit = async (e: FormEvent) => {
 };
 ```
 - `errorsFromBackend`: Nest sends `message: ["price must be a positive number", …]`. class-validator messages start with the field name, so the first word tells which input the message belongs under.
+- **When does a message go away?** `setField` clears the error of the field being changed, so "Price must be more than 0" disappears as soon as the price is edited (same for every field, and for backend 400 messages). When the user **leaves** a field, `handleBlur` checks that field again with the same `validate()` and shows its message if it's still wrong. There is one `onBlur` on the `<form>`: in React, blur events bubble from the inputs to the form, and each input has `name="price"`, `name="title"`… so `e.target` tells which field it was. The full check still runs on submit.
 - **Edit mode sends `expected_updated_at`** (`loadedVersion` = the `updated_at` of the loaded property). A **409** means someone else saved or archived the property meanwhile: the form shows the message and a **Reload** button (`setReloadKey(k => k + 1)` re-runs the load effect with the new version). Nothing is overwritten.
 - Staff who type `/properties/new` see `ViewOnlyBanner` instead of the form. Even if they forced a request, the backend would answer 403.
 
@@ -567,6 +578,10 @@ navigate(`/properties/${saved.id}`);                                 // 4. open 
 - `ConfirmModal`: if `open` is false it returns `null` (draws nothing). Clicking the dark background cancels. `e.stopPropagation()` on the box stops a click inside from "bubbling" up to the background.
   Keyboard: when it opens, focus goes to **Cancel** (the safe choice); **Escape** closes it. The dialog has `aria-labelledby` / `aria-describedby`, so a screen reader reads its title and text.
 - `ViewOnlyBanner`: a static message for staff.
+
+### 3.7b `ui.ts`: shared classes, and the sidebar button
+
+`pageClass` is the outer box of every Properties page (list, detail, form, and their loading / 404 / staff versions). It has `pt-16` (64 px on top) up to `xl`. Why: when the sidebar is collapsed, the teammates' layout shows a floating toggle button `fixed top-3.5 left-3.5` (36 × 36 px). With the old 16–32 px of padding, it covered "Back to property" and the page title on phones and tablets. We fixed it **in our pages** (one class in `ui.ts`) without touching the layout. From `xl` (1280 px) the content is centered far enough from the left edge, so the normal 32 px top padding comes back.
 
 ### 3.8 Routes in `App.tsx`
 
@@ -660,7 +675,7 @@ navigate(`/properties/${saved.id}`);                                 // 4. open 
    No, it is UX only. Anyone can call the API with curl. The backend guard is the security, and the tests check that the guard refuses staff on every write route.
 
 7. **Why does DELETE not delete?**
-   It is an archive: `status = 'hidden'`. Data and history (leads, visits linked to the property) are kept, and it can be restored with `PATCH { status: 'available' }`.
+   It is an archive (soft delete): `status = 'hidden'`. Leads, AI matches, visits and conversations reference the property: a real delete would fail on leads / matches (`NoAction`) or silently delete all visits (`Cascade`). With the archive, no data is lost, every link stays valid, and it can be restored with `PATCH { status: 'available' }`. The UI calls it "Archive", never "Delete".
 
 8. **How do you validate an uploaded file?**
    Twice. In the browser (`pickPhotos` / `checkPdf`: type, size, count) for a quick message. On the server, for real: guards first (role, agency), Multer stops at 10 MB (413), then we read the first bytes (magic numbers) to know whether it is really JPG, PNG, WEBP or PDF (the name and the mimetype can lie), then 5 MB for photos, the per-property limits, then a random UUID file name.

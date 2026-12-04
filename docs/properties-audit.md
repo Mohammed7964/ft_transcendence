@@ -179,3 +179,23 @@ Plus the docs commit (this file + `properties-explained.md`).
 6. Upload a **2–4 MB** phone photo through `https://localhost:5173` (after the nginx fix) and a 6 MB one (must say 5 MB max).
 7. Form errors: empty title, 3-decimal price, 101 bedrooms → messages under the fields. The browser now blocks every case the backend refuses, so to show the backend side use curl (`POST /properties` with `"price": 100.555` → 400 `price must be a number conforming to the specified constraints`) and point at `errorsFromBackend` (`PropertyForm.tsx:135`), which puts such a message under the field named by its first word.
 8. Copy a photo URL from the Network tab, open it in a new tab without the token → 401.
+
+---
+
+## 6. Follow-up (2026-12-04): a teammate's test on `main` (PR #59, older than `bael-bad`)
+
+Each point was first checked on the current `bael-bad`; only what was still broken was changed.
+
+| Page / endpoint | Case | Expected | Result on `bael-bad` |
+|---|---|---|---|
+| Form (every field) | wrong price, then corrected | the old message disappears as soon as the field changes | **fixed** `c4a4bb4` (was: stayed until the next submit) |
+| Form (every field) | leave a field that is still wrong (Tab / click away) | its message appears | **fixed** `c4a4bb4` (one `onBlur` on the form + `name` on each input) |
+| Form | backend 400 message under a field, then the field is edited | message disappears | **fixed** `c4a4bb4` |
+| List | min price > max price | inline "Min price must be lower than max price" under the price inputs, red inputs, **no request**; backend still answers 400 | **pass**: already fixed by `06a1c7a` (main doesn't have it yet) |
+| List, detail, create, edit at 375 px | the layout's floating sidebar toggle (`fixed top-3.5 left-3.5`, 36 px) covers "Back to property" / the title | nothing covered | **fixed** `19a6d51` (`pageClass` has 64 px top padding up to `xl`; layout files untouched). Static check: every page wrapper (8 places) uses `pageClass`. **To check in Chrome** (no browser on this machine). |
+| `GET /properties/images/file/:filename` (old public route) | no token, and with a token | 404 | **pass** (404 through nginx and directly on the backend) |
+| `/uploads/...`, `/uploads/properties/...`, `/:filename` | public access to the files | not the file | **pass** (backend 404; the frontend answers its own HTML page, not the photo bytes; the frontend container doesn't even mount the uploads folder). No `useStaticAssets` / `ServeStatic` / nginx `location /uploads` anywhere |
+| `GET /properties/:id/images/:imageId/file` | no token / other agency / same agency | 401 / 404 / 200 | **pass** |
+| `DELETE /properties/:id` | soft delete, called "Archive" in the UI | button, dialog, toast say "Archive" | **pass** (no code change). Why, with the real foreign keys, is now in `properties-explained.md` §2.2 and question 7 |
+
+Temporary test data (2 agencies, 1 property, 1 photo) was deleted afterwards (rows and file).
