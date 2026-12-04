@@ -26,13 +26,14 @@ export function WhatsAppSession() {
           retriedPairing.current = true;
           lastStatus.current = "FAILED";
           setStatus("STARTING");
-          const restart = await apiFetch(`${sessionApi}/restart`, { method: "POST", signal: controller.signal });
-          if (!restart.ok) throw new Error("Could not refresh pairing. Try Start session.");
+          const recovery = await apiFetch(`${sessionApi}/start`, { method: "POST", signal: controller.signal });
+          if (!recovery.ok) throw new Error("Could not refresh pairing. Try Start session.");
         } else {
           if (data.status === "WORKING") retriedPairing.current = false;
           lastStatus.current = data.status;
           setStatus(data.status);
         }
+        setError("");
       } catch (err) {
         if (!controller.signal.aborted) {
           setError(err instanceof Error ? err.message : "Could not get the WhatsApp status.");
