@@ -20,6 +20,8 @@ import { Properties } from "./home/properties/Properties"
 import { PropertyDetail } from "./home/properties/PropertyDetail"
 import { PropertyForm } from "./home/properties/PropertyForm"
 import { WhatsAppSession } from "./home/whatsapp/WhatsAppSession";
+import { PrivacyPolicy } from "./landingPage/components/PrivacyPolicy";
+import { TermsOfService } from "./landingPage/components/TermsOfService";
 import { Knowledge } from "./home/knowledge/Knowledge";
 function App() {
 
@@ -34,6 +36,9 @@ function App() {
         <Route path="/two-factor" element={<TwoFactor />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="privacy-policy" element={<PrivacyPolicy/>} /> 
+       
+          <Route path="terms-of-service" element={<TermsOfService/>} /> 
         <Route element={<OnboardingProtectedRoute />}>
           <Route path="/onboarding" element={<Onboarding />} />
         </Route>
