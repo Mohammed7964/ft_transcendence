@@ -20,6 +20,7 @@ import { Properties } from "./home/properties/Properties"
 import { PropertyDetail } from "./home/properties/PropertyDetail"
 import { PropertyForm } from "./home/properties/PropertyForm"
 import { WhatsAppSession } from "./home/whatsapp/WhatsAppSession";
+import { Knowledge } from "./home/knowledge/Knowledge";
 function App() {
 
 
@@ -41,6 +42,7 @@ function App() {
           <Route path="/dashboard" element={<Navigate to="/crm-dashboard" replace />} />
           <Route path="/crm-dashboard" element={<Dashboard><Crm /></Dashboard>} />
           <Route path="/whatsapp" element={<Dashboard><WhatsAppSession /></Dashboard>} />
+          <Route path="/knowledge" element={<Dashboard><Knowledge /></Dashboard>} />
           <Route
             path="/booking"
             element={<Dashboard><Booking /></Dashboard>}
