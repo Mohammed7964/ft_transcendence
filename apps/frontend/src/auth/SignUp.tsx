@@ -106,11 +106,10 @@ export const InputField = ({
         onChange={onChange}
         aria-invalid={!!error}
         aria-describedby={error ? `${name}-error` : undefined}
-        className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 ${
-          error
+        className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 ${error
             ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
             : "border-slate-300 focus:border-blue-600 focus:ring-blue-600/20"
-        }`}
+          }`}
       />
 
       {error ? (
@@ -166,7 +165,7 @@ export const SignUp = () => {
 
     setErrors({});
 
-   
+
 
     const payload: SignUpData = result.data
     try {
@@ -239,6 +238,28 @@ export const SignUp = () => {
         </form>
         <OrDivider />
         <GoogleButton label="Sign in with Google" />
+        <p className="mt-6 text-center text-xs leading-5 text-slate-500">
+          By creating an account or continuing with Google, you agree to the Auto
+          Estate{" "}
+          <Link
+            to="/terms-of-service"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-blue-600 underline-offset-2 transition-colors hover:text-blue-700 hover:underline"
+          >
+            Terms of Service
+          </Link>{" "}
+          and{" "}
+          <Link
+            to="/privacy-policy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-blue-600 underline-offset-2 transition-colors hover:text-blue-700 hover:underline"
+          >
+            Privacy Policy
+          </Link>
+          .
+        </p>
         <p className="mt-8 border-t border-slate-100 pt-6 text-center text-sm text-slate-600">
           Already have an account?{" "}
           <Link

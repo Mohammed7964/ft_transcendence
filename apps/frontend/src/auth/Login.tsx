@@ -189,10 +189,10 @@ export const Login = () => {
             Sign in
           </button>
         </form>
-        <div className="mt-6 flex flex-col gap-6">
+        
           <OrDivider />
           <GoogleButton label="Sign in with Google" />
-        </div>
+      
         <p className="mt-8 border-t border-slate-100 pt-6 text-center text-sm text-slate-600">
           Don't have an account?{" "}
           <Link
