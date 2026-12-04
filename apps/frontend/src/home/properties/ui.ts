@@ -3,7 +3,11 @@
 // Profile, Booking) so the Properties slice looks like the rest of the app.
 
 // Page: grey background + centered content (same as Organization settings)
-export const pageClass = "min-h-screen min-w-0 bg-slate-100 p-4 sm:p-6 lg:p-8";
+// pt-16 (64 px on top): when the sidebar is collapsed, the layout shows a floating
+// toggle button fixed at the top-left (36 px, 14 px from the corner). Without this space
+// it covers "Back to property" / the page title. From xl (1280 px) our centered
+// content starts right of the button, so the normal padding is enough again.
+export const pageClass = "min-h-screen min-w-0 bg-slate-100 px-4 pb-4 pt-16 sm:px-6 sm:pb-6 lg:px-8 lg:pb-8 xl:pt-8";
 export const pageInnerClass = "mx-auto w-full max-w-6xl";
 // Narrower column for forms (Profile uses a narrow centered column too)
 export const pageNarrowClass = "mx-auto w-full max-w-3xl";
