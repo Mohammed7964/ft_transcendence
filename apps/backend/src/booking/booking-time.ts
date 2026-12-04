@@ -24,3 +24,4 @@ export function localTime(date: string, time: string, timezone: string) {
     throw new BadRequestException('Invalid date, time or timezone');
   }
 }
+

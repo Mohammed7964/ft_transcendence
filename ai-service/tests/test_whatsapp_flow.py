@@ -58,6 +58,42 @@ class WhatsAppFlowTests(unittest.IsolatedAsyncioTestCase):
             'event': 'message', 'session': 'default',
             'payload': {'from': CHAT, 'id': message_id, 'body': text}})
 
+    async def test_voice_note_uses_agency_chat_and_retries_delivery_only(self):
+        transcript = 'واش عندكم شي شقة فالرباط؟'
+        def media_response(request):
+            self.assertEqual(str(request.url), 'http://waha/api/files/default/note.oga')
+            self.assertEqual(request.headers['X-Api-Key'], 'gateway-key')
+            return httpx.Response(200, content=b'test audio')
+        downloader = httpx.AsyncClient(transport=httpx.MockTransport(media_response))
+        payload = {'event': 'message', 'session': 'default', 'payload': {
+            'id': 'voice-1', 'from': CHAT, 'body': '', 'hasMedia': True,
+            'media': {'url': 'http://localhost:3000/api/files/default/note.oga', 'mimetype': 'audio/ogg; codecs=opus'}}}
+        async def answer(message, history, **kwargs):
+            self.assertEqual(message, transcript)
+            self.assertEqual(identity.get().customer, CUSTOMER)
+            return ChatResult(reply='نعم، عندنا شقة فالرباط.')
+        self.send.side_effect = [httpx.ReadTimeout('timeout'), None]
+        with patch.dict(os.environ, {'WAHA_URL': 'http://waha', 'WAHA_API_KEY': 'gateway-key'}), \
+             patch('app.whatsapp_voice.httpx.AsyncClient', return_value=downloader), \
+             patch('app.whatsapp.transcribe_audio', new=AsyncMock(return_value=transcript)) as transcribe, \
+             patch('app.whatsapp.chat_with_tools', new=AsyncMock(side_effect=answer)) as chat:
+            for status in (503, 200, 200):
+                response = await self.client.post('/whatsapp/webhook', headers={'X-Webhook-Secret': 'secret'}, json=payload)
+                self.assertEqual(response.status_code, status)
+            self.assertEqual(response.json()['status'], 'duplicate')
+            transcribe.assert_awaited_once_with(b'test audio', 'audio/ogg')
+            chat.assert_awaited_once()
+            self.assertIn(transcript, self.send.call_args.args[2])
+
+    async def test_missing_voice_recording_requests_another_note(self):
+        payload = {'event': 'message', 'session': 'default', 'payload': {
+            'id': 'voice-missing', 'from': CHAT, 'hasMedia': True, 'media': {'mimetype': 'audio/ogg', 'url': None}}}
+        with patch('app.whatsapp.chat_with_tools', new=AsyncMock()) as chat:
+            response = await self.client.post('/whatsapp/webhook', headers={'X-Webhook-Secret': 'secret'}, json=payload)
+        self.assertEqual(response.json()['status'], 'replied')
+        self.assertIn('ڤوكال', self.send.call_args.args[2])
+        chat.assert_not_awaited()
+
     async def test_offer_select_confirm_and_ignore_duplicate(self):
         available = Availability(property_id=PROPERTY, date='2026-12-01', slots=[{
             'starts_at': '2026-12-01T10:00:00Z', 'ends_at': '2026-12-01T10:30:00Z',

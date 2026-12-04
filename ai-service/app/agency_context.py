@@ -6,7 +6,7 @@ import httpx
 from fastapi import HTTPException, Request
 
 
-async def agency_from_token(token: str) -> str:
+async def agency_from_token(token: str, *, owner_only: bool = False) -> str:
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             response = await client.get(
@@ -16,18 +16,25 @@ async def agency_from_token(token: str) -> str:
         if response.status_code in (401, 403, 404):
             raise HTTPException(status_code=401, detail='Invalid agency login.')
         response.raise_for_status()
-        return str(uuid.UUID(response.json()['organization_id']))
+        profile = response.json()
+        if owner_only and profile.get('role') != 'owner':
+            raise HTTPException(403, 'Only the agency owner can preview the assistant.')
+        return str(uuid.UUID(profile['organization_id']))
     except HTTPException:
         raise
     except (httpx.HTTPError, ValueError, TypeError, KeyError):
         raise HTTPException(status_code=503, detail='Could not verify agency identity.')
 
 
-async def request_agency(request: Request) -> str:
+def agency_token(request: Request) -> str:
     authorization = request.headers.get('Authorization', '')
     if not authorization.startswith('Bearer ') or not authorization[7:].strip():
         raise HTTPException(status_code=401, detail='Agency login required.')
-    return await agency_from_token(authorization[7:].strip())
+    return authorization[7:].strip()
+
+
+async def request_agency(request: Request) -> str:
+    return await agency_from_token(agency_token(request))
 
 
 async def context_agency() -> str | None:

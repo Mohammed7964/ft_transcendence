@@ -98,11 +98,24 @@ export class WhatsappIntegrationController {
       create: { organization_id: organizationId, session_name: sessionName },
       update: {},
     });
-    const route = `/api/sessions/${encodeURIComponent(link.session_name)}`;
+    return this.ensureSession(link.session_name, false);
+  }
+
+  @Post('session/restart')
+  @UseGuards(AuthenticationGuard)
+  async restartSession(@Req() req: any) {
+    const organizationId = this.owner(req);
+    const link = await this.prisma.whatsapp_sessions.findUnique({ where: { organization_id: organizationId } });
+    if (!link) throw new NotFoundException('Start your WhatsApp session first');
+    return this.ensureSession(link.session_name, true);
+  }
+
+  private async ensureSession(sessionName: string, restart: boolean) {
+    const route = `/api/sessions/${encodeURIComponent(sessionName)}`;
     let response = await this.waha(route);
     if (response.status === 404) {
       response = await this.waha('/api/sessions/', 'POST', {
-        name: link.session_name, start: true,
+        name: sessionName, start: true,
         config: { noweb: { store: { enabled: true, fullSync: true } } },
       });
     } else if (response.ok) {
@@ -116,22 +129,14 @@ export class WhatsappIntegrationController {
         const reset = await response.json();
         if (reset.status !== 'STOPPED') return { status: reset.status };
       } else if (current.status !== 'STOPPED') {
-        return { status: current.status };
+        if (!restart) return { status: current.status };
+        response = await this.waha(`${route}/restart`, 'POST');
+        if (!response.ok) throw new ServiceUnavailableException('Could not restart WhatsApp session');
+        return { status: 'STARTING' };
       }
       response = await this.waha(`${route}/start`, 'POST');
     }
     if (!response.ok) throw new ServiceUnavailableException('Could not start WhatsApp session');
-    return { status: 'STARTING' };
-  }
-
-  @Post('session/restart')
-  @UseGuards(AuthenticationGuard)
-  async restartSession(@Req() req: any) {
-    const organizationId = this.owner(req);
-    const link = await this.prisma.whatsapp_sessions.findUnique({ where: { organization_id: organizationId } });
-    if (!link) throw new NotFoundException('Start your WhatsApp session first');
-    const response = await this.waha(`/api/sessions/${encodeURIComponent(link.session_name)}/restart`, 'POST');
-    if (!response.ok) throw new ServiceUnavailableException('Could not restart WhatsApp session');
     return { status: 'STARTING' };
   }
 

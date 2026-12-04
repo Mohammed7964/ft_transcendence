@@ -22,7 +22,8 @@ def event(name, data):
     return f"event: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-async def stream_chat(request):
+async def stream_chat(request, *, darija_only=False):
+    redirect = "نقدر نعاونك فالعقارات، فمعلومات الوكالة ولا فمواعيد الزيارات. شنو بغيتي تعرف؟" if darija_only else REDIRECT
     if request.booking_confirmation:
         try:
             result = await confirm_booking(request.booking_confirmation)
@@ -33,7 +34,7 @@ async def stream_chat(request):
             yield event('error', {'message': error.detail, 'status': error.status_code})
         return
     if clearly_off_topic(request.message):
-        yield event('text', {'text': REDIRECT})
+        yield event('text', {'text': redirect})
         yield event('done', {})
         return
     key = os.getenv('GEMINI_API_KEY')
@@ -57,14 +58,14 @@ async def stream_chat(request):
                 parts=[types.Part.from_text(text=m.content)]) for m in request.history]
     contents.append(types.Content(role='user', parts=[types.Part.from_text(text=request.message)]))
     config = types.GenerateContentConfig(
-        system_instruction=system_prompt(),
+        system_instruction=system_prompt(darija_only=darija_only),
         tools=[types.Tool(function_declarations=declarations)],
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
     try:
         async with asyncio.timeout(90):
             async with genai.Client(api_key=key, http_options=types.HttpOptions(timeout=30000)).aio as client:
                 if not await allowed_question(client, request.message, request.history):
-                    yield event('text', {'text': REDIRECT})
+                    yield event('text', {'text': redirect})
                     yield event('done', {})
                     return
                 for _ in range(4):
