@@ -4,9 +4,10 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { WhatsappIntegrationController } from './whatsapp-integration.controller';
 
 describe('WhatsApp reconnection', () => {
-  it('clears a failed login and starts the original agency session', async () => {
+  it.each(['startSession', 'restartSession'] as const)('%s clears the failed login before pairing again', async (action) => {
     const prisma = {
       whatsapp_sessions: {
+        findUnique: jest.fn().mockResolvedValue({ session_name: 'original-session' }),
         upsert: jest.fn().mockResolvedValue({ session_name: 'original-session' }),
       },
     } as unknown as PrismaService;
@@ -19,7 +20,7 @@ describe('WhatsApp reconnection', () => {
       .mockResolvedValueOnce(Response.json({ status: 'STARTING' }));
 
     try {
-      await expect(controller.startSession({ user: { role: 'owner', organizationId: 'agency' } }))
+      await expect(controller[action]({ user: { role: 'owner', organizationId: 'agency' } }))
         .resolves.toEqual({ status: 'STARTING' });
       expect(fetchMock.mock.calls.map(([url, init]) => [new URL(String(url)).pathname, init?.method])).toEqual([
         ['/api/sessions/original-session', 'GET'],

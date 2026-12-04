@@ -49,8 +49,7 @@ Only nginx is exposed: https://localhost:5173 (frontend), https://localhost:5173
 https://localhost:5173/ai (AI service). The databases and WAHA are reachable only inside Docker.
 
 This is a small learning MVP with one WhatsApp session per agency, one AI worker,
-and text messages. Voice, media,
-conversation dashboards, and advanced sales automation are not included.
+and support for text and voice notes.
 Do not run `make fclean` unless you intend to remove the database and the linked
 WhatsApp session. The external `ai_service_data` volume is kept separately.
 

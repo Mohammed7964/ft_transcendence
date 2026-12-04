@@ -17,6 +17,7 @@ from app.booking_confirmation import confirm_booking
 from app.conversations import whatsapp_conversation, get_messages, save_exchange, bind_customer
 from app.gemini_service import chat_with_tools
 from app.models import ChatMessage, CustomerContext, BookingConfirmation
+from app.whatsapp_voice import AUDIO_TYPES, RECORD_AGAIN, VoiceNoteError, download_audio, transcribe_audio
 from app.whatsapp_booking import COPY, interpret_reply
 from app.whatsapp_state import get_slots, save_slots, get_reply, save_reply, pending_photos, mark_photo_sent, recent_listings, remember_listings
 
@@ -158,10 +159,14 @@ async def webhook(request: Request):
     if payload.get('fromMe') or not re.fullmatch(r'\d{7,20}@(c\.us|lid)', chat_id):
         return {'status': 'ignored'}
     message = payload.get('body') or ''
-    if payload.get('hasMedia') or payload.get('media') or not isinstance(message, str) or not message.strip():
-        return {'status': 'ignored'}
-    if len(message) > 4000:
-        raise HTTPException(422, 'Message is too long')
+    media = payload.get('media')
+    mime = str(media.get('mimetype') or '').split(';')[0].strip().lower() if isinstance(media, dict) else ''
+    voice = mime.startswith('audio/')
+    if not voice:
+        if payload.get('hasMedia') or media or not isinstance(message, str) or not message.strip():
+            return {'status': 'ignored'}
+        if len(message) > 4000:
+            raise HTTPException(422, 'Message is too long')
     message_id = payload.get('id')
     if not isinstance(message_id, str) or not message_id:
         raise HTTPException(422, 'WhatsApp message ID is required')
@@ -182,8 +187,19 @@ async def webhook(request: Request):
                     if not bind_customer(conversation_id, customer.customer):
                         raise ValueError('WhatsApp customer context changed')
                     photos = {}
-                    reply = await reply_to_message(conversation_id, message, photos)
-                    save_exchange(conversation_id, message, reply)
+                    try:
+                        if voice:
+                            if mime not in AUDIO_TYPES:
+                                raise VoiceNoteError(RECORD_AGAIN)
+                            audio = await download_audio(session, media)
+                            message = await transcribe_audio(audio, mime)
+                    except VoiceNoteError as error:
+                        reply = str(error)
+                    else:
+                        reply = await reply_to_message(conversation_id, message, photos)
+                        save_exchange(conversation_id, message, reply)
+                        if voice:
+                            reply = f'سمعتك قلتي «{message}»\n\n{reply}'
                 finally:
                     identity.reset(handle)
             except Exception as error:

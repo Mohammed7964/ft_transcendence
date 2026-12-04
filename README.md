@@ -70,6 +70,12 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:3000/properties?city=Ma
 curl -X POST -H "Authorization: Bearer $TOKEN" -F "file=@photo.jpg" http://localhost:3000/properties/<id>/images
 ```
 
+## WhatsApp voice interaction (Minor, 1 point claimed)
+
+Customers can send a WhatsApp voice note to a linked agency. The AI service downloads the recording from WAHA and sends it to Gemini for transcription. Darija is transcribed in Arabic script. The assistant uses the transcript in the same agency conversation as text messages and replies with what it heard followed by its answer. The conversation stores the transcript. The AI service processes the audio in memory.
+
+To demonstrate, add an available listing in Rabat and send the agency a WhatsApp voice note asking «واش عندكم شي شقة فالرباط؟». Compare the returned transcript with what you said, check the reply against the agency’s listings, then ask a follow-up by text. The demo needs a linked phone, WAHA media downloads, and a configured Gemini key.
+
 ## Resources
 
 ### AI usage

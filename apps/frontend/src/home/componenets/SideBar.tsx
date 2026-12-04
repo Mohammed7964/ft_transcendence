@@ -4,7 +4,7 @@ import { CiCalendar, CiClock2 } from "react-icons/ci";
 import { IoHomeOutline } from "react-icons/io5";
 import { MdKeyboardArrowRight } from "react-icons/md";
 import { HiOutlineLogout } from "react-icons/hi";
-import { PanelLeft } from "lucide-react";
+import { BookOpen, PanelLeft } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import { TiGroup } from "react-icons/ti";
@@ -46,6 +46,7 @@ const navItems: NavItem[] = [
   { name: "Booking", href: "/booking", icon: CalendarIcon },
   { name: "Availability", href: "/availability", icon: AvailabilityIcon },
   { name: "Properties", href: "/properties", icon: PropertiesIcon },
+  { name: "AI Knowledge", href: "/knowledge", icon: () => <BookOpen size={20} /> },
   { name: "Organization", href: "/organization", icon: OrganizationIcon },
   { name: "WhatsApp", href: "/whatsapp", icon: () => <FaWhatsapp className="text-xl" /> }
 ];
