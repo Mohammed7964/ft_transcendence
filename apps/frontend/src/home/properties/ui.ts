@@ -1,4 +1,4 @@
-export const pageClass = "min-h-screen min-w-0 bg-slate-100 p-4 sm:p-6 lg:p-8";
+export const pageClass = "min-h-screen min-w-0 bg-slate-100 px-4 pb-4 pt-16 sm:px-6 sm:pb-6 lg:px-8 lg:pb-8 xl:pt-8";
 export const pageInnerClass = "mx-auto w-full max-w-6xl";
 export const pageNarrowClass = "mx-auto w-full max-w-3xl";
 
