@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { FocusEvent, FormEvent, ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { apiFetch } from "../../lib/api";
@@ -175,6 +175,14 @@ export const PropertyForm = () => {
 
     const setField = (name: FieldName, value: string) => {
         setValues((prev) => ({ ...prev, [name]: value }));
+        setErrors((prev) => ({ ...prev, [name]: undefined }));
+    };
+
+    const handleBlur = (e: FocusEvent<HTMLFormElement>) => {
+        const name = (e.target as Element).getAttribute("name") ?? "";
+        if (!FIELD_NAMES.includes(name)) return;
+        const field = name as FieldName;
+        setErrors((prev) => ({ ...prev, [field]: validate(values)[field] }));
     };
 
     const handleSubmit = async (e: FormEvent) => {
@@ -298,7 +306,7 @@ export const PropertyForm = () => {
                 </p>
             </div>
 
-            <form onSubmit={handleSubmit} noValidate className={`${cardClass} flex flex-col gap-5`}>
+            <form onSubmit={handleSubmit} onBlur={handleBlur} noValidate className={`${cardClass} flex flex-col gap-5`}>
                 <div>
                     <h2 className={cardTitleClass}>Listing details</h2>
                     <p className={cardNoteClass}>Shown to your team, to clients and to the assistant.</p>
@@ -317,12 +325,12 @@ export const PropertyForm = () => {
                 )}
 
                 <Field label="Title *" error={errors.title}>
-                    <input maxLength={MAX_TITLE} aria-invalid={!!errors.title} className={inputClass(!!errors.title)} value={values.title} onChange={(e) => setField("title", e.target.value)} />
+                    <input name="title" maxLength={MAX_TITLE} aria-invalid={!!errors.title} className={inputClass(!!errors.title)} value={values.title} onChange={(e) => setField("title", e.target.value)} />
                 </Field>
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                     <Field label="Price (MAD) *" error={errors.price}>
-                        <input type="number" min="0" max={MAX_PRICE} step="0.01" aria-invalid={!!errors.price} className={inputClass(!!errors.price)} value={values.price} onChange={(e) => setField("price", e.target.value)} />
+                        <input name="price" type="number" min="0" max={MAX_PRICE} step="0.01" aria-invalid={!!errors.price} className={inputClass(!!errors.price)} value={values.price} onChange={(e) => setField("price", e.target.value)} />
                     </Field>
                     <Field label="Listing type *" error={errors.listing_type}>
                         <CustomSelect fullWidth ariaLabel="Listing type" buttonClassName={selectButtonClass(!!errors.listing_type)}
@@ -349,24 +357,24 @@ export const PropertyForm = () => {
                         <input readOnly className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-500 focus:outline-none" value={values.country} />
                     </Field>
                     <Field label="Address" error={errors.address}>
-                        <input maxLength={MAX_ADDRESS} aria-invalid={!!errors.address} className={inputClass(!!errors.address)} value={values.address} onChange={(e) => setField("address", e.target.value)} />
+                        <input name="address" maxLength={MAX_ADDRESS} aria-invalid={!!errors.address} className={inputClass(!!errors.address)} value={values.address} onChange={(e) => setField("address", e.target.value)} />
                     </Field>
                 </div>
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                     <Field label="Bedrooms" error={errors.bedrooms}>
-                        <input type="number" min="0" max={MAX_ROOMS} step="1" aria-invalid={!!errors.bedrooms} className={inputClass(!!errors.bedrooms)} value={values.bedrooms} onChange={(e) => setField("bedrooms", e.target.value)} />
+                        <input name="bedrooms" type="number" min="0" max={MAX_ROOMS} step="1" aria-invalid={!!errors.bedrooms} className={inputClass(!!errors.bedrooms)} value={values.bedrooms} onChange={(e) => setField("bedrooms", e.target.value)} />
                     </Field>
                     <Field label="Bathrooms" error={errors.bathrooms}>
-                        <input type="number" min="0" max={MAX_ROOMS} step="1" aria-invalid={!!errors.bathrooms} className={inputClass(!!errors.bathrooms)} value={values.bathrooms} onChange={(e) => setField("bathrooms", e.target.value)} />
+                        <input name="bathrooms" type="number" min="0" max={MAX_ROOMS} step="1" aria-invalid={!!errors.bathrooms} className={inputClass(!!errors.bathrooms)} value={values.bathrooms} onChange={(e) => setField("bathrooms", e.target.value)} />
                     </Field>
                     <Field label="Area (m²)" error={errors.area}>
-                        <input type="number" min="0" max={MAX_AREA} step="0.01" aria-invalid={!!errors.area} className={inputClass(!!errors.area)} value={values.area} onChange={(e) => setField("area", e.target.value)} />
+                        <input name="area" type="number" min="0" max={MAX_AREA} step="0.01" aria-invalid={!!errors.area} className={inputClass(!!errors.area)} value={values.area} onChange={(e) => setField("area", e.target.value)} />
                     </Field>
                 </div>
 
                 <Field label="Description" error={errors.description}>
-                    <textarea rows={5} maxLength={MAX_DESCRIPTION} aria-invalid={!!errors.description} className={`${inputClass(!!errors.description)} resize-y`} value={values.description} onChange={(e) => setField("description", e.target.value)} />
+                    <textarea name="description" rows={5} maxLength={MAX_DESCRIPTION} aria-invalid={!!errors.description} className={`${inputClass(!!errors.description)} resize-y`} value={values.description} onChange={(e) => setField("description", e.target.value)} />
                 </Field>
 
                 {!isEdit && <PhotoPicker photos={newPhotos} onChange={setNewPhotos} disabled={saving} />}
