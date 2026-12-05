@@ -13,7 +13,7 @@ from app.protection import requests
 class BackendTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.env = patch.dict(os.environ, {'PROPERTY_SOURCE': 'mock', 'AI_SERVICE_TOKEN': '', 'AI_API_TOKEN': 'local-test', 'AI_DATABASE_PATH': self.tmp.name + '/test.db', 'AI_REQUESTS_PER_MINUTE': '100'})
+        self.env = patch.dict(os.environ, {'PROPERTY_SOURCE': 'mock', 'AI_SERVICE_TOKEN': '', 'AI_DATABASE_PATH': self.tmp.name + '/test.db', 'AI_REQUESTS_PER_MINUTE': '100'})
         self.env.start()
         requests.clear()
         self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test')
@@ -23,28 +23,17 @@ class BackendTests(unittest.IsolatedAsyncioTestCase):
         self.env.stop()
         self.tmp.cleanup()
 
-    async def test_persistent_conversation_and_auth(self):
-        self.assertEqual((await self.client.post('/conversations')).status_code, 401)
-        headers = {'Authorization': 'Bearer local-test'}
-        conversation_id = (await self.client.post('/conversations', headers=headers)).json()['conversation_id']
-        with patch('app.main.chat_with_tools', new=AsyncMock(return_value=ChatResult(reply='Hello'))):
-            result = await self.client.post(f'/conversations/{conversation_id}/messages', headers=headers, json={'message': 'Hi'})
-        self.assertEqual(result.status_code, 200)
-        result = await self.client.get(f'/conversations/{conversation_id}', headers=headers)
-        self.assertEqual([m['content'] for m in result.json()['messages']], ['Hi', 'Hello'])
-
     async def test_rate_limit(self):
         with patch.dict(os.environ, {'AI_REQUESTS_PER_MINUTE': '1'}):
-            await self.client.post('/chat', json={'message': ''})
-            self.assertEqual((await self.client.post('/chat', json={'message': 'Hi'})).status_code, 429)
+            for status in (401, 429):
+                response = await self.client.post('/knowledge/preview', json={'message': 'Hi'})
+                self.assertEqual(response.status_code, status)
 
     async def test_rag_empty_and_chunking(self):
         self.assertEqual(rag.chunks(''), [])
         parts = rag.chunks('x' * 2500)
         self.assertEqual(len(parts), 3)
         self.assertEqual(parts[0][-200:], parts[1][:200])
-        with patch('app.rag.retrieve', new=AsyncMock(return_value=[])):
-            self.assertEqual((await rag.answer('unknown', '00000000-0000-4000-8000-000000000001'))['sources'], [])
 
     async def test_whatsapp_security(self):
         with patch.dict(os.environ, {'WAHA_WEBHOOK_SECRET': 'secret', 'WAHA_SESSION': 'demo'}):

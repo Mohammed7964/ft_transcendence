@@ -121,6 +121,16 @@ class WhatsAppFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(identity.get())
         self.assertEqual(get_slots(conversation)[0], [])
 
+    async def test_long_saved_reply_allows_followup(self):
+        long_reply = 'دار' * 1400
+        with patch('app.whatsapp.chat_with_tools', new=AsyncMock(
+            side_effect=[ChatResult(reply=long_reply), ChatResult(reply='Here are the details.')]
+        )) as chat:
+            self.assertEqual((await self.message('Find a house', 'first')).status_code, 200)
+            self.assertEqual((await self.message('Tell me more', 'second')).status_code, 200)
+        history = chat.await_args.args[1]
+        self.assertEqual([turn.content for turn in history], ['Find a house', long_reply[:4000]])
+
     async def test_changing_a_slot_confirms_the_existing_visit(self):
         conversation = whatsapp_conversation('default', CHAT)
         save_slots(conversation, [{'property_id': PROPERTY, 'agent_id': AGENT,

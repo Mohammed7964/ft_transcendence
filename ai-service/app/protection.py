@@ -1,5 +1,4 @@
-"""Small per-process rate limit and shared service credential check."""
-import hmac
+"""Small per-process rate limit for the knowledge API."""
 import os
 import time
 from collections import defaultdict, deque
@@ -8,16 +7,7 @@ from fastapi import HTTPException, Request
 requests = defaultdict(deque)
 
 
-def check_access(request: Request):
-    expected = os.getenv('AI_API_TOKEN')
-    if not expected:
-        raise HTTPException(status_code=503, detail='AI_API_TOKEN is not configured')
-    supplied = request.headers.get('Authorization', '')
-    if not hmac.compare_digest(supplied, 'Bearer ' + expected):
-        raise HTTPException(status_code=401, detail='Invalid service token')
-
-
-def check_rate_limit(request: Request):
+async def check_rate_limit(request: Request):
     # Development limit per client process; use a shared store for multiple workers.
     try:
         limit = max(1, int(os.getenv('AI_REQUESTS_PER_MINUTE', '30')))

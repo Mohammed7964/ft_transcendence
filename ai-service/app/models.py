@@ -1,6 +1,6 @@
 from typing import Optional, Literal
 from datetime import datetime
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ChatMessage(BaseModel):
@@ -48,10 +48,10 @@ class BookingConfirmation(BaseModel):
 
 
 class ChatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     message: str = Field(min_length=1, max_length=4000)
     history: list[ChatMessage] = Field(default_factory=list, max_length=20)
-    context: Optional[CustomerContext] = None
-    booking_confirmation: Optional[BookingConfirmation] = None
 
     @field_validator("message")
     @classmethod
@@ -95,11 +95,3 @@ class ChatResult(BaseModel):
     tool_errors: list[str] = Field(default_factory=list)
     knowledge_sources: list[dict] = Field(default_factory=list)
     booking: Optional[dict] = None
-
-
-class ChatResponse(ChatResult):
-    message_received: str
-
-
-class BookingRequest(BookingConfirmation):
-    context: CustomerContext

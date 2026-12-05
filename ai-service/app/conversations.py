@@ -3,6 +3,7 @@ import os
 import sqlite3
 import uuid
 from pathlib import Path
+from app.models import ChatMessage
 
 
 def connect():
@@ -15,19 +16,14 @@ def connect():
     return db
 
 
-def create_conversation():
-    conversation_id = str(uuid.uuid4())
+def get_chat_history(conversation_id):
+    """Read only the conversation window accepted by the chat model."""
     with connect() as db:
-        db.execute('INSERT INTO conversations (id) VALUES (?)', (conversation_id,))
-    return conversation_id
-
-
-def get_messages(conversation_id):
-    with connect() as db:
-        if not db.execute('SELECT 1 FROM conversations WHERE id = ?', (conversation_id,)).fetchone():
-            return None
-        rows = db.execute('SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY id', (conversation_id,)).fetchall()
-    return [{'role': role, 'content': content} for role, content in rows]
+        rows = db.execute(
+            'SELECT role, content FROM messages '
+            'WHERE conversation_id = ? ORDER BY id DESC LIMIT 20', (conversation_id,)
+        ).fetchall()
+    return [ChatMessage(role=role, content=content[:4000]) for role, content in reversed(rows)]
 
 
 def save_exchange(conversation_id, message, reply):

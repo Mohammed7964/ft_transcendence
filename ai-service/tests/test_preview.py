@@ -33,6 +33,9 @@ class PreviewTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((await client.post('/knowledge/preview', json=data)).status_code, 401)
                 self.assertEqual((await client.post('/knowledge/preview', json=data, headers=headers)).status_code, 403)
                 role = 'owner'
+                for field in ('booking_confirmation', 'context'):
+                    rejected = await client.post('/knowledge/preview', json={**data, field: {}}, headers=headers)
+                    self.assertEqual(rejected.status_code, 422)
                 response = await client.post('/knowledge/preview', json=data, headers=headers)
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.text.count('event: text'), 2)

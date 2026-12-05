@@ -7,7 +7,10 @@ from unittest.mock import patch
 import httpx
 
 from app.main import app
-from app.gemini_service import chat_with_tools
+from pydantic import ValidationError
+
+from app.models import ChatMessage, ChatRequest
+from app.gemini_service import AIServiceError, chat_with_tools
 from app.property_mock import search_properties
 
 
@@ -53,19 +56,18 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
     async def test_health_without_api_key(self):
         with patch.dict(os.environ, {}, clear=True):
             self.assertEqual((await self.client.get('/health')).status_code, 200)
-            response = await self.client.post('/chat', json={'message': 'Hello'})
-        self.assertEqual(response.status_code, 503)
+            with self.assertRaises(AIServiceError):
+                await chat_with_tools('Hello')
 
     async def test_invalid_messages(self):
         for message in ['', '   ', 'x' * 4001]:
-            self.assertEqual((await self.client.post('/chat', json={'message': message})).status_code, 422)
+            with self.assertRaises(ValidationError):
+                ChatRequest(message=message)
 
     @patch.dict(os.environ, {'GEMINI_API_KEY': 'test-key'})
     @patch('app.gemini_service.genai.Client', return_value=FakeGemini())
     async def test_structured_properties(self, client):
-        response = await self.client.post('/chat', json={'message': 'marrakech'})
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
+        data = (await chat_with_tools('marrakech')).model_dump()
         self.assertEqual(data['property_source'], 'mock')
         self.assertEqual([p['id'] for p in data['properties']], ['prop-1', 'prop-2'])
         self.assertTrue(data['reply'])
@@ -73,8 +75,7 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
     @patch.dict(os.environ, {'GEMINI_API_KEY': 'test-key'})
     @patch('app.gemini_service.genai.Client', return_value=FakeGemini())
     async def test_empty_results(self, client):
-        response = await self.client.post('/chat', json={'message': 'unknown city'})
-        self.assertEqual(response.json()['properties'], [])
+        self.assertEqual((await chat_with_tools('unknown city')).properties, [])
 
     @patch.dict(os.environ, {'GEMINI_API_KEY': 'test-key'})
     @patch('app.gemini_service.genai.Client', return_value=FakeGemini())
@@ -88,9 +89,9 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
     @patch.dict(os.environ, {'GEMINI_API_KEY': 'test-key'})
     @patch('app.gemini_service.genai.Client', side_effect=RuntimeError('private provider details'))
     async def test_provider_failure_is_safe(self, client):
-        response = await self.client.post('/chat', json={'message': 'Hello'})
-        self.assertEqual(response.status_code, 503)
-        self.assertNotIn('private provider details', response.text)
+        with self.assertRaises(AIServiceError) as error:
+            await chat_with_tools('Hello')
+        self.assertNotIn('private provider details', str(error.exception))
 
     @patch.dict(os.environ, {'GEMINI_API_KEY': 'test-key'})
     @patch('app.gemini_service.genai.Client', return_value=FakeGemini())
@@ -98,13 +99,13 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
         data = {'property_id': '8da5d667-a895-42ac-bcb8-3de773c80179',
                 'date': '2026-11-01', 'slots': []}
         with patch('app.gemini_service.fetch_availability', return_value=data):
-            response = await self.client.post('/chat', json={'message': 'check booking'})
-        self.assertEqual(response.json()['availability'], [data])
-        self.assertEqual(response.json()['tool_errors'], [])
+            result = await chat_with_tools('check booking')
+        self.assertEqual(result.model_dump()['availability'], [data])
+        self.assertEqual(result.tool_errors, [])
         with patch('app.gemini_service.fetch_availability', return_value={'error': 'Unavailable'}):
-            response = await self.client.post('/chat', json={'message': 'check booking'})
-        self.assertEqual(response.json()['availability'], [])
-        self.assertEqual(response.json()['tool_errors'], ['Unavailable'])
+            result = await chat_with_tools('check booking')
+        self.assertEqual(result.model_dump()['availability'], [])
+        self.assertEqual(result.tool_errors, ['Unavailable'])
 
     @patch.dict(os.environ, {'GEMINI_API_KEY': 'test-key'})
     @patch('app.gemini_service.genai.Client', return_value=FakeGemini())
@@ -117,28 +118,27 @@ class ChatTests(unittest.IsolatedAsyncioTestCase):
                 seen.extend(kwargs['contents'])
             return await original(**kwargs)
         fake.generate_content = capture
-        response = await self.client.post('/chat', json={
-            'message': 'marrakech', 'history': [
-                {'role': 'user', 'content': 'I need a home'},
-                {'role': 'assistant', 'content': 'Which city?'},
-            ]})
-        self.assertEqual(response.status_code, 200)
+        await chat_with_tools('marrakech', [
+            ChatMessage(role='user', content='I need a home'),
+            ChatMessage(role='assistant', content='Which city?'),
+        ])
         self.assertEqual([item.role for item in seen], ['user', 'model', 'user'])
         self.assertEqual(seen[0].parts[0].text, 'I need a home')
 
     async def test_hashmap_explanation_redirects_in_chat_and_stream(self):
         from app.chat_policy import REDIRECT
         with patch('app.gemini_service.genai.Client') as provider:
-            for path in ('/chat', '/chat/stream'):
-                response = await self.client.post(path, json={'message': 'What is a hashmap?'})
-                self.assertEqual(response.status_code, 200)
-                self.assertIn(REDIRECT, response.text)
+            message = 'What is a hashmap?'
+            self.assertEqual((await chat_with_tools(message)).reply, REDIRECT)
+            from app.stream_chat import stream_chat
+            events = [event async for event in stream_chat(ChatRequest(message=message))]
+            self.assertIn('event: text', events[0])
+            self.assertIn('event: done', events[-1])
             provider.assert_not_called()
 
     async def test_history_limit(self):
-        response = await self.client.post('/chat', json={
-            'message': 'Hello', 'history': [{'role': 'user', 'content': 'Hi'}] * 21})
-        self.assertEqual(response.status_code, 422)
+        with self.assertRaises(ValidationError):
+            ChatRequest(message='Hello', history=[{'role': 'user', 'content': 'Hi'}] * 21)
 
     async def test_zero_budget_returns_no_properties(self):
         self.assertEqual(search_properties(max_price=0)['properties'], [])

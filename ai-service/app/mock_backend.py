@@ -42,7 +42,6 @@ class VisitRequest(BaseModel):
     customer_notes: str | None = None
 
 
-@app.post('/internal/ai/properties/search')
 async def search(filters: Search):
     prop = {'id': PROPERTY_ID, 'title': 'Demo villa', 'city': 'Marrakech', 'price': 1800000,
             'property_type': 'villa', 'bedrooms': 3, 'status': 'available', 'images': []}

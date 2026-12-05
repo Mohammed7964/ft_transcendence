@@ -12,9 +12,6 @@ from app.agency_context import context_agency
 from app.property_client import search_properties as search_backend
 from app.property_mock import search_properties as search_mock
 
-from app.booking_confirmation import confirm_booking
-from fastapi import HTTPException
-
 logger = logging.getLogger(__name__)
 
 
@@ -24,15 +21,6 @@ def event(name, data):
 
 async def stream_chat(request, *, darija_only=False):
     redirect = "نقدر نعاونك فالعقارات، فمعلومات الوكالة ولا فمواعيد الزيارات. شنو بغيتي تعرف؟" if darija_only else REDIRECT
-    if request.booking_confirmation:
-        try:
-            result = await confirm_booking(request.booking_confirmation)
-            yield event('booking', result.booking)
-            yield event('text', {'text': result.reply})
-            yield event('done', {})
-        except HTTPException as error:
-            yield event('error', {'message': error.detail, 'status': error.status_code})
-        return
     if clearly_off_topic(request.message):
         yield event('text', {'text': redirect})
         yield event('done', {})

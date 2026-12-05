@@ -14,9 +14,9 @@ from fastapi import APIRouter, HTTPException, Request
 from app.backend_context import BackendIdentity, identity
 from app.booking_client import upcoming_visits
 from app.booking_confirmation import confirm_booking
-from app.conversations import whatsapp_conversation, get_messages, save_exchange, bind_customer
+from app.conversations import whatsapp_conversation, get_chat_history, save_exchange, bind_customer
 from app.gemini_service import chat_with_tools
-from app.models import ChatMessage, CustomerContext, BookingConfirmation
+from app.models import CustomerContext, BookingConfirmation
 from app.whatsapp_voice import AUDIO_TYPES, RECORD_AGAIN, VoiceNoteError, download_audio, transcribe_audio
 from app.whatsapp_booking import COPY, interpret_reply
 from app.whatsapp_state import get_slots, save_slots, get_reply, save_reply, pending_photos, mark_photo_sent, recent_listings, remember_listings
@@ -82,7 +82,7 @@ def slot_label(slot):
 
 async def reply_to_message(conversation_id, message, photos):
     slots, selected, _ = get_slots(conversation_id)
-    history = [ChatMessage(**item) for item in get_messages(conversation_id)[-20:]]
+    history = get_chat_history(conversation_id)
     if slots:
         reply = await interpret_reply(message, history, selected)
         copy = COPY[reply.language]
