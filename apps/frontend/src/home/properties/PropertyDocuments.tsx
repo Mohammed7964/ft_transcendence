@@ -1,12 +1,12 @@
 import { useState } from "react";
-import type { ChangeEvent } from "react";
+import { DocumentUploadButton } from "../../components/DocumentUploadButton";
 import toast from "react-hot-toast";
-import { Download, Eye, FilePlus, FileText, Trash2 } from "lucide-react";
+import { Download, Eye, FileText, Trash2 } from "lucide-react";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../auth/AuthContext";
 import { MAX_PDFS, checkPdf, downloadFile, imagePath, openFile, uploadFile, type PropertyImage, type UploadState } from "./property";
 import { UploadProgress } from "./UploadProgress";
-import { btnSecondaryClass, cardClass, cardNoteClass, cardTitleClass, errorBoxClass } from "./ui";
+import { cardClass, cardNoteClass, cardTitleClass, errorBoxClass } from "./ui";
 
 // PDF files of a property (brochure, floor plan...).
 // They live in the same table as the photos; the backend names them "<uuid>.pdf".
@@ -57,9 +57,7 @@ export const PropertyDocuments = ({ propertyId, initialDocuments }: { propertyId
     const [upload, setUpload] = useState<UploadState | null>(null);
     const { accessToken } = useAuth();
 
-    const handleSelect = async (e: ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files ?? []);
-        e.target.value = ""; // so choosing the same file again still triggers onChange
+    const handleSelect = async (files: File[]) => {
         // Client-side checks first (type, size, how many): quick message, no request
         const problems = files.map(checkPdf).filter((p): p is string => p !== null);
         if (documents.length + files.length > MAX_PDFS) problems.push(`max ${MAX_PDFS} PDFs per property`);
@@ -116,12 +114,13 @@ export const PropertyDocuments = ({ propertyId, initialDocuments }: { propertyId
             {documents.length > 0 && <DocumentList documents={documents} onDelete={deleteDocument} busy={busy} />}
 
             <div>
-                {/* Same trick as for photos: sr-only file input (keyboard can reach it) inside a label that looks like a button */}
-                <label className={`${btnSecondaryClass} ${full || busy ? "cursor-not-allowed opacity-60" : "cursor-pointer"} focus-within:ring-2 focus-within:ring-blue-600/40`}>
-                    <FilePlus size={16} />
-                    {upload ? `Uploading ${upload.current}/${upload.total}...` : "Add PDF"}
-                    <input type="file" accept="application/pdf,.pdf" multiple disabled={full || busy} onChange={handleSelect} className="sr-only" />
-                </label>
+                <DocumentUploadButton
+                    label={upload ? `Uploading ${upload.current}/${upload.total}...` : "Add PDF"}
+                    accept="application/pdf,.pdf"
+                    multiple
+                    disabled={full || busy}
+                    onSelect={handleSelect}
+                />
             </div>
         </section>
     );
