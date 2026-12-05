@@ -1,2 +1,7 @@
 data/
 .venv/
+
+# Local handoff material and evaluation checks
+/docs/
+/tests/
+/scripts/smoke_whatsapp.py
