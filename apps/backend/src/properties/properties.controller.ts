@@ -1,6 +1,7 @@
 import { Controller, Get, UseGuards, Req, Res, NotFoundException, Param, ParseUUIDPipe, Post, Body, Query, Patch, Delete, UseInterceptors, UploadedFile, UseFilters } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
+import { AssistantAccess, ASSISTANT_ROLE } from '../decorator/assistant-access.decorator';
 import { AuthenticationGuard } from '../guards/authentication.guard';
 import { PropertiesService } from './properties.service';
 import { CreatePropertyDto } from './dto/create-property.dto';
@@ -17,9 +18,15 @@ import { UploadErrorFilter } from './upload-error.filter';
 export class PropertiesController {
       constructor (private properties: PropertiesService, private images: PropertyImagesService) {}
     @Get('')
+    @AssistantAccess('whatsapp', 'preview')
     @UseGuards(AuthenticationGuard)
 
     async getAll(@Query() query: QueryPropertyDto, @Req() req: any){
+        if (req.user.role === ASSISTANT_ROLE) {
+            const listings = await this.properties.findAll(req.user.organizationId, { ...query, status: 'available' });
+            return listings.map(({ id, title, city, price, bedrooms, property_type, status }) =>
+                ({ id, title, city, price, bedrooms, property_type, status }));
+        }
         return this.properties.findAll(req.user.organizationId, query);
     }
 
@@ -33,11 +40,16 @@ export class PropertiesController {
     }
 
     @Get(':propertyId')
+    @AssistantAccess('whatsapp', 'preview')
     @UseGuards(AuthenticationGuard)
     async getOne(@Param('propertyId', ParseUUIDPipe) id: string, @Req() req: any){
         const property = await this.properties.findOne(id, req.user.organizationId);
-        if (!property)
+        if (!property || (req.user.role === ASSISTANT_ROLE && property.status !== 'available'))
             throw new NotFoundException('Property not found');
+        if (req.user.role === ASSISTANT_ROLE) {
+            return { id: property.id, organization_id: property.organization_id, status: property.status,
+                title: property.title, property_images: property.property_images.filter(img => !img.image_url.endsWith('.pdf')) };
+        }
         return property;
     }
 
@@ -101,10 +113,13 @@ export class PropertiesController {
     // can't open a photo even if they know its URL (IDOR protection).
     // The frontend loads it with apiFetch (Bearer token) and shows it as a blob (SecureImage).
     @Get(':propertyId/images/:imageId/file')
+    @AssistantAccess('whatsapp')
     @UseGuards(AuthenticationGuard)
     async serveImage(@Param('propertyId', ParseUUIDPipe) id: string, @Param('imageId', ParseUUIDPipe) imageId: string, @Req() req: any, @Res() res: Response){
         // The file name comes from the DB, never from the URL (no "../" path tricks)
-        const filename = await this.images.findFileName(id, imageId, req.user.organizationId);
+        const filename = req.user.role === ASSISTANT_ROLE
+            ? await this.images.findAvailablePhoto(id, imageId, req.user.organizationId)
+            : await this.images.findFileName(id, imageId, req.user.organizationId);
         if (!filename)
             throw new NotFoundException('Image not found');
         res.setHeader('X-Content-Type-Options', 'nosniff'); // browser must trust our Content-Type

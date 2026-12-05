@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { WhatsappIntegrationController } from './whatsapp-integration.controller';
 
-@Module({ controllers: [WhatsappIntegrationController] })
+import { KnowledgeAccessController } from './knowledge-access.controller';
+
+@Module({ controllers: [WhatsappIntegrationController, KnowledgeAccessController] })
 export class WhatsappIntegrationModule {}

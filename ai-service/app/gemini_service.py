@@ -12,7 +12,6 @@ from app.chat_policy import REDIRECT, allowed_question, clearly_off_topic
 from app.prompt import system_prompt
 from app.agency_context import context_agency
 from app.booking_client import get_availability as fetch_availability
-from app.property_mock import search_properties as search_mock_properties
 from app.property_client import search_properties as search_backend_properties
 
 logger = logging.getLogger(__name__)
@@ -30,13 +29,8 @@ async def chat_with_tools(message: str, history: list[ChatMessage] | None = None
         raise AIServiceError("GEMINI_API_KEY is missing from the AI service environment.")
 
     # This dictionary belongs to one request, so users do not share results.
-    source = os.getenv("PROPERTY_SOURCE", "mock")
-    if source not in ("mock", "backend"):
-        raise AIServiceError("Invalid PROPERTY_SOURCE configuration.")
     properties = {}
     availability = []
-    tool_errors = []
-    knowledge_sources = []
 
     async def search_properties(
         city: str | None = None,
@@ -45,24 +39,19 @@ async def chat_with_tools(message: str, history: list[ChatMessage] | None = None
         bedrooms: int | None = None,
     ) -> dict:
         """Search properties by city, type, maximum price and minimum bedrooms."""
-        if source == "backend":
-            result = await search_backend_properties(city, property_type, max_price, bedrooms)
-        else:
-            result = search_mock_properties(city, property_type, max_price, bedrooms)
+        result = await search_backend_properties(city, property_type, max_price, bedrooms)
         if "error" in result:
-            tool_errors.append(result["error"])
             return result
         for property_data in result["properties"]:
             properties[property_data["id"]] = property_data
         logger.info("Property search returned %s results", len(result["properties"]))
-        result["source"] = source
+        result["source"] = "backend"
         return result
 
     async def get_availability(property_id: str, preferred_date: str) -> dict:
         """Check visit slots for a real property UUID and a YYYY-MM-DD date."""
         result = await fetch_availability(property_id, preferred_date)
         if "error" in result:
-            tool_errors.append(result["error"])
             logger.warning("Booking availability lookup failed")
         else:
             availability.append(result)
@@ -79,15 +68,13 @@ async def chat_with_tools(message: str, history: list[ChatMessage] | None = None
             if not organization_id:
                 return {"error": "Agency identity is required for knowledge search."}
             results = await retrieve(question, organization_id)
-            knowledge_sources.extend(results)
             return {"sources": results}
         except Exception as error:
             logger.warning("Knowledge search failed: %s", type(error).__name__)
-            tool_errors.append("Agency knowledge is temporarily unavailable.")
             return {"error": "Agency knowledge is temporarily unavailable."}
 
     tools = [search_properties, get_availability, search_agency_knowledge]
-    if photos is not None and source == "backend":
+    if photos is not None:
         from app.whatsapp_photos import load_property_photos
 
         async def attach_property_photos(property_id: str, gallery: bool = False) -> dict:
@@ -120,13 +107,13 @@ async def chat_with_tools(message: str, history: list[ChatMessage] | None = None
             api_key=api_key, http_options=types.HttpOptions(timeout=30000)
         ).aio as client:
             if not await allowed_question(client, message, history):
-                return ChatResult(reply=REDIRECT, property_source=source)
+                return ChatResult(reply=REDIRECT)
             response = await asyncio.wait_for(
                 client.models.generate_content(
                     model=os.getenv("GEMINI_MODEL", "gemini-flash-latest"),
                     contents=contents,
                     config=types.GenerateContentConfig(
-                        system_instruction=system_prompt(whatsapp_photos=photos is not None and source == "backend"),
+                        system_instruction=system_prompt(whatsapp_photos=photos is not None),
                         tools=tools,
                         automatic_function_calling=types.AutomaticFunctionCallingConfig(
                             maximum_remote_calls=6
@@ -147,8 +134,5 @@ async def chat_with_tools(message: str, history: list[ChatMessage] | None = None
     return ChatResult(
         reply=response.text,
         properties=list(properties.values()),
-        property_source=source,
         availability=availability,
-        tool_errors=tool_errors,
-        knowledge_sources=knowledge_sources,
     )

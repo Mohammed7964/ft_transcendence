@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { IsString, Matches, MaxLength, IsOptional } from 'class-validator';
 import { createHash, timingSafeEqual } from 'crypto';
 import type { Response } from 'express';
+import { ASSISTANT_ROLE } from '../decorator/assistant-access.decorator';
 import { AuthenticationGuard } from '../guards/authentication.guard';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -170,8 +171,6 @@ export class WhatsappIntegrationController {
     if (!session) throw new NotFoundException('Link this WhatsApp session to an agency first');
     const organization = await this.prisma.organizations.findUnique({ where: { id: session.organization_id } });
     if (!organization || organization.status !== 'active') throw new ForbiddenException('Agency is not active');
-    const owner = await this.prisma.users.findFirst({ where: { organization_id: session.organization_id, role: 'owner' } });
-    if (!owner) throw new NotFoundException('Agency owner not found');
     const phone = '+' + body.chat_id.split('@')[0];
     const result = await this.prisma.$transaction(async tx => {
       // A sender may generate overlapping webhook deliveries or gateway requests.
@@ -187,7 +186,10 @@ export class WhatsappIntegrationController {
       return { organization_id: session.organization_id, contact_id: contact.id, lead_id: lead.id };
     });
     // Fresh short-lived access on every verified webhook; no copied customer JWTs.
-    const backend_token = this.jwt.sign({ sub: owner.id, organizationId: session.organization_id, role: 'owner' }, { expiresIn: '15m' });
+    const backend_token = this.jwt.sign({
+      role: ASSISTANT_ROLE, purpose: 'whatsapp', organizationId: result.organization_id,
+      leadId: result.lead_id, contactId: result.contact_id,
+    }, { expiresIn: '15m' });
     return { context: result, backend_token };
   }
 

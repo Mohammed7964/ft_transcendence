@@ -1,7 +1,6 @@
 """Request-local backend credentials and CRM identity supplied by a trusted gateway."""
 from contextvars import ContextVar
 from dataclasses import dataclass
-import os
 
 from app.models import CustomerContext
 
@@ -10,6 +9,7 @@ from app.models import CustomerContext
 class BackendIdentity:
     token: str
     customer: CustomerContext | None = None
+    organization_id: str | None = None
 
 
 identity: ContextVar[BackendIdentity | None] = ContextVar('backend_identity', default=None)
@@ -17,10 +17,9 @@ identity: ContextVar[BackendIdentity | None] = ContextVar('backend_identity', de
 
 def backend_headers():
     current = identity.get()
-    token = current.token if current else os.getenv('AI_SERVICE_TOKEN')
-    organization = ((current.customer.organization_id if current.customer else None)
-                    if current else os.getenv('AI_ORGANIZATION_ID'))
-    headers = {'Authorization': f'Bearer {token}'} if token else {}
-    if organization:
-        headers['X-Organization-Id'] = organization
+    if not current:
+        return {}
+    headers = {'Authorization': 'Bearer ' + current.token}
+    if current.customer:
+        headers['X-Organization-Id'] = current.customer.organization_id
     return headers

@@ -47,11 +47,12 @@ function isWithinWeeklyAvailability(
 export class BookingService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getAvailability(data: GetAvailabilityDto, organizationId: string) {
+  async getAvailability(data: GetAvailabilityDto, organizationId: string, assistant = false) {
         const property = await this.prisma.properties.findFirst({
       where: {
         id: data.property_id,
         organization_id: organizationId,
+        ...(assistant && { status: 'available' }),
       },
     });
 
@@ -161,11 +162,12 @@ for (const rule of rules) {
     };
   }
 
-  async createVisitFromAI(dto: VisitDto, organizationId: string) {
+  async createVisitFromAI(dto: VisitDto, organizationId: string, assistant = false) {
     const check_organization = await this.prisma.properties.findFirst({
       where: {
         id: dto.property_id,
         organization_id: organizationId,
+        ...(assistant && { status: 'available' }),
       },
     });
     if (!check_organization) {
@@ -175,6 +177,7 @@ for (const rule of rules) {
       where: {
         id: dto.agent_id,
         organization_id: organizationId,
+        ...(assistant && { role: 'owner' }),
       },
     });
     if (!check_agent) {
@@ -184,6 +187,7 @@ for (const rule of rules) {
       where: {
         id: dto.lead_id,
         organization_id: organizationId,
+        ...(assistant && { visitor_id: dto.contact_id }),
       },
     });
     if (!check_lead_id) {
@@ -354,6 +358,7 @@ async rescheduleVisit(
   startsAt: string,
   organizationId: string,
   durationMinutes?: number,
+  customerLeadId?: string,
 ) {
   if (!organizationId) {
     throw new NotFoundException('Organization not found');
@@ -374,8 +379,10 @@ async rescheduleVisit(
     const visit = await tx.visit.findFirst({
       where: {
         id,
+        ...(customerLeadId && { leadId: customerLeadId, startAt: { gt: new Date() } }),
         properties: {
           organization_id: organizationId,
+          ...(customerLeadId && { status: 'available' }),
         },
       },
     });

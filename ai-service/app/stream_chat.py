@@ -10,7 +10,6 @@ from app.chat_policy import REDIRECT, allowed_question, clearly_off_topic
 from app.prompt import system_prompt
 from app.agency_context import context_agency
 from app.property_client import search_properties as search_backend
-from app.property_mock import search_properties as search_mock
 
 logger = logging.getLogger(__name__)
 
@@ -26,8 +25,7 @@ async def stream_chat(request, *, darija_only=False):
         yield event('done', {})
         return
     key = os.getenv('GEMINI_API_KEY')
-    source = os.getenv('PROPERTY_SOURCE', 'mock')
-    if not key or source not in ('mock', 'backend'):
+    if not key:
         yield event('error', {'message': 'AI service configuration is incomplete.'})
         return
     declarations = [
@@ -80,8 +78,8 @@ async def stream_chat(request, *, darija_only=False):
                         args = dict(call.args or {})
                         if call.name == 'search_properties':
                             args = {k: v for k, v in args.items() if k in ('city', 'property_type', 'max_price', 'bedrooms')}
-                            result = await search_backend(**args) if source == 'backend' else search_mock(**args)
-                            result['source'] = source
+                            result = await search_backend(**args)
+                            result['source'] = 'backend'
                         elif call.name == 'get_availability':
                             result = await get_availability(**args)
                         elif call.name == 'search_agency_knowledge':

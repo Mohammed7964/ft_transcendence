@@ -129,7 +129,7 @@ async def reply_to_message(conversation_id, message, photos):
     result = await chat_with_tools(message, history, photos=photos, recent_listings=recent_listings(conversation_id))
     offered = []
     titles = {p.id: p.title for p in result.properties}
-    if titles and result.property_source == "backend":
+    if titles:
         remember_listings(conversation_id, titles)
     for available in result.availability:
         for slot in available.slots:

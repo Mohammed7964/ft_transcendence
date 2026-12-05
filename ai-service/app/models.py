@@ -90,8 +90,5 @@ class Availability(BaseModel):
 class ChatResult(BaseModel):
     reply: str
     properties: list[Property] = Field(default_factory=list)
-    property_source: Literal["mock", "backend"] = "mock"
     availability: list[Availability] = Field(default_factory=list)
-    tool_errors: list[str] = Field(default_factory=list)
-    knowledge_sources: list[dict] = Field(default_factory=list)
     booking: Optional[dict] = None

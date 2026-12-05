@@ -6,19 +6,19 @@ import httpx
 from fastapi import HTTPException, Request
 
 
-async def agency_from_token(token: str, *, owner_only: bool = False) -> str:
+async def agency_from_token(token: str, *, purpose: str) -> str:
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             response = await client.get(
-                os.getenv('BACKEND_URL', 'http://localhost:3000').rstrip('/') + '/users/me',
+                os.getenv('BACKEND_URL', 'http://localhost:3000').rstrip('/') + '/internal/ai/knowledge/identity',
                 headers={'Authorization': 'Bearer ' + token},
             )
         if response.status_code in (401, 403, 404):
             raise HTTPException(status_code=401, detail='Invalid agency login.')
         response.raise_for_status()
         profile = response.json()
-        if owner_only and profile.get('role') != 'owner':
-            raise HTTPException(403, 'Only the agency owner can preview the assistant.')
+        if profile.get('purpose') != purpose:
+            raise HTTPException(403, 'This credential is for a different knowledge operation.')
         return str(uuid.UUID(profile['organization_id']))
     except HTTPException:
         raise
@@ -34,7 +34,7 @@ def agency_token(request: Request) -> str:
 
 
 async def request_agency(request: Request) -> str:
-    return await agency_from_token(agency_token(request))
+    return await agency_from_token(agency_token(request), purpose='documents')
 
 
 async def context_agency() -> str | None:
@@ -45,4 +45,4 @@ async def context_agency() -> str | None:
         return None
     if current.customer:
         return current.customer.organization_id
-    return await agency_from_token(current.token)
+    return current.organization_id

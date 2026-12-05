@@ -81,12 +81,17 @@ services:
     build:
       context: ../ai-service
       dockerfile: Dockerfile
-    env_file: .env
     environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-latest}
+      AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-30}
+      AI_GATEWAY_TOKEN: ${AI_GATEWAY_TOKEN:?Run make setup}
+      WAHA_API_KEY: ${WAHA_API_KEY:?Run make setup}
+      WAHA_WEBHOOK_SECRET: ${WAHA_WEBHOOK_SECRET:?Run make setup}
+      WAHA_SESSION: ${WAHA_SESSION:-default}
       RAG_ENABLED: ${RAG_ENABLED:-true}
       AI_RAG_DATABASE_URL: postgresql://ai_user:${AI_RAG_PASSWORD:?Run make setup}@ai-rag-db:5432/ai_knowledge
       BACKEND_URL: http://backend:3000
-      PROPERTY_SOURCE: backend
       BOOKING_ENABLED: "true"
       AI_DATABASE_PATH: /app/data/conversations.db
       WAHA_URL: http://waha:3000

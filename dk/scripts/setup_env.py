@@ -26,7 +26,7 @@ for key, default in {'GOOGLE_CLIENT_ID': 'local-placeholder', 'GOOGLE_CLIENT_SEC
         values[key] = default
 for key in ('POSTGRES_PASSWORD', 'ACCESS_TOKEN_SECRET', 'REFRESH_TOKEN_SECRET',
             'TEMP_TOKEN_SECRET', 'AI_GATEWAY_TOKEN', 'WAHA_API_KEY',
-            'WAHA_WEBHOOK_SECRET', 'WAHA_DASHBOARD_PASSWORD', 'AI_RAG_PASSWORD', 'AI_SERVICE_TOKEN'):
+            'WAHA_WEBHOOK_SECRET', 'WAHA_DASHBOARD_PASSWORD', 'AI_RAG_PASSWORD'):
     if not values.get(key):
         values[key] = secrets.token_hex(32)
 # Every container reaches PostgreSQL by its Compose service name.

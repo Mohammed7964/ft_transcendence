@@ -1,5 +1,4 @@
 import logging
-import os
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -29,8 +28,8 @@ async def add_document(document: Document, organization_id: str = Depends(reques
 
 
 async def preview_identity(token: str = Depends(agency_token)):
-    await agency_from_token(token, owner_only=True)
-    handle = identity.set(BackendIdentity(token))
+    organization_id = await agency_from_token(token, purpose='preview')
+    handle = identity.set(BackendIdentity(token, organization_id=organization_id))
     try:
         yield
     finally:
@@ -39,7 +38,5 @@ async def preview_identity(token: str = Depends(agency_token)):
 
 @router.post('/preview', dependencies=[Depends(preview_identity, scope="request")])
 async def preview(message: ChatRequest):
-    if os.getenv('PROPERTY_SOURCE') != 'backend':
-        raise HTTPException(503, 'Connect the agency property backend to use the preview.')
     return StreamingResponse(stream_chat(message, darija_only=True), media_type='text/event-stream',
                              headers={'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no'})

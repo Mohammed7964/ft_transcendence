@@ -63,4 +63,4 @@ async def confirm_booking(confirmation: BookingConfirmation, *, expected_end: st
         reply = 'Your visit has been rescheduled to ' + result['starts_at'] + '.'
     elif confirmation.visit_id:
         reply = 'Demo visit rescheduled.'
-    return ChatResult(reply=reply, property_source='backend', booking=result)
+    return ChatResult(reply=reply, booking=result)

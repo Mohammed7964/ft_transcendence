@@ -111,6 +111,16 @@ export class PropertyImagesService {
     // the property is not in this organization, the image is not in this property,
     // or the stored name is not one we generated.
     // The path is NEVER built from the URL: we only use the name saved in the DB.
+    async findAvailablePhoto(propertyId: string, imageId: string, organizationId: string) {
+        const image = await this.prisma.property_images.findFirst({
+            where: { id: imageId, property_id: propertyId, properties: { organization_id: organizationId, status: 'available' }, ...ONLY_PHOTOS },
+            select: { image_url: true },
+        });
+        if (!image) return null;
+        const name = basename(image.image_url);
+        return SAFE_FILENAME.test(name) && !name.endsWith('.pdf') ? name : null;
+    }
+
     async findFileName(propertyId: string, imageId: string, organizationId: string) {
         const property = await this.findProperty(propertyId, organizationId);
         if (!property)
