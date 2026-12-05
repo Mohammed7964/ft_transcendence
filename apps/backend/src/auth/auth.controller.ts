@@ -16,6 +16,7 @@ import { AuthService } from './auth.service';
 import { LoginDTO } from '../dtos/login.dto';
 import { changePasswordDto } from '../dtos/changePassword.dto';
 import { AuthenticationGuard } from '../guards/authentication.guard';
+import { AuthorizationGuard } from '../guards/authorization.guard';
 import { forgotPasswordDto } from '../dtos/forgotpass.dto';
 import { ResetPasswdDto } from '../dtos/resetpassword.dto';
 import type { Response } from 'express';
@@ -81,14 +82,14 @@ export class AuthController {
     return { accessToken };
   }
 
-  @UseGuards(AuthenticationGuard)
+  @UseGuards(AuthenticationGuard, AuthorizationGuard)
   @Post('2fa/enable')
   @HttpCode(HttpStatus.OK)
   async enableTwoFa(@Req() req: any) {
     return this.auth.enableTwoFa(req.user.sub);
   }
 
-  @UseGuards(AuthenticationGuard)
+  @UseGuards(AuthenticationGuard, AuthorizationGuard)
   @Post('2fa/disable')
   @HttpCode(HttpStatus.OK)
   async disableTwoFa(@Req() req: any) {
@@ -112,7 +113,7 @@ export class AuthController {
     return accessToken;
   }
 
-  @UseGuards(AuthenticationGuard)
+  @UseGuards(AuthenticationGuard, AuthorizationGuard)
   @Patch('change-password')
   async changePassword(@Body() chpassdata: changePasswordDto, @Req() req: any) {
     const userid = req.user.sub;
@@ -141,7 +142,7 @@ export class AuthController {
   }
 
   @Post('logout')
-  @UseGuards(OnboardingGuard)
+  @UseGuards(OnboardingGuard, AuthorizationGuard)
   async logout(@Req() req: any, @Res({ passthrough: true }) res: Response) {
     const userid = req.user.sub;
     return this.auth.logout(userid, res);
@@ -182,7 +183,7 @@ export class AuthController {
     }
   }
 
-  @UseGuards(OnboardingGuard)
+  @UseGuards(OnboardingGuard, AuthorizationGuard)
   @Post('onboarding')
   @HttpCode(HttpStatus.OK)
   async onboarding(

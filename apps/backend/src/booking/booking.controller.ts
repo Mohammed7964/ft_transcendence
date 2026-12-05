@@ -1,25 +1,26 @@
 
 import { GetAvailabilityDto } from '../dtos/availability.dto';
 import { VisitDto } from '../dtos/visit.dto';
-import { AssistantAccess, ASSISTANT_ROLE } from '../decorator/assistant-access.decorator';
+import { ASSISTANT_ROLE, ROLES, TEAM_ROLES } from '../decorator/roles.decorator';
 import { AuthenticationGuard } from '../guards/authentication.guard';
+import { AuthorizationGuard } from '../guards/authorization.guard';
 
 import { Controller, ForbiddenException, Post, Body, ParseUUIDPipe, Get, Patch, Param, UseGuards,Req } from '@nestjs/common';
 import { BookingService } from './booking.service';
 import { RescheduleVisitDto } from '../dtos/rescheduleVisit.dto';
 
-@UseGuards(AuthenticationGuard)
+@UseGuards(AuthenticationGuard, AuthorizationGuard)
 @Controller('internal/ai')
 export class BookingController {
   constructor(private readonly bookingService: BookingService) {}
 
   @Post('availability')
-  @AssistantAccess('whatsapp', 'preview')
+  @ROLES(...TEAM_ROLES, ASSISTANT_ROLE, ['whatsapp', 'preview'])
   getAvailability(@Body() body: GetAvailabilityDto, @Req() req:any) {
     return this.bookingService.getAvailability(body, req.user.organizationId, req.user.role === ASSISTANT_ROLE);
   }
   @Post('visits')
-  @AssistantAccess('whatsapp')
+  @ROLES(...TEAM_ROLES, ASSISTANT_ROLE)
   createVisitFromAI(@Req() req:any, @Body() createVisitDto: VisitDto)
   {
 
@@ -34,7 +35,7 @@ export class BookingController {
     return this.bookingService.getVisits(req.user.organizationId);
   }
   @Get('leads/:leadId/properties/:propertyId/upcoming-visits')
-  @AssistantAccess('whatsapp')
+  @ROLES(...TEAM_ROLES, ASSISTANT_ROLE)
   upcoming(@Req() req: any, @Param('leadId', ParseUUIDPipe) leadId: string,
            @Param('propertyId', ParseUUIDPipe) propertyId: string) {
     if (req.user.role === ASSISTANT_ROLE && leadId !== req.user.leadId)
@@ -43,7 +44,7 @@ export class BookingController {
   }
 
   @Patch('visits/:id/reschedule')
-  @AssistantAccess('whatsapp')
+  @ROLES(...TEAM_ROLES, ASSISTANT_ROLE)
   reschedule(@Req() req: any, @Param('id', ParseUUIDPipe) id: string, @Body() body: RescheduleVisitDto) {
     return this.bookingService.rescheduleVisit(id, body.starts_at, req.user.organizationId, body.duration_minutes,
       req.user.role === ASSISTANT_ROLE ? req.user.leadId : undefined);

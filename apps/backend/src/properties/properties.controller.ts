@@ -1,14 +1,13 @@
 import { Controller, Get, UseGuards, Req, Res, NotFoundException, Param, ParseUUIDPipe, Post, Body, Query, Patch, Delete, UseInterceptors, UploadedFile, UseFilters } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
-import { AssistantAccess, ASSISTANT_ROLE } from '../decorator/assistant-access.decorator';
+import { ASSISTANT_ROLE, ROLES, TEAM_ROLES } from '../decorator/roles.decorator';
 import { AuthenticationGuard } from '../guards/authentication.guard';
 import { PropertiesService } from './properties.service';
 import { CreatePropertyDto } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { QueryPropertyDto } from './dto/query-property.dto';
 import { AuthorizationGuard } from '../guards/authorization.guard';
-import { ROLES } from '../decorator/roles.decorator';
 import { PropertyImagesService, MAX_PDF_SIZE, UPLOAD_DIR } from './property-images.service';
 import type { UploadedImageFile } from './property-images.service';
 import { UploadErrorFilter } from './upload-error.filter';
@@ -18,8 +17,8 @@ import { UploadErrorFilter } from './upload-error.filter';
 export class PropertiesController {
       constructor (private properties: PropertiesService, private images: PropertyImagesService) {}
     @Get('')
-    @AssistantAccess('whatsapp', 'preview')
-    @UseGuards(AuthenticationGuard)
+    @ROLES(...TEAM_ROLES, ASSISTANT_ROLE, ['whatsapp', 'preview'])
+    @UseGuards(AuthenticationGuard, AuthorizationGuard)
 
     async getAll(@Query() query: QueryPropertyDto, @Req() req: any){
         if (req.user.role === ASSISTANT_ROLE) {
@@ -34,14 +33,14 @@ export class PropertiesController {
     // It MUST be declared before @Get(':propertyId'): Nest tries the routes in order,
     // and ':propertyId' would catch "cities" (then ParseUUIDPipe answers 400).
     @Get('cities')
-    @UseGuards(AuthenticationGuard)
+    @UseGuards(AuthenticationGuard, AuthorizationGuard)
     async getCities(@Req() req: any){
         return this.properties.findCities(req.user.organizationId);
     }
 
     @Get(':propertyId')
-    @AssistantAccess('whatsapp', 'preview')
-    @UseGuards(AuthenticationGuard)
+    @ROLES(...TEAM_ROLES, ASSISTANT_ROLE, ['whatsapp', 'preview'])
+    @UseGuards(AuthenticationGuard, AuthorizationGuard)
     async getOne(@Param('propertyId', ParseUUIDPipe) id: string, @Req() req: any){
         const property = await this.properties.findOne(id, req.user.organizationId);
         if (!property || (req.user.role === ASSISTANT_ROLE && property.status !== 'available'))
@@ -113,8 +112,8 @@ export class PropertiesController {
     // can't open a photo even if they know its URL (IDOR protection).
     // The frontend loads it with apiFetch (Bearer token) and shows it as a blob (SecureImage).
     @Get(':propertyId/images/:imageId/file')
-    @AssistantAccess('whatsapp')
-    @UseGuards(AuthenticationGuard)
+    @ROLES(...TEAM_ROLES, ASSISTANT_ROLE)
+    @UseGuards(AuthenticationGuard, AuthorizationGuard)
     async serveImage(@Param('propertyId', ParseUUIDPipe) id: string, @Param('imageId', ParseUUIDPipe) imageId: string, @Req() req: any, @Res() res: Response){
         // The file name comes from the DB, never from the URL (no "../" path tricks)
         const filename = req.user.role === ASSISTANT_ROLE

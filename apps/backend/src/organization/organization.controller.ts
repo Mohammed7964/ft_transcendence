@@ -22,7 +22,7 @@ export class OrganizationController {
         await this.orgService.deleteOrganization(req.user.organizationId,deleteOrgData.password,req.user.sub)
         return { message: 'Your Organization has been deleted' }
     }
-    @UseGuards(AuthenticationGuard)
+    @UseGuards(AuthenticationGuard, AuthorizationGuard)
     @Get('us')
     async getOrganization(@Req() req: any) {
         const orgId = req.user.organizationId
@@ -47,7 +47,7 @@ export class OrganizationController {
         const orgId = req.user.organizationId
         return this.orgService.addUserToOrganization(StaffUser, orgId,req.user.sub);
     }
-    @UseGuards(AuthenticationGuard)
+    @UseGuards(AuthenticationGuard, AuthorizationGuard)
     @Get("/users")
     async getOrganizationUsers(@Req() req: any) {
         const orgId = req.user.organizationId

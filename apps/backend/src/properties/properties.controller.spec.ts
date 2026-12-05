@@ -122,11 +122,9 @@ describe('Property roles (staff is read-only)', () => {
         }
     });
 
-    it('read routes have no role limit (staff can read)', () => {
-        expect(reflector.get(ROLES_KEY, proto.getAll)).toBeUndefined();
-        expect(reflector.get(ROLES_KEY, proto.getOne)).toBeUndefined();
-        expect(reflector.get(ROLES_KEY, proto.getCities)).toBeUndefined();
-        expect(reflector.get(ROLES_KEY, proto.serveImage)).toBeUndefined();
+    it('staff can read listings, cities and photos', () => {
+        for (const handler of [proto.getAll, proto.getOne, proto.getCities, proto.serveImage])
+            expect(guard.canActivate(contextFor(handler, 'staff'))).toBe(true);
     });
 });
 

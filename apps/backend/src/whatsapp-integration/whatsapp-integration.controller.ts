@@ -4,8 +4,9 @@ import { JwtService } from '@nestjs/jwt';
 import { IsString, Matches, MaxLength, IsOptional } from 'class-validator';
 import { createHash, timingSafeEqual } from 'crypto';
 import type { Response } from 'express';
-import { ASSISTANT_ROLE } from '../decorator/assistant-access.decorator';
+import { ASSISTANT_ROLE } from '../decorator/roles.decorator';
 import { AuthenticationGuard } from '../guards/authentication.guard';
+import { AuthorizationGuard } from '../guards/authorization.guard';
 import { PrismaService } from '../prisma/prisma.service';
 
 class SessionDto {
@@ -30,7 +31,7 @@ export class WhatsappIntegrationController {
   constructor(private prisma: PrismaService, private jwt: JwtService, private config: ConfigService) {}
 
   @Post('link')
-  @UseGuards(AuthenticationGuard)
+  @UseGuards(AuthenticationGuard, AuthorizationGuard)
   async link(@Body() body: SessionDto, @Req() req: any) {
     if (req.user.role !== 'owner' || !req.user.organizationId) {
       throw new ForbiddenException('Only an agency owner can link WhatsApp');
@@ -77,7 +78,7 @@ export class WhatsappIntegrationController {
   }
 
   @Get('session')
-  @UseGuards(AuthenticationGuard)
+  @UseGuards(AuthenticationGuard, AuthorizationGuard)
   async sessionStatus(@Req() req: any) {
     const organizationId = this.owner(req);
     const link = await this.prisma.whatsapp_sessions.findUnique({ where: { organization_id: organizationId } });
@@ -90,7 +91,7 @@ export class WhatsappIntegrationController {
   }
 
   @Post('session/start')
-  @UseGuards(AuthenticationGuard)
+  @UseGuards(AuthenticationGuard, AuthorizationGuard)
   async startSession(@Req() req: any) {
     const organizationId = this.owner(req);
     const sessionName = `agency_${organizationId.replace(/-/g, '')}`;
@@ -103,7 +104,7 @@ export class WhatsappIntegrationController {
   }
 
   @Post('session/restart')
-  @UseGuards(AuthenticationGuard)
+  @UseGuards(AuthenticationGuard, AuthorizationGuard)
   async restartSession(@Req() req: any) {
     const organizationId = this.owner(req);
     const link = await this.prisma.whatsapp_sessions.findUnique({ where: { organization_id: organizationId } });
@@ -142,7 +143,7 @@ export class WhatsappIntegrationController {
   }
 
   @Get('session/qr')
-  @UseGuards(AuthenticationGuard)
+  @UseGuards(AuthenticationGuard, AuthorizationGuard)
   async sessionQr(@Req() req: any, @Res() res: Response) {
     const organizationId = this.owner(req);
     const link = await this.prisma.whatsapp_sessions.findUnique({ where: { organization_id: organizationId } });
@@ -194,7 +195,7 @@ export class WhatsappIntegrationController {
   }
 
   @Delete('link')
-  @UseGuards(AuthenticationGuard)
+  @UseGuards(AuthenticationGuard, AuthorizationGuard)
   async unlink(@Req() req: any) {
     if (req.user.role !== 'owner' || !req.user.organizationId) throw new ForbiddenException('Only an owner can unlink WhatsApp');
     return this.prisma.whatsapp_sessions.deleteMany({ where: { organization_id: req.user.organizationId } });

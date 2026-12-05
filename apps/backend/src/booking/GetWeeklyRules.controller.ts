@@ -1,10 +1,11 @@
 import { Controller, Get, Put, Query, UseGuards, Body, Post, Param, Delete, Req, ParseUUIDPipe } from '@nestjs/common';
 import { AuthenticationGuard } from '../guards/authentication.guard';
+import { AuthorizationGuard } from '../guards/authorization.guard';
 import { GetWeeklyRulesService } from './GetWeeklyRules.service';
 import { SetWeeklyAvailabilityDto } from '../dtos/GetWeeklyRules.dto';
 import { CreateCalendarExceptionDto } from '../dtos/CalendarException.Dto';
 
-@UseGuards(AuthenticationGuard)
+@UseGuards(AuthenticationGuard, AuthorizationGuard)
 @Controller('api/availability')
 export class GetWeeklyRulesController {
     constructor(private readonly availabilityService: GetWeeklyRulesService) {}

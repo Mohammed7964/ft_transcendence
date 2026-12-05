@@ -6,7 +6,7 @@ import { AuthorizationGuard } from '../guards/authorization.guard';
 import { ROLES } from '../decorator/roles.decorator';
 
 @Controller('leads')
-@UseGuards(AuthenticationGuard)
+@UseGuards(AuthenticationGuard, AuthorizationGuard)
 export class CrmLeadsController {
   constructor(private readonly leadsService: LeadsService) {}
 
@@ -33,7 +33,6 @@ export class CrmLeadsController {
 
   @Post('import')
   @ROLES('owner', 'moderator')
-  @UseGuards(AuthorizationGuard)
   importLeads(@Req() req: any, @Body() body: any) {
     return this.leadsService.importLeads(req.user.organizationId, body.leads);
   }
@@ -46,7 +45,6 @@ export class CrmLeadsController {
 
   @Delete(':id')
   @ROLES('owner', 'moderator')
-  @UseGuards(AuthorizationGuard)
   remove(@Req() req: any, @Param('id', ParseUUIDPipe) id: string) {
     return this.leadsService.remove(req.user.organizationId, id);
   }

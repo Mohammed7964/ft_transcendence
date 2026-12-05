@@ -1,12 +1,13 @@
 import { Controller, ForbiddenException, Get, Headers, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { Response } from 'express';
-import { AssistantAccess, ASSISTANT_ROLE } from '../decorator/assistant-access.decorator';
+import { ASSISTANT_ROLE, ROLES } from '../decorator/roles.decorator';
 import { AuthenticationGuard } from '../guards/authentication.guard';
+import { AuthorizationGuard } from '../guards/authorization.guard';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('internal/ai/knowledge')
-@UseGuards(AuthenticationGuard)
+@UseGuards(AuthenticationGuard, AuthorizationGuard)
 export class KnowledgeAccessController {
   constructor(private prisma: PrismaService, private jwt: JwtService) {}
 
@@ -25,9 +26,8 @@ export class KnowledgeAccessController {
   }
 
   @Get('identity')
-  @AssistantAccess('preview', 'documents')
+  @ROLES(ASSISTANT_ROLE, ['preview', 'documents'])
   identity(@Req() req: any) {
-    if (req.user.role !== ASSISTANT_ROLE) throw new ForbiddenException();
     return { purpose: req.user.purpose, organization_id: req.user.organizationId };
   }
 }

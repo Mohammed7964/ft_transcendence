@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Req, UseGuards } from '@nestjs/common';
 import { AppService } from './app.service';
 import { AuthenticationGuard } from './guards/authentication.guard';
+import { AuthorizationGuard } from './guards/authorization.guard';
 interface AuthenticatedRequest extends Request {
   user: {
     sub: string;
@@ -19,7 +20,7 @@ export class AppController {
 
   
   @Get()
-  @UseGuards(AuthenticationGuard)
+  @UseGuards(AuthenticationGuard, AuthorizationGuard)
   getHello(@Req() req:AuthenticatedRequest ): any {
    
     return `you login mr ${req.user.sub}`
