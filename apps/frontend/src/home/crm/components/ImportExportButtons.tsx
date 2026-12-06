@@ -6,7 +6,6 @@ import type { ImportResult } from "../../../services/crmService";
 import { parseCsv } from "../csv";
 
 type ImportExportButtonsProps = {
-  canImport: boolean;
   onImported: () => void;
 };
 
@@ -15,7 +14,7 @@ const buttonStyle =
 
 const menuItemStyle = "block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50";
 
-export function ImportExportButtons({ canImport, onImported }: ImportExportButtonsProps) {
+export function ImportExportButtons({ onImported }: ImportExportButtonsProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [showFormats, setShowFormats] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -89,15 +88,11 @@ export function ImportExportButtons({ canImport, onImported }: ImportExportButto
         )}
       </div>
 
-      {canImport && (
-        <>
-          <button onClick={() => fileInput.current?.click()} disabled={importing} className={buttonStyle}>
-            <Upload size={18} />
-            {importing ? "Importing..." : "Import"}
-          </button>
-          <input ref={fileInput} type="file" accept=".csv,.json" onChange={handleFile} className="hidden" />
-        </>
-      )}
+      <button onClick={() => fileInput.current?.click()} disabled={importing} className={buttonStyle}>
+        <Upload size={18} />
+        {importing ? "Importing..." : "Import"}
+      </button>
+      <input ref={fileInput} type="file" accept=".csv,.json" onChange={handleFile} className="hidden" />
 
       {(result || error) && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4">

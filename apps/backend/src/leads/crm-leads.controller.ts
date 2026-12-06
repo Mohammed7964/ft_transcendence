@@ -29,7 +29,6 @@ export class CrmLeadsController {
   }
 
   @Post('import')
-  @ROLES('owner', 'moderator')
   importLeads(@Req() req: any, @Body() body: ImportLeadsDto) {
     return this.leadsService.importLeads(req.user.organizationId, body.leads);
   }

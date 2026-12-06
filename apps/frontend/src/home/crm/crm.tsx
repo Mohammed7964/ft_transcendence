@@ -93,7 +93,7 @@ export function Crm() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <ImportExportButtons canImport={canDelete} onImported={() => setReloadKey(reloadKey + 1)} />
+          <ImportExportButtons onImported={() => setReloadKey(reloadKey + 1)} />
 
           <button
             onClick={() => setShowAdd(true)}

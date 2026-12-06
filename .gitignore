@@ -7,3 +7,5 @@ node_modules/
 bug.md
 FETCH_HEAD
 /ai-learning/
+
+package-lock.json
