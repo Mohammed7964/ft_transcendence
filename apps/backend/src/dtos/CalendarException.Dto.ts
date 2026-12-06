@@ -1,7 +1,7 @@
-import { IsBoolean, IsDateString, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsDateString, IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
 
 export class CreateCalendarExceptionDto {
-  @IsString()
+  @IsUUID()
   @IsNotEmpty()
   userId: string;
 

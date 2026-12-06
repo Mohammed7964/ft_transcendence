@@ -1,4 +1,4 @@
-import { IsArray, IsIn, IsInt, IsNotEmpty, IsString, Max, Min, ValidateNested } from 'class-validator';
+import { IsArray, IsIn, IsInt, IsNotEmpty, IsString, Max, Min, ValidateNested, IsUUID } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class AvailabilityRuleItemDto {
@@ -17,7 +17,7 @@ export class AvailabilityRuleItemDto {
 }
 
 export class SetWeeklyAvailabilityDto {
-  @IsString()
+  @IsUUID()
   @IsNotEmpty()
   userId: string;
 

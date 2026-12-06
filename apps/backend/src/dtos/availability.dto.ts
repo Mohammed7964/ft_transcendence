@@ -1,7 +1,7 @@
-import { IsString, IsNotEmpty, IsDateString, IsOptional, IsInt, Min, Max } from 'class-validator';
+import { IsString, IsNotEmpty, IsDateString, IsOptional, IsInt, Min, Max, IsUUID } from 'class-validator';
 
 export class GetAvailabilityDto {
-  @IsString()
+  @IsUUID()
   @IsNotEmpty()
   property_id: string;
 
