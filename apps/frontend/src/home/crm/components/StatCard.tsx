@@ -1,5 +1,3 @@
-
-
 type StatCardProps = {
   title: string;
   value: number | string;
@@ -9,9 +7,7 @@ type StatCardProps = {
 export function StatCard({ title, value, note }: StatCardProps) {
   return (
     <div className="rounded-3xl bg-white p-6">
-      <div className="flex items-center justify-between">
-        <p className="font-semibold">{title}</p>
-      </div>
+      <p className="font-semibold">{title}</p>
       <p className="mt-4 text-4xl font-bold">{value}</p>
       <p className="mt-3 text-xs text-slate-500">{note}</p>
     </div>

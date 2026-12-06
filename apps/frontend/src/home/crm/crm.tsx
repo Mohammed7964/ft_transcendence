@@ -21,9 +21,9 @@ export function Crm() {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    async function loadLeads(token: string) {
+    async function loadLeads() {
       try {
-        const data = await fetchLeads(token);
+        const data = await fetchLeads();
         setLeads(data);
         setError("");
       } catch {
@@ -32,8 +32,8 @@ export function Crm() {
     }
 
     if (!accessToken) return;
-    loadLeads(accessToken);
-    const timer = setInterval(() => loadLeads(accessToken), 10000);
+    loadLeads();
+    const timer = setInterval(loadLeads, 10000);
     return () => clearInterval(timer);
   }, [accessToken, reloadKey]);
 
@@ -49,14 +49,17 @@ export function Crm() {
 
   async function handleDeleteMany(toDelete: Lead[]) {
     const deletedIds: string[] = [];
+    let failed = 0;
     for (const lead of toDelete) {
-      const deleted = accessToken
-        ? await deleteLead(lead.id, accessToken).then(() => true, () => false)
-        : true;
-      if (deleted) deletedIds.push(lead.id);
+      try {
+        await deleteLead(lead.id);
+        deletedIds.push(lead.id);
+      } catch {
+        failed++;
+      }
     }
     setLeads(leads.filter((lead) => !deletedIds.includes(lead.id)));
-    if (deletedIds.length < toDelete.length) {
+    if (failed > 0) {
       setError("Some leads could not be deleted. Please try again.");
     }
   }
@@ -90,13 +93,7 @@ export function Crm() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {accessToken && (
-            <ImportExportButtons
-              token={accessToken}
-              canImport={canDelete}
-              onImported={() => setReloadKey(reloadKey + 1)}
-            />
-          )}
+          <ImportExportButtons canImport={canDelete} onImported={() => setReloadKey(reloadKey + 1)} />
 
           <button
             onClick={() => setShowAdd(true)}
@@ -129,18 +126,16 @@ export function Crm() {
         <LeadsTable leads={leads} onSelect={setSelectedLead} onDeleteMany={handleDeleteMany} canDelete={canDelete} />
       </section>
 
-      {showAdd && accessToken && (
+      {showAdd && (
         <AddLeadModal
-          token={accessToken}
           onClose={() => setShowAdd(false)}
           onCreated={(lead) => setLeads([lead, ...leads])}
         />
       )}
 
-      {selectedLead && accessToken && (
+      {selectedLead && (
         <LeadDetails
           lead={selectedLead}
-          token={accessToken}
           onClose={() => setSelectedLead(null)}
           onUpdated={handleUpdated}
           onDeleted={handleDeleted}

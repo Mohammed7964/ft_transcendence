@@ -15,72 +15,52 @@ export type Lead = {
   notes?: string;
 };
 
-export async function fetchLeads(token: string): Promise<Lead[]> {
-  const res = await apiFetch(`/leads`, {
-    method: "GET",
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) throw new Error("Failed to load leads");
-  return res.json();
-}
-
-export async function createLead(data: Partial<Lead>, token: string): Promise<Lead> {
-  const res = await apiFetch(`/leads`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) throw new Error("Failed to create lead");
-  return res.json();
-}
-
-export async function updateLead(id: string, data: Partial<Lead>, token: string): Promise<Lead> {
-  const res = await apiFetch(`/leads/${id}`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(data),
-  });
-
-  if (!res.ok) {
-    let message = "Failed to update lead";
-    try {
-      const payload = await res.json();
-      if (payload?.message) {
-        message = payload.message;
-      }
-    } catch {
-      const text = await res.text().catch(() => "");
-      if (text) message = text;
-    }
-    throw new Error(message);
-  }
-
-  return res.json();
-}
-
-export async function deleteLead(id: string, token: string): Promise<void> {
-  const res = await apiFetch(`/leads/${id}`, {
-    method: "DELETE",
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) throw new Error("Failed to delete lead");
-}
-
 export type ImportResult = {
   imported: number;
   errors: { line: number; message: string }[];
 };
 
-export async function downloadLeads(format: "csv" | "json", token: string): Promise<void> {
-  const res = await apiFetch(`/leads/export?format=${format}`, {
-    headers: { Authorization: `Bearer ${token}` },
+async function errorMessage(res: Response, defaultMessage: string) {
+  const data = await res.json().catch(() => null);
+  if (Array.isArray(data?.message)) {
+    return data.message[0];
+  }
+  return data?.message || defaultMessage;
+}
+
+export async function fetchLeads(): Promise<Lead[]> {
+  const res = await apiFetch("/leads");
+  if (!res.ok) throw new Error("Failed to load leads");
+  return res.json();
+}
+
+export async function createLead(data: Partial<Lead>): Promise<Lead> {
+  const res = await apiFetch("/leads", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
   });
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not save the lead. Please try again."));
+  return res.json();
+}
+
+export async function updateLead(id: string, data: Partial<Lead>): Promise<Lead> {
+  const res = await apiFetch(`/leads/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await errorMessage(res, "Failed to update lead"));
+  return res.json();
+}
+
+export async function deleteLead(id: string): Promise<void> {
+  const res = await apiFetch(`/leads/${id}`, { method: "DELETE" });
+  if (!res.ok) throw new Error("Failed to delete lead");
+}
+
+export async function downloadLeads(format: "csv" | "json"): Promise<void> {
+  const res = await apiFetch(`/leads/export?format=${format}`);
   if (!res.ok) throw new Error("Failed to export leads");
 
   const file = await res.blob();
@@ -94,20 +74,12 @@ export async function downloadLeads(format: "csv" | "json", token: string): Prom
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function importLeads(leads: unknown[], token: string): Promise<ImportResult> {
-  const res = await apiFetch(`/leads/import`, {
+export async function importLeads(leads: unknown[]): Promise<ImportResult> {
+  const res = await apiFetch("/leads/import", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ leads }),
   });
-
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    const message = Array.isArray(data?.message) ? data.message[0] : data?.message;
-    throw new Error(message || "Failed to import leads");
-  }
-  return data;
+  if (!res.ok) throw new Error(await errorMessage(res, "Failed to import leads"));
+  return res.json();
 }

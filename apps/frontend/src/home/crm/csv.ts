@@ -1,12 +1,36 @@
+const COLUMN_NAMES: Record<string, string> = {
+  "full name": "name",
+  nom: "name",
+  "phone number": "phone",
+  tel: "phone",
+  telephone: "phone",
+  "téléphone": "phone",
+  mobile: "phone",
+  "e-mail": "email",
+  mail: "email",
+  ville: "city",
+};
+
+function findSeparator(text: string): string {
+  const firstLine = text.split("\n")[0];
+  const commas = firstLine.split(",").length;
+  const semicolons = firstLine.split(";").length;
+  if (semicolons > commas) {
+    return ";";
+  }
+  return ",";
+}
+
 export function parseCsv(text: string): Record<string, string>[] {
   const lines: string[][] = [];
   let row: string[] = [];
   let cell = "";
   let inQuotes = false;
 
-  if (text.startsWith("﻿")) {
+  if (text.startsWith("\uFEFF")) {
     text = text.slice(1);
   }
+  const separator = findSeparator(text);
 
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
@@ -22,7 +46,7 @@ export function parseCsv(text: string): Record<string, string>[] {
       }
     } else if (char === '"') {
       inQuotes = true;
-    } else if (char === ",") {
+    } else if (char === separator) {
       row.push(cell);
       cell = "";
     } else if (char === "\n") {
@@ -37,16 +61,17 @@ export function parseCsv(text: string): Record<string, string>[] {
   row.push(cell);
   lines.push(row);
 
-  while (lines.length > 0 && lines[lines.length - 1].every((value) => value.trim() === "")) {
-    lines.pop();
-  }
-  if (lines.length === 0) {
+  const filled = lines.filter((cells) => cells.some((value) => value.trim() !== ""));
+  if (filled.length === 0) {
     return [];
   }
 
-  const header = lines[0].map((name) => name.trim().toLowerCase());
+  const header = filled[0].map((name) => {
+    const clean = name.trim().toLowerCase();
+    return COLUMN_NAMES[clean] ?? clean;
+  });
 
-  return lines.slice(1).map((cells) => {
+  return filled.slice(1).map((cells) => {
     const lead: Record<string, string> = {};
     header.forEach((name, index) => {
       lead[name] = cells[index] ?? "";

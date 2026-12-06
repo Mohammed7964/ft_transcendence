@@ -57,7 +57,7 @@ it bring them in at once, and export lets it take its data out at any time (back
   cells and the Excel BOM, or `JSON.parse`) and sends the rows to `POST /leads/import`. The backend
   checks every row: name and phone required, valid email, known status, positive budget, whole
   number of bedrooms, maximum lengths. The answer is `{ imported, errors: [{ line, message }] }`, and
-  the page shows each refused line with its reason.
+  the page shows each refused line with its reason. The rules live in one class, `CreateLeadDto` (`apps/backend/src/dtos/lead.dto.ts`): "Add lead" is checked by NestJS's global `ValidationPipe`, and each imported row is checked with the same class, so both always follow the same rules. Phones are stored in one format (`0612345678` → `+212612345678`, the format WhatsApp uses), so the same client is not created twice.
 - **Bulk operations:** up to 500 leads in one import, saved in a single database transaction; bulk
   delete of the selected leads from the table.
 

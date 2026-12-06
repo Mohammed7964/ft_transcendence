@@ -9,7 +9,6 @@ import { CustomSelect } from "../../booking/CustomSelect";
 
 type LeadDetailsProps = {
   lead: Lead;
-  token: string;
   onClose: () => void;
   onUpdated: (lead: Lead) => void;
   onDeleted: (id: string) => void;
@@ -25,7 +24,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function LeadDetails({ lead, token, onClose, onUpdated, onDeleted, canDelete }: LeadDetailsProps) {
+export function LeadDetails({ lead, onClose, onUpdated, onDeleted, canDelete }: LeadDetailsProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -35,7 +34,7 @@ export function LeadDetails({ lead, token, onClose, onUpdated, onDeleted, canDel
     try {
       setDeleting(true);
       setError("");
-      await deleteLead(lead.id, token);
+      await deleteLead(lead.id);
       onDeleted(lead.id);
     } catch {
       setError("Could not delete this lead. Please try again.");
@@ -44,16 +43,13 @@ export function LeadDetails({ lead, token, onClose, onUpdated, onDeleted, canDel
   }
 
   async function handleStatusChange(newStatus: LeadStatus) {
-
     try {
       setSaving(true);
       setError("");
-      const updated = await updateLead(lead.id, { status: newStatus }, token);
+      const updated = await updateLead(lead.id, { status: newStatus });
       onUpdated(updated);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Could not change the status. Please try again.";
-      setError(message);
-      console.error("Lead status update failed:", err);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not change the status. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -121,37 +117,37 @@ export function LeadDetails({ lead, token, onClose, onUpdated, onDeleted, canDel
         )}
 
         {canDelete && (
-        <div className="mt-8 border-t border-slate-100 pt-6">
-          {!confirmDelete ? (
-            <button
-              onClick={() => setConfirmDelete(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-full border border-red-200 px-5 py-3 text-sm font-semibold text-red-600 hover:bg-red-50"
-            >
-              <Trash2 size={16} />
-              Delete lead
-            </button>
-          ) : (
-            <div className="rounded-2xl bg-red-50 p-4">
-              <p className="text-sm font-semibold text-red-700">Delete this lead? This cannot be undone.</p>
-              <div className="mt-3 flex gap-2">
-                <button
-                  onClick={handleDelete}
-                  disabled={deleting}
-                  className="flex-1 rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
-                >
-                  {deleting ? "Deleting..." : "Yes, delete"}
-                </button>
-                <button
-                  onClick={() => setConfirmDelete(false)}
-                  disabled={deleting}
-                  className="flex-1 rounded-full border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
+          <div className="mt-8 border-t border-slate-100 pt-6">
+            {!confirmDelete ? (
+              <button
+                onClick={() => setConfirmDelete(true)}
+                className="flex w-full items-center justify-center gap-2 rounded-full border border-red-200 px-5 py-3 text-sm font-semibold text-red-600 hover:bg-red-50"
+              >
+                <Trash2 size={16} />
+                Delete lead
+              </button>
+            ) : (
+              <div className="rounded-2xl bg-red-50 p-4">
+                <p className="text-sm font-semibold text-red-700">Delete this lead? This cannot be undone.</p>
+                <div className="mt-3 flex gap-2">
+                  <button
+                    onClick={handleDelete}
+                    disabled={deleting}
+                    className="flex-1 rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                  >
+                    {deleting ? "Deleting..." : "Yes, delete"}
+                  </button>
+                  <button
+                    onClick={() => setConfirmDelete(false)}
+                    disabled={deleting}
+                    className="flex-1 rounded-full border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
         )}
       </aside>
     </div>

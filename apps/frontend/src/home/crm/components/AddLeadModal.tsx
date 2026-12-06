@@ -5,15 +5,42 @@ import { createLead } from "../../../services/crmService";
 import type { Lead } from "../../../services/crmService";
 
 type AddLeadModalProps = {
-  token: string;
   onClose: () => void;
   onCreated: (lead: Lead) => void;
 };
 
+function checkForm(name: string, phone: string, email: string, city: string, budget: string) {
+  if (!name.trim() || !phone.trim()) {
+    return "Name and phone are required.";
+  }
+  if (name.trim().length > 255) {
+    return "Name is too long (max 255).";
+  }
+
+  const cleanPhone = phone.replace(/[\s.\-()]/g, "");
+  if (!/^(\+|00)?\d{8,15}$/.test(cleanPhone)) {
+    return "Phone must be a valid number, like 0612345678 or +212612345678.";
+  }
+
+  if (email.trim() !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    return "Invalid email.";
+  }
+  if (email.trim().length > 255) {
+    return "Email is too long (max 255).";
+  }
+  if (city.trim().length > 100) {
+    return "City is too long (max 100).";
+  }
+  if (budget !== "" && (Number(budget) < 0 || Number(budget) > 999999999999)) {
+    return "Budget must be between 0 and 999,999,999,999.";
+  }
+  return "";
+}
+
 const inputStyle =
   "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
 
-export function AddLeadModal({ token, onClose, onCreated }: AddLeadModalProps) {
+export function AddLeadModal({ onClose, onCreated }: AddLeadModalProps) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -25,19 +52,20 @@ export function AddLeadModal({ token, onClose, onCreated }: AddLeadModalProps) {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
 
-    if (!name.trim() || !phone.trim()) {
-      setError("Name and phone are required.");
+    const problem = checkForm(name, phone, email, city, budget);
+    if (problem) {
+      setError(problem);
       return;
     }
 
     try {
       setSaving(true);
       setError("");
-      const lead = await createLead({ name, phone, email, city, budget }, token);
+      const lead = await createLead({ name, phone, email, city, budget });
       onCreated(lead);
       onClose();
-    } catch {
-      setError("Could not save the lead. Please try again.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save the lead. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -60,6 +88,7 @@ export function AddLeadModal({ token, onClose, onCreated }: AddLeadModalProps) {
           <input
             className={inputStyle}
             placeholder="Full name *"
+            maxLength={255}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -74,6 +103,7 @@ export function AddLeadModal({ token, onClose, onCreated }: AddLeadModalProps) {
             className={inputStyle}
             placeholder="Email"
             type="email"
+            maxLength={255}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -81,6 +111,7 @@ export function AddLeadModal({ token, onClose, onCreated }: AddLeadModalProps) {
             <input
               className={inputStyle}
               placeholder="City"
+              maxLength={100}
               value={city}
               onChange={(e) => setCity(e.target.value)}
             />
@@ -89,6 +120,7 @@ export function AddLeadModal({ token, onClose, onCreated }: AddLeadModalProps) {
               placeholder="Budget"
               type="number"
               min={0}
+              max={999999999999}
               value={budget}
               onChange={(e) => setBudget(e.target.value)}
             />

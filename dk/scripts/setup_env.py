@@ -1,4 +1,3 @@
-"""Create a local Docker .env. Never print credentials or replace existing secrets."""
 from pathlib import Path
 import secrets
 from urllib.parse import quote
@@ -29,7 +28,6 @@ for key in ('POSTGRES_PASSWORD', 'ACCESS_TOKEN_SECRET', 'REFRESH_TOKEN_SECRET',
             'WAHA_WEBHOOK_SECRET', 'WAHA_DASHBOARD_PASSWORD', 'AI_RAG_PASSWORD'):
     if not values.get(key):
         values[key] = secrets.token_hex(32)
-# Every container reaches PostgreSQL by its Compose service name.
 values['DATABASE_URL'] = ('postgresql://' + quote(values['POSTGRES_USER'], safe='') + ':'
     + quote(values['POSTGRES_PASSWORD'], safe='') + '@postgres:5432/'
     + quote(values['POSTGRES_DB'], safe='') + '?schema=public')

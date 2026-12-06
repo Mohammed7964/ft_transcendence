@@ -16,7 +16,6 @@ down:
 logs:
 	docker compose logs -f
 
-# Destructive: removes the databases and the WhatsApp device session.
 fclean:
 	docker compose down -v --rmi local
 

@@ -6,7 +6,6 @@ import type { ImportResult } from "../../../services/crmService";
 import { parseCsv } from "../csv";
 
 type ImportExportButtonsProps = {
-  token: string;
   canImport: boolean;
   onImported: () => void;
 };
@@ -16,7 +15,7 @@ const buttonStyle =
 
 const menuItemStyle = "block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50";
 
-export function ImportExportButtons({ token, canImport, onImported }: ImportExportButtonsProps) {
+export function ImportExportButtons({ canImport, onImported }: ImportExportButtonsProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [showFormats, setShowFormats] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -26,7 +25,7 @@ export function ImportExportButtons({ token, canImport, onImported }: ImportExpo
   async function handleExport(format: "csv" | "json") {
     setShowFormats(false);
     try {
-      await downloadLeads(format, token);
+      await downloadLeads(format);
     } catch {
       setError("Could not export your leads. Please try again.");
     }
@@ -56,7 +55,7 @@ export function ImportExportButtons({ token, canImport, onImported }: ImportExpo
       }
       if (rows.length === 0) throw new Error("The file has no leads.");
 
-      const answer = await importLeads(rows, token);
+      const answer = await importLeads(rows);
       setResult(answer);
       if (answer.imported > 0) onImported();
     } catch (e) {
