@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { SignUpDto } from '../dtos/signup.dto';
 import { LoginDTO } from '../dtos/login.dto';
 import * as bcrypt from 'bcrypt';
@@ -136,7 +136,7 @@ export class AuthService {
       chpassdata.OldPassword,
       user.password_hash,
     );
-    if (!isMatch) throw new UnauthorizedException('inccorect password');
+    if (!isMatch) throw new ForbiddenException('inccorect password');
     const NewPassword_hash = await bcrypt.hash(chpassdata.NewPassword, 10);
     await this.userService.updateUserPassword(userId, NewPassword_hash);
   }
