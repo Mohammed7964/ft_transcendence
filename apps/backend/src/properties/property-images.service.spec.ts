@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { writeFile } from 'fs/promises';
 import { PayloadTooLargeException } from '@nestjs/common';
-import { PropertyImagesService, detectFileType, SAFE_FILENAME, MAX_IMAGES_PER_PROPERTY, MAX_PDFS_PER_PROPERTY, MAX_IMAGE_SIZE, ONLY_PDFS, ONLY_PHOTOS } from './property-images.service';
+import { PropertyImagesService, detectFileType, SAFE_FILENAME, MAX_IMAGES_PER_PROPERTY, MAX_IMAGE_SIZE } from './property-images.service';
 
 jest.mock('fs/promises', () => ({
     mkdir: jest.fn(async () => undefined),
@@ -40,8 +40,7 @@ function makeFakePrisma(imageCount = 0): any {
 }
 
 describe('detectFileType (checks the real bytes)', () => {
-    it('recognises jpg, png, webp and pdf', () => {
-        expect(detectFileType(PDF_BYTES)).toBe('pdf');
+    it('recognises jpg, png and webp', () => {
         expect(detectFileType(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe('jpg');
         expect(detectFileType(PNG_BYTES)).toBe('png');
         expect(detectFileType(Buffer.from('RIFF\x00\x00\x00\x00WEBPVP8 ', 'ascii'))).toBe('webp');
@@ -50,6 +49,7 @@ describe('detectFileType (checks the real bytes)', () => {
     it('refuses other files, even named .png', () => {
         expect(detectFileType(Buffer.from('<script>alert(1)</script>'))).toBeNull();
         expect(detectFileType(Buffer.from('GIF89a'))).toBeNull();
+        expect(detectFileType(PDF_BYTES)).toBeNull();
         expect(detectFileType(Buffer.alloc(0))).toBeNull();
     });
 });
@@ -59,7 +59,7 @@ describe('SAFE_FILENAME', () => {
         expect(SAFE_FILENAME.test('3f2b8c1e-1d2a-4c3b-9e8f-0a1b2c3d4e5f.png')).toBe(true);
         expect(SAFE_FILENAME.test('../../.env')).toBe(false);
         expect(SAFE_FILENAME.test('3f2b8c1e-1d2a-4c3b-9e8f-0a1b2c3d4e5f.html')).toBe(false);
-        expect(SAFE_FILENAME.test('3f2b8c1e-1d2a-4c3b-9e8f-0a1b2c3d4e5f.pdf')).toBe(true);
+        expect(SAFE_FILENAME.test('3f2b8c1e-1d2a-4c3b-9e8f-0a1b2c3d4e5f.pdf')).toBe(false);
     });
 });
 
@@ -131,34 +131,23 @@ describe('PropertyImagesService', () => {
         expect(unlink).toHaveBeenCalledTimes(1);
     });
 
-    it('upload: a PDF is accepted, saved as <uuid>.pdf and counted with the PDFs only', async () => {
-        const prisma = makeFakePrisma(0);
-        const service = new PropertyImagesService(prisma as any);
-        const doc = await service.upload('p-a1', AGENCY_A, fileOf(PDF_BYTES));
-        expect(doc!.image_url).toMatch(/^[0-9a-f-]{36}\.pdf$/);
-        expect(prisma.property_images.count).toHaveBeenCalledWith({ where: { property_id: 'p-a1', ...ONLY_PDFS } });
-    });
-
-    it('upload: photos are counted without the PDFs', async () => {
+    it('upload: counts all the photos of the property', async () => {
         const prisma = makeFakePrisma(0);
         await new PropertyImagesService(prisma as any).upload('p-a1', AGENCY_A, fileOf(PNG_BYTES));
-        expect(prisma.property_images.count).toHaveBeenCalledWith({ where: { property_id: 'p-a1', ...ONLY_PHOTOS } });
+        expect(prisma.property_images.count).toHaveBeenCalledWith({ where: { property_id: 'p-a1' } });
     });
 
-    it(`upload: refuses PDF number ${MAX_PDFS_PER_PROPERTY + 1}`, async () => {
-        const service = new PropertyImagesService(makeFakePrisma(MAX_PDFS_PER_PROPERTY) as any);
-        await expect(service.upload('p-a1', AGENCY_A, fileOf(PDF_BYTES))).rejects.toThrow(BadRequestException);
-    });
-
-    it('upload: a photo over 5 MB -> 413 (PDFs may go up to 10 MB)', async () => {
+    it('upload: a photo over 5 MB -> 413', async () => {
         const service = new PropertyImagesService(makeFakePrisma(0) as any);
         await expect(service.upload('p-a1', AGENCY_A, fileOf(PNG_BYTES, MAX_IMAGE_SIZE + 1))).rejects.toThrow(PayloadTooLargeException);
-        expect(await service.upload('p-a1', AGENCY_A, fileOf(PDF_BYTES, MAX_IMAGE_SIZE + 1))).not.toBeNull();
+        expect(writeFile).not.toHaveBeenCalled();
     });
 
-    it('upload: a file named .pdf that is really HTML is refused', async () => {
+    it('upload: a PDF or an HTML file is refused', async () => {
         const service = new PropertyImagesService(makeFakePrisma(0) as any);
+        await expect(service.upload('p-a1', AGENCY_A, fileOf(PDF_BYTES))).rejects.toThrow(BadRequestException);
         await expect(service.upload('p-a1', AGENCY_A, fileOf(Buffer.from('<html><script>alert(1)</script>')))).rejects.toThrow(BadRequestException);
+        expect(writeFile).not.toHaveBeenCalled();
     });
 
     it('upload: saves only the file name (no public URL)', async () => {
@@ -189,5 +178,15 @@ describe('PropertyImagesService.findFileName (who can read a file)', () => {
         expect(await service.findFileName('p-a1', 'img-2', AGENCY_A)).toBeNull();
         const bad = new PropertyImagesService(prismaWith('../../.env') as any);
         expect(await bad.findFileName('p-a1', 'img-1', AGENCY_A)).toBeNull();
+    });
+
+    it('an old row saved as .pdf is never served (404), but can still be deleted', async () => {
+        const OLD_PDF = '3f2b8c1e-1d2a-4c3b-9e8f-0a1b2c3d4e5f.pdf';
+        const prisma = prismaWith(OLD_PDF);
+        const service = new PropertyImagesService(prisma as any);
+        expect(await service.findFileName('p-a1', 'img-1', AGENCY_A)).toBeNull();
+        expect(await service.findAvailablePhoto('p-a1', 'img-1', AGENCY_A)).toBeNull();
+        expect(await service.remove('p-a1', 'img-1', AGENCY_A)).not.toBeNull();
+        expect(prisma.property_images.delete).toHaveBeenCalledWith({ where: { id: 'img-1' } });
     });
 });

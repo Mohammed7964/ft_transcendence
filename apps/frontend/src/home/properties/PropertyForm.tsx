@@ -3,12 +3,10 @@ import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { apiFetch } from "../../lib/api";
-import { canManageProperties, isPdf, LISTING_TYPES, PROPERTY_TYPES, uploadFile, type PendingPhoto, type Property, type PropertyImage, type UploadState } from "./property";
+import { canManageProperties, LISTING_TYPES, PROPERTY_TYPES, uploadFile, type PendingPhoto, type Property, type PropertyImage } from "./property";
 import { PropertyImages } from "./PropertyImages";
-import { PropertyDocuments } from "./PropertyDocuments";
 import { PhotoPicker } from "./PhotoPicker";
 import { useAuth } from "../../auth/AuthContext";
-import { UploadProgress } from "./UploadProgress";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
 import { MOROCCAN_CITIES } from "./moroccanCities";
 import { Spinner } from "../../organization/componenets/Spinner";
@@ -145,10 +143,10 @@ export const PropertyForm = () => {
     const [saving, setSaving] = useState(false);
     const [loadedImages, setLoadedImages] = useState<PropertyImage[]>([]);
     const [newPhotos, setNewPhotos] = useState<PendingPhoto[]>([]);
-    const [upload, setUpload] = useState<UploadState | null>(null);
+    const [uploading, setUploading] = useState(false);
     const [loadedVersion, setLoadedVersion] = useState("");
     const [reloadKey, setReloadKey] = useState(0);
-    const { user, accessToken } = useAuth();
+    const { user } = useAuth();
     const canManage = canManageProperties(user?.role);
 
     useEffect(() => {
@@ -215,12 +213,10 @@ export const PropertyForm = () => {
 
             let failed = 0;
             let expired = false;
-            if (!isEdit) {
+            if (!isEdit && newPhotos.length > 0) {
+                setUploading(true);
                 for (let i = 0; i < newPhotos.length; i++) {
-                    const file = newPhotos[i].file;
-                    const onProgress = (percent: number) => setUpload({ current: i + 1, total: newPhotos.length, fileName: file.name, percent });
-                    onProgress(0);
-                    const result = await uploadFile(saved.id, file, accessToken, onProgress);
+                    const result = await uploadFile(saved.id, newPhotos[i].file);
                     if (result.expired) {
                         expired = true;
                         failed = newPhotos.length - i;
@@ -243,7 +239,7 @@ export const PropertyForm = () => {
             setErrors({ general: "The server did not answer. Your changes were not saved." });
         } finally {
             setSaving(false);
-            setUpload(null);
+            setUploading(false);
         }
     };
 
@@ -374,11 +370,10 @@ export const PropertyForm = () => {
                 </Field>
 
                 {!isEdit && <PhotoPicker photos={newPhotos} onChange={setNewPhotos} disabled={saving} />}
-                {upload && <UploadProgress state={upload} />}
 
                 <div className="flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row">
                     <button type="submit" disabled={saving} className={btnPrimaryClass}>
-                        {saving ? (upload ? `Uploading ${upload.current}/${upload.total}...` : "Saving...") : isEdit ? "Save changes" : "Create property"}
+                        {saving ? (uploading ? "Uploading..." : "Saving...") : isEdit ? "Save changes" : "Create property"}
                     </button>
                     <Link to={backTo} className={btnSecondaryClass}>
                         Cancel
@@ -386,8 +381,7 @@ export const PropertyForm = () => {
                 </div>
             </form>
 
-            {isEdit && <PropertyImages propertyId={id} initialImages={loadedImages.filter((f) => !isPdf(f))} />}
-            {isEdit && <PropertyDocuments propertyId={id} initialDocuments={loadedImages.filter(isPdf)} />}
+            {isEdit && <PropertyImages propertyId={id} initialImages={loadedImages} />}
           </div>
         </div>
     );
