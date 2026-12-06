@@ -12,6 +12,7 @@ from app.agency_context import context_agency
 from app.property_client import search_properties as search_backend
 
 logger = logging.getLogger(__name__)
+MAX_TOOL_ROUNDS = 4
 
 
 def event(name, data):
@@ -54,7 +55,11 @@ async def stream_chat(request, *, darija_only=False):
                     yield event('text', {'text': redirect})
                     yield event('done', {})
                     return
-                for _ in range(4):
+                for round_index in range(MAX_TOOL_ROUNDS + 1):
+                    final_round = round_index == MAX_TOOL_ROUNDS
+                    if final_round:
+                        config.tool_config = types.ToolConfig(
+                            function_calling_config=types.FunctionCallingConfig(mode='NONE'))
                     calls, model_parts = [], []
                     got_text = False
                     stream = await client.models.generate_content_stream(
@@ -71,6 +76,9 @@ async def stream_chat(request, *, darija_only=False):
                                 yield event('text', {'text': part.text})
                     if not calls:
                         yield event('done', {}) if got_text else event('error', {'message': 'Empty AI response.'})
+                        return
+                    if final_round:
+                        yield event('error', {'message': 'The AI did not finish its answer.'})
                         return
                     contents.append(types.Content(role='model', parts=model_parts))
                     responses = []
@@ -92,12 +100,15 @@ async def stream_chat(request, *, darija_only=False):
                                     result = {'sources': await retrieve(args['question'], organization_id)} if organization_id else {'error': 'Agency identity is required for knowledge search.'}
                                 except Exception:
                                     result = {'error': 'Agency knowledge is temporarily unavailable.'}
+                            if result.get('sources') == []:
+                                result['message'] = 'No matching agency policy was found. Tell the customer the agency must confirm it.'
+                                config.tools = [types.Tool(function_declarations=[
+                                    declaration for declaration in declarations if declaration.name != 'search_agency_knowledge'])]
                         else:
                             result = {'error': 'Unknown tool.'}
                         yield event('tool', {'name': call.name, 'result': result})
                         responses.append(types.Part.from_function_response(name=call.name, response=result))
                     contents.append(types.Content(role='user', parts=responses))
-                yield event('error', {'message': 'Too many tool calls.'})
     except Exception as error:
         logger.warning('Streaming failed: %s', type(error).__name__)
         yield event('error', {'message': 'The AI service is temporarily unavailable.'})

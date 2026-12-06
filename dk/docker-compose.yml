@@ -14,7 +14,9 @@ services:
       - backend
       - ai-service
     networks:
-      - frontend_net
+      frontend_net: {}
+      ai_proxy:
+        ipv4_address: &ai_proxy_address 172.30.253.2
     restart: unless-stopped
 
   frontend:
@@ -103,7 +105,7 @@ services:
       AI_DATABASE_PATH: /app/data/conversations.db
       WAHA_URL: http://waha:3000
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload",
-              "--proxy-headers", "--forwarded-allow-ips", "*"]
+              "--proxy-headers", "--forwarded-allow-ips", *ai_proxy_address]
     volumes:
       - ../ai-service/app:/app/app
       - ai_service_data:/app/data
@@ -111,7 +113,7 @@ services:
       - backend
       - ai-rag-db
     networks:
-      - frontend_net
+      - ai_proxy
       - backend_net
     restart: unless-stopped
 
@@ -155,6 +157,13 @@ services:
 networks:
   frontend_net:
   backend_net:
+  # Only nginx and the AI service share this hop. Uvicorn trusts nginx's address.
+  ai_proxy:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.253.0/29
+          ip_range: 172.30.253.4/30
 
 volumes:
   db_data:
