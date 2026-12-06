@@ -3,9 +3,7 @@ import type { ChangeEvent } from "react";
 import { apiFetch } from "../../lib/api";
 import toast from "react-hot-toast";
 import { ImagePlus, Trash2, Upload, X } from "lucide-react";
-import { MAX_IMAGES, imagePath, pickPhotos, uploadFile, type PendingPhoto, type PropertyImage, type UploadState } from "./property";
-import { useAuth } from "../../auth/AuthContext";
-import { UploadProgress } from "./UploadProgress";
+import { MAX_IMAGES, imagePath, pickPhotos, uploadFile, type PendingPhoto, type PropertyImage } from "./property";
 import { SecureImage } from "./SecureImage";
 import { btnPrimaryClass, btnSecondaryClass, cardClass, cardNoteClass, cardTitleClass, errorBoxClass } from "./ui";
 
@@ -14,8 +12,7 @@ export const PropertyImages = ({ propertyId, initialImages }: { propertyId: stri
     const [pending, setPending] = useState<PendingPhoto[]>([]);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
-    const [upload, setUpload] = useState<UploadState | null>(null);
-    const { accessToken } = useAuth();
+    const [uploading, setUploading] = useState(false);
 
     const previewUrls = useRef<string[]>([]);
     useEffect(() => {
@@ -39,14 +36,12 @@ export const PropertyImages = ({ propertyId, initialImages }: { propertyId: stri
 
     const uploadAll = async () => {
         setBusy(true);
+        setUploading(true);
         setError("");
         let uploaded = 0;
         const files = [...pending];
-        for (let i = 0; i < files.length; i++) {
-            const item = files[i];
-            const onProgress = (percent: number) => setUpload({ current: i + 1, total: files.length, fileName: item.file.name, percent });
-            onProgress(0);
-            const { image, error } = await uploadFile(propertyId, item.file, accessToken, onProgress);
+        for (const item of files) {
+            const { image, error } = await uploadFile(propertyId, item.file);
             if (!image) {
                 setError(error ?? "Upload failed");
                 break;
@@ -58,7 +53,7 @@ export const PropertyImages = ({ propertyId, initialImages }: { propertyId: stri
         if (uploaded > 0) {
             toast.success(uploaded === 1 ? "Photo uploaded" : `${uploaded} photos uploaded`, { position: "top-right" });
         }
-        setUpload(null);
+        setUploading(false);
         setBusy(false);
     };
 
@@ -88,7 +83,6 @@ export const PropertyImages = ({ propertyId, initialImages }: { propertyId: stri
             </div>
 
             {error && <p role="alert" className={errorBoxClass}>{error}</p>}
-            {upload && <UploadProgress state={upload} />}
 
             {images.length + pending.length > 0 && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -124,7 +118,7 @@ export const PropertyImages = ({ propertyId, initialImages }: { propertyId: stri
                 {pending.length > 0 && (
                     <button type="button" onClick={uploadAll} disabled={busy} className={btnPrimaryClass}>
                         <Upload size={16} />
-                        {upload ? `Uploading ${upload.current}/${upload.total}...` : busy ? "Please wait..." : `Upload ${pending.length} photo${pending.length > 1 ? "s" : ""}`}
+                        {uploading ? "Uploading..." : busy ? "Please wait..." : `Upload ${pending.length} photo${pending.length > 1 ? "s" : ""}`}
                     </button>
                 )}
             </div>

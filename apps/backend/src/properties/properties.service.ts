@@ -4,7 +4,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreatePropertyDto } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { QueryPropertyDto } from './dto/query-property.dto';
-import { ONLY_PHOTOS } from './property-images.service';
 
 @Injectable()
 export class PropertiesService {
@@ -44,7 +43,7 @@ export class PropertiesService {
             skip: (page - 1) * limit,
             take: limit,
             orderBy: orderBy,
-            include: { property_images: { where: ONLY_PHOTOS, orderBy: { display_order: 'asc' }, take: 1 } },
+            include: { property_images: { orderBy: { display_order: 'asc' }, take: 1 } },
         });
     }
     async findCities(organizationId: string){

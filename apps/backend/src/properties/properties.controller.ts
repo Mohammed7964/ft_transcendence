@@ -8,7 +8,7 @@ import { CreatePropertyDto } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { QueryPropertyDto } from './dto/query-property.dto';
 import { AuthorizationGuard } from '../guards/authorization.guard';
-import { PropertyImagesService, MAX_PDF_SIZE, UPLOAD_DIR } from './property-images.service';
+import { PropertyImagesService, MAX_IMAGE_SIZE, UPLOAD_DIR } from './property-images.service';
 import type { UploadedImageFile } from './property-images.service';
 import { UploadErrorFilter } from './upload-error.filter';
 
@@ -44,7 +44,7 @@ export class PropertiesController {
             throw new NotFoundException('Property not found');
         if (req.user.role === ASSISTANT_ROLE) {
             return { id: property.id, organization_id: property.organization_id, status: property.status,
-                title: property.title, property_images: property.property_images.filter(img => !img.image_url.endsWith('.pdf')) };
+                title: property.title, property_images: property.property_images };
         }
         return property;
     }
@@ -79,7 +79,7 @@ export class PropertiesController {
     @Post(':propertyId/images')
     @UseGuards(AuthenticationGuard, AuthorizationGuard)
     @ROLES('owner', 'moderator')
-    @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_PDF_SIZE, files: 1 } }))
+    @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_SIZE, files: 1 } }))
     @UseFilters(UploadErrorFilter)
     async uploadImage(@Param('propertyId', ParseUUIDPipe) id: string, @UploadedFile() file: UploadedImageFile | undefined, @Req() req: any){
         const image = await this.images.upload(id, req.user.organizationId, file);
@@ -109,8 +109,6 @@ export class PropertiesController {
             throw new NotFoundException('Image not found');
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('Cache-Control', 'private, no-store');
-        if (filename.endsWith('.pdf'))
-            res.setHeader('Content-Disposition', 'attachment; filename="document.pdf"');
         res.sendFile(filename, { root: UPLOAD_DIR }, (err) => {
             if (err && !res.headersSent)
                 res.status(404).json({ statusCode: 404, message: 'Image not found' });

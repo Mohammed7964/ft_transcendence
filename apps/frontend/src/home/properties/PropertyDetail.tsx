@@ -2,14 +2,13 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../lib/api";
-import { canManageProperties, imagePath, isPdf, restoreProperty, statusStyle, type Property, type PropertyImage } from "./property";
+import { canManageProperties, imagePath, restoreProperty, statusStyle, type Property, type PropertyImage } from "./property";
 import { ConfirmModal } from "./ConfirmModal";
 import { useAuth } from "../../auth/AuthContext";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
 import { Spinner } from "../../organization/componenets/Spinner";
 import { StateCard } from "./StateCard";
 import { SecureImage } from "./SecureImage";
-import { DocumentList } from "./PropertyDocuments";
 import { Archive, ArrowLeft, Building2, MapPin, Pencil, RotateCcw } from "lucide-react";
 import { backLinkClass, badgeClass, btnDangerClass, btnPrimaryClass, btnSecondaryClass, cardClass, cardTitleClass, pageClass, pageInnerClass, titleClass } from "./ui";
 
@@ -210,7 +209,7 @@ export const PropertyDetail = () => {
                     </div>
                 </div>
 
-                <Gallery images={(property.property_images ?? []).filter((f) => !isPdf(f))} title={property.title} />
+                <Gallery images={property.property_images ?? []} title={property.title} />
 
                 <div className="grid items-start gap-6 lg:grid-cols-3">
                     <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
@@ -228,13 +227,6 @@ export const PropertyDetail = () => {
                             <section className={cardClass}>
                                 <h2 className={`${cardTitleClass} mb-3`}>Description</h2>
                                 <p className="max-w-prose text-sm leading-relaxed text-slate-600 wrap-break-word">{property.description}</p>
-                            </section>
-                        )}
-
-                        {property.property_images?.some(isPdf) && (
-                            <section className={cardClass}>
-                                <h2 className={`${cardTitleClass} mb-3`}>Documents</h2>
-                                <DocumentList documents={property.property_images.filter(isPdf)} />
                             </section>
                         )}
 
