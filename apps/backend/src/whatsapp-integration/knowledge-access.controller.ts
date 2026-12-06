@@ -9,7 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 @Controller('internal/ai/knowledge')
 @UseGuards(AuthenticationGuard, AuthorizationGuard)
 export class KnowledgeAccessController {
-  constructor(private prisma: PrismaService, private jwt: JwtService) {}
+  constructor(private prisma: PrismaService, private jwt: JwtService) { }
 
   @Get('access')
   async access(@Req() req: any, @Headers('x-knowledge-purpose') purpose: string, @Res() res: Response) {
@@ -20,6 +20,7 @@ export class KnowledgeAccessController {
     });
     if (!user?.organization_id) throw new UnauthorizedException();
     if (purpose === 'preview' && user.role !== 'owner') throw new ForbiddenException();
+    if (purpose === 'documents' && !['owner', 'moderator'].includes(user.role)) throw new ForbiddenException();
     const token = this.jwt.sign({ role: ASSISTANT_ROLE, purpose, organizationId: user.organization_id },
       { expiresIn: '5m' });
     res.set('X-Knowledge-Token', token).set('Cache-Control', 'no-store').status(204).end();
