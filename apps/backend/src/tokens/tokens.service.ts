@@ -18,7 +18,7 @@ export class TokensService {
           role,
         };
         const accessToken = this.jwt.sign(payload, {
-          expiresIn: '15m',
+          expiresIn: '5m',
         });
        return accessToken
      }
