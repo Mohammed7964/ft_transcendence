@@ -47,7 +47,7 @@ function isWithinWeeklyAvailability(
 export class BookingService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getAvailability(data: GetAvailabilityDto, organizationId: string, assistant = false, userid:string) {
+  async getAvailability(data: GetAvailabilityDto, organizationId: string, assistant = false, userid?:string) {
         const property = await this.prisma.properties.findFirst({
       where: {
         id: data.property_id,
@@ -59,16 +59,29 @@ export class BookingService {
     if (!property) {
       throw new NotFoundException('Property not found');
     }
-
-    const agent = await this.prisma.users.findFirst({
+    let agent = null;
+    if(userid)
+    {
+      agent = await this.prisma.users.findFirst({
       where: {
         organization_id: organizationId,
         id: userid,
       },
-    });
-
+      });
+    
+    }
+    else
+    {
+      agent = await this.prisma.users.findFirst({
+      where: {
+        organization_id: organizationId,
+        role: 'owner',
+      },
+      });
+     
+    }
     if (!agent) {
-      throw new NotFoundException('Agent not found for property');
+        throw new NotFoundException('Agent not found for property');
     }
 
     const zone = BOOKING_TIME_ZONE;
@@ -197,7 +210,7 @@ for (const rule of rules) {
     //   {
     //     where: {
     //       id: dto.lead_id,
-    //       organizationId: organizationId,
+    //       status: 'confirmed',
     //     },
     //   });
     //   if (check_is_booked)

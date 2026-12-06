@@ -17,7 +17,10 @@ export class BookingController {
   @Post('availability')
   @ROLES(...TEAM_ROLES, ASSISTANT_ROLE, ['whatsapp', 'preview'])
   getAvailability(@Body() body: GetAvailabilityDto, @Req() req:any) {
-    return this.bookingService.getAvailability(body, req.user.organizationId, req.user.role === ASSISTANT_ROLE, req.user.sub);
+    if (req.user.sub)
+      return this.bookingService.getAvailability(body, req.user.organizationId, req.user.role === ASSISTANT_ROLE, req.user.sub);
+    else
+      return this.bookingService.getAvailability(body, req.user.organizationId, req.user.role === ASSISTANT_ROLE);
   }
   @Post('visits')
   @ROLES(...TEAM_ROLES, ASSISTANT_ROLE)
