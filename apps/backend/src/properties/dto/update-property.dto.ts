@@ -2,14 +2,6 @@ import { IsString, IsNotEmpty, IsNumber, IsPositive, IsIn, IsOptional, IsInt, Mi
 import { PROPERTY_TYPES, LISTING_TYPES, PROPERTY_STATUSES, CITY_MESSAGE, NOT_BLANK } from "./create-property.dto";
 import { MOROCCAN_CITIES } from "../moroccan-cities";
 
-// Same rules as CreatePropertyDto, but every field is optional:
-// PATCH only sends the fields that changed.
-//
-// Two kinds of "optional":
-// - @IsOptional() skips validation when the value is undefined OR null.
-//   Good for columns that can be NULL in the database (description, bedrooms...).
-// - skipIfMissing skips validation only when the field is absent.
-//   Used for NOT NULL columns, so { "title": null } is a 400 and not a Postgres crash.
 const skipIfMissing = (field: string) => ValidateIf((body) => body[field] !== undefined);
 export class UpdatePropertyDto
 {
@@ -20,7 +12,7 @@ export class UpdatePropertyDto
     @skipIfMissing('title')
     title?: string;
 
-    @IsNumber({ maxDecimalPlaces: 2 }) // column has 2 decimals: 100.555 would be rounded silently
+    @IsNumber({ maxDecimalPlaces: 2 })
     @IsPositive()
     @Max(999999999999)
     @skipIfMissing('price')
@@ -76,16 +68,11 @@ export class UpdatePropertyDto
     @Max(99999999)
     area?: number;
 
-    // Lets the UI restore an archived property: PATCH { "status": "available" }.
-    // (Archiving itself is DELETE /properties/:id.)
     @IsString()
     @IsIn(PROPERTY_STATUSES)
     @skipIfMissing('status')
     status?: string;
 
-    // Not a column: the "updated_at" the edit form was loaded with (optimistic lock).
-    // If the property changed since, the PATCH answers 409 Conflict. Optional, so
-    // other callers (restore button, other modules) can still PATCH without it.
     @IsOptional()
     @IsISO8601()
     expected_updated_at?: string;

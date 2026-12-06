@@ -1,7 +1,3 @@
-// Fixed list of Moroccan cities: the only values accepted for a property's city.
-// One spelling per city, no accents, sorted A -> Z.
-// KEEP IN SYNC with apps/frontend/src/home/properties/moroccanCities.ts
-// (the frontend shows this list in the create / edit form).
 export const MOROCCAN_CITIES = [
     'Agadir', 'Ait Melloul', 'Al Hoceima', 'Asilah', 'Assa', 'Azemmour', 'Azilal', 'Azrou',
     'Ben Guerir', 'Beni Mellal', 'Benslimane', 'Berkane', 'Berrechid', 'Boujdour', 'Boulemane',

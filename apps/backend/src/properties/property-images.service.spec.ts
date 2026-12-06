@@ -3,7 +3,6 @@ import { writeFile } from 'fs/promises';
 import { PayloadTooLargeException } from '@nestjs/common';
 import { PropertyImagesService, detectFileType, SAFE_FILENAME, MAX_IMAGES_PER_PROPERTY, MAX_PDFS_PER_PROPERTY, MAX_IMAGE_SIZE, ONLY_PDFS, ONLY_PHOTOS } from './property-images.service';
 
-// Replace the file system functions: the tests must not write real files.
 jest.mock('fs/promises', () => ({
     mkdir: jest.fn(async () => undefined),
     writeFile: jest.fn(async () => undefined),
@@ -19,7 +18,6 @@ const fileOf = (buffer: Buffer, size = buffer.length) => ({ originalname: 'photo
 
 function makeFakePrisma(imageCount = 0): any {
     const prisma: any = {
-        // property p-a1 belongs to agency A only
         properties: {
             findFirst: jest.fn(async ({ where }: any) =>
                 where.id === 'p-a1' && where.organization_id === AGENCY_A ? { id: 'p-a1' } : null),
@@ -35,9 +33,7 @@ function makeFakePrisma(imageCount = 0): any {
             delete: jest.fn(async () => ({})),
             update: jest.fn(),
         },
-        // Interactive transaction: the service gets a "tx" client; here tx = this same fake
         $transaction: jest.fn(async (work: any) => work(prisma)),
-        // lockProperty(): SELECT ... FOR UPDATE
         $queryRaw: jest.fn(async () => []),
     };
     return prisma;
@@ -96,7 +92,7 @@ describe('PropertyImagesService', () => {
         const image = await service.upload('p-a1', AGENCY_A, fileOf(PNG_BYTES));
         expect(image?.display_order).toBe(0);
         const filename = image!.image_url.split('/').pop()!;
-        expect(SAFE_FILENAME.test(filename)).toBe(true); // uuid name, not "photo.png"
+        expect(SAFE_FILENAME.test(filename)).toBe(true);
         expect(writeFile).toHaveBeenCalledTimes(1);
     });
 
@@ -114,7 +110,7 @@ describe('PropertyImagesService', () => {
         expect(await service.remove('p-a1', 'img-1', AGENCY_A)).not.toBeNull();
         expect(prisma.property_images.delete).toHaveBeenCalledWith({ where: { id: 'img-1' } });
         expect(prisma.$transaction).toHaveBeenCalled();
-        expect(prisma.$queryRaw).toHaveBeenCalled(); // property row locked first
+        expect(prisma.$queryRaw).toHaveBeenCalled();
     });
 
     it('upload: locks the property row BEFORE counting (two uploads at once cannot pass the limit)', async () => {
@@ -124,7 +120,6 @@ describe('PropertyImagesService', () => {
         const lockOrder = prisma.$queryRaw.mock.invocationCallOrder[0];
         const countOrder = prisma.property_images.count.mock.invocationCallOrder[0];
         expect(lockOrder).toBeLessThan(countOrder);
-        // the SQL really asks for a row lock
         const sqlParts: string[] = (prisma.$queryRaw.mock.calls[0] as any)[0];
         expect(sqlParts.join('?')).toContain('FOR UPDATE');
     });
@@ -175,7 +170,6 @@ describe('PropertyImagesService', () => {
 
 describe('PropertyImagesService.findFileName (who can read a file)', () => {
     const GOOD = '3f2b8c1e-1d2a-4c3b-9e8f-0a1b2c3d4e5f.png';
-    // A fake prisma where img-1 of p-a1 has the stored name `stored`
     const prismaWith = (stored: string) => {
         const prisma = makeFakePrisma();
         prisma.property_images.findFirst = jest.fn(async ({ where }: any) =>

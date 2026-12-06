@@ -29,9 +29,6 @@ export class PropertiesController {
         return this.properties.findAll(req.user.organizationId, query);
     }
 
-    // GET /properties/cities -> ["Agadir", "Rabat"]: the cities of MY agency, for the list filter.
-    // It MUST be declared before @Get(':propertyId'): Nest tries the routes in order,
-    // and ':propertyId' would catch "cities" (then ParseUUIDPipe answers 400).
     @Get('cities')
     @UseGuards(AuthenticationGuard, AuthorizationGuard)
     async getCities(@Req() req: any){
@@ -79,17 +76,11 @@ export class PropertiesController {
         return property;
     }
 
-    // ---------- Images ----------
-
-    // Upload ONE file (a photo or a PDF): multipart/form-data with the field "file".
-    // Guards run before the interceptor, so Multer never reads a file from a staff or anonymous user.
-    // limits.fileSize: Multer stops at 10 MB (the PDF limit) and Nest answers 413 "File too large".
-    // The service then checks the real type (magic bytes) and the 5 MB limit for photos.
     @Post(':propertyId/images')
     @UseGuards(AuthenticationGuard, AuthorizationGuard)
     @ROLES('owner', 'moderator')
     @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_PDF_SIZE, files: 1 } }))
-    @UseFilters(UploadErrorFilter) // a bad multipart form (wrong field name...) -> 400, not 500
+    @UseFilters(UploadErrorFilter)
     async uploadImage(@Param('propertyId', ParseUUIDPipe) id: string, @UploadedFile() file: UploadedImageFile | undefined, @Req() req: any){
         const image = await this.images.upload(id, req.user.organizationId, file);
         if (!image)
@@ -107,23 +98,17 @@ export class PropertiesController {
         return image;
     }
 
-    // Sends the file itself (photo or PDF), only to a logged-in user of the SAME agency.
-    // Before, this route was public; now another agency (or someone without a token)
-    // can't open a photo even if they know its URL (IDOR protection).
-    // The frontend loads it with apiFetch (Bearer token) and shows it as a blob (SecureImage).
     @Get(':propertyId/images/:imageId/file')
     @ROLES(...TEAM_ROLES, ASSISTANT_ROLE)
     @UseGuards(AuthenticationGuard, AuthorizationGuard)
     async serveImage(@Param('propertyId', ParseUUIDPipe) id: string, @Param('imageId', ParseUUIDPipe) imageId: string, @Req() req: any, @Res() res: Response){
-        // The file name comes from the DB, never from the URL (no "../" path tricks)
         const filename = req.user.role === ASSISTANT_ROLE
             ? await this.images.findAvailablePhoto(id, imageId, req.user.organizationId)
             : await this.images.findFileName(id, imageId, req.user.organizationId);
         if (!filename)
             throw new NotFoundException('Image not found');
-        res.setHeader('X-Content-Type-Options', 'nosniff'); // browser must trust our Content-Type
-        res.setHeader('Cache-Control', 'private, no-store'); // private file: no shared/proxy cache
-        // A PDF is a download, never a page shown on the API's own address
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'private, no-store');
         if (filename.endsWith('.pdf'))
             res.setHeader('Content-Disposition', 'attachment; filename="document.pdf"');
         res.sendFile(filename, { root: UPLOAD_DIR }, (err) => {

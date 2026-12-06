@@ -13,7 +13,6 @@ import { DocumentList } from "./PropertyDocuments";
 import { Archive, ArrowLeft, Building2, MapPin, Pencil, RotateCcw } from "lucide-react";
 import { backLinkClass, badgeClass, btnDangerClass, btnPrimaryClass, btnSecondaryClass, cardClass, cardTitleClass, pageClass, pageInnerClass, titleClass } from "./ui";
 
-// Box dyal state (loading / 404 / error), b7al list
 const StateBox = ({ title, text }: { title: string; text: string }) => (
     <div className={pageClass}>
         <div className={pageInnerClass}>
@@ -27,7 +26,6 @@ const StateBox = ({ title, text }: { title: string; text: string }) => (
     </div>
 );
 
-// Wa7d mn "Key facts" (label sghir + value kbira)
 const Fact = ({ label, value }: { label: string; value: string }) => (
     <div className="rounded-2xl bg-slate-50 p-4">
         <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
@@ -35,7 +33,6 @@ const Fact = ({ label, value }: { label: string; value: string }) => (
     </div>
 );
 
-// Wa7d mn "All details" (label limen, value lisr)
 const Detail = ({ label, value }: { label: string; value: string }) => (
     <div className="flex justify-between gap-4 border-b border-slate-100 py-2.5 text-sm">
         <dt className="text-slate-500">{label}</dt>
@@ -43,9 +40,8 @@ const Detail = ({ label, value }: { label: string; value: string }) => (
     </div>
 );
 
-// Big photo + small thumbnails; clicking a thumbnail shows it big.
 const Gallery = ({ images, title }: { images: PropertyImage[]; title: string }) => {
-    const [selected, setSelected] = useState(0); // index of the big photo (0 = cover)
+    const [selected, setSelected] = useState(0);
     if (images.length === 0) return null;
     const big = images[Math.min(selected, images.length - 1)];
     return (
@@ -73,10 +69,10 @@ export const PropertyDetail = () => {
     const [error, setError] = useState(false);
     const [notFound, setNotfound] = useState(false);
     const { user } = useAuth();
-    const canManage = canManageProperties(user?.role); // owner / moderator
+    const canManage = canManageProperties(user?.role);
     const navigate = useNavigate();
-    const [confirmOpen, setConfirmOpen] = useState(false); // archive modal
-    const [busy, setBusy] = useState(false); // archive / restore request running
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const [busy, setBusy] = useState(false);
 
     useEffect(() => {
         const load = async () => {
@@ -100,8 +96,6 @@ export const PropertyDetail = () => {
         load();
     }, [id]);
 
-    // Archive = DELETE /properties/:id. The backend only sets status to "hidden",
-    // nothing is really deleted, so it can be restored later.
     const handleArchive = async () => {
         setBusy(true);
         try {
@@ -119,9 +113,9 @@ export const PropertyDetail = () => {
     const handleRestore = async () => {
         if (!id) return;
         setBusy(true);
-        const restored = await restoreProperty(id).catch(() => null); // network error -> null
+        const restored = await restoreProperty(id).catch(() => null);
         if (restored) {
-            setProperty(restored); // show the new status without reloading the page
+            setProperty(restored);
             toast.success("Property restored", { position: "top-right" });
         } else {
             toast.error("Couldn't restore the property. Try again.", { position: "top-right" });
@@ -145,7 +139,6 @@ export const PropertyDetail = () => {
         return <StateBox title="We couldn't load this property" text="The server did not answer. Try again in a moment." />;
     }
 
-    // 7sab sghir: price l m² (ghir ila area kayna)
     const price = Number(property.price);
     const pricePerM2 = property.area ? Math.round(price / Number(property.area)) : null;
 
@@ -175,7 +168,6 @@ export const PropertyDetail = () => {
                     onCancel={() => setConfirmOpen(false)}
                 />
 
-                {/* Header: badges + title + address */}
                 <div className="flex flex-col gap-3">
                     <div className="flex flex-wrap gap-2">
                         <span className={`${badgeClass} capitalize ${statusStyle[property.status]}`}>
@@ -196,7 +188,6 @@ export const PropertyDetail = () => {
                                 <span>{property.address && `${property.address}, `}{property.city}, {property.country}</span>
                             </p>
                         </div>
-                        {/* hidden (not disabled) for staff */}
                         {canManage && (
                             <div className="flex shrink-0 flex-wrap gap-2">
                                 <Link to={`/properties/${property.id}/edit`} className={btnSecondaryClass}>
@@ -219,13 +210,10 @@ export const PropertyDetail = () => {
                     </div>
                 </div>
 
-                {/* property_images has photos AND PDFs: photos go to the gallery, PDFs to "Documents" */}
                 <Gallery images={(property.property_images ?? []).filter((f) => !isPdf(f))} title={property.title} />
 
-                {/* Body: 2 colonnes (main + aside) */}
                 <div className="grid items-start gap-6 lg:grid-cols-3">
                     <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
-                        {/* Key facts */}
                         <section className={cardClass}>
                             <h2 className={`${cardTitleClass} mb-4`}>Key facts</h2>
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -236,7 +224,6 @@ export const PropertyDetail = () => {
                             </div>
                         </section>
 
-                        {/* Description (ghir ila kayna) */}
                         {property.description && (
                             <section className={cardClass}>
                                 <h2 className={`${cardTitleClass} mb-3`}>Description</h2>
@@ -244,7 +231,6 @@ export const PropertyDetail = () => {
                             </section>
                         )}
 
-                        {/* Documents (PDF): everyone of the agency can open / download them */}
                         {property.property_images?.some(isPdf) && (
                             <section className={cardClass}>
                                 <h2 className={`${cardTitleClass} mb-3`}>Documents</h2>
@@ -252,7 +238,6 @@ export const PropertyDetail = () => {
                             </section>
                         )}
 
-                        {/* All details */}
                         <section className={cardClass}>
                             <h2 className={`${cardTitleClass} mb-2`}>All details</h2>
                             <dl className="grid gap-x-8 sm:grid-cols-2">
@@ -266,7 +251,6 @@ export const PropertyDetail = () => {
                         </section>
                     </div>
 
-                    {/* Aside: price */}
                     <aside className={cardClass}>
                         <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">Price</p>
                         <p className="mt-2 text-3xl font-bold text-slate-900">

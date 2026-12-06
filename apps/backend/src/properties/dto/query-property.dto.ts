@@ -6,7 +6,7 @@ import { PROPERTY_STATUSES, PROPERTY_TYPES, LISTING_TYPES } from "./create-prope
 export class QueryPropertyDto extends PaginationDto {
     @IsOptional()
     @IsString()
-    @MaxLength(100) // same size as the column
+    @MaxLength(100)
     city?: string;
 
     @IsOptional()

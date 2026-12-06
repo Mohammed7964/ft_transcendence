@@ -16,12 +16,6 @@ import { StateCard } from "./StateCard";
 import { ArrowLeft, Building2 } from "lucide-react";
 import { backLinkClass, btnPrimaryClass, btnSecondaryClass, cardClass, cardNoteClass, cardTitleClass, errorBoxClass, fieldErrorClass, inputClass, labelClass, pageClass, pageInnerClass, pageNarrowClass, subtitleClass, titleClass } from "./ui";
 
-// One form for both pages:
-//   /properties/new       -> no :id in the URL -> create (POST)
-//   /properties/:id/edit  -> :id in the URL    -> edit   (PATCH)
-
-// Every <input> gives us a string, so the form keeps strings.
-// We turn them into numbers only in toPayload(), right before sending.
 type FormValues = {
     title: string;
     price: string;
@@ -36,8 +30,6 @@ type FormValues = {
     area: string;
 };
 type FieldName = keyof FormValues;
-// One message per field, plus "general" for errors that belong to no field,
-// plus "conflict" when someone else changed the property meanwhile (409).
 type FormErrors = Partial<Record<FieldName | "general" | "conflict", string>>;
 
 const emptyValues: FormValues = {
@@ -55,10 +47,8 @@ const emptyValues: FormValues = {
 };
 const FIELD_NAMES = Object.keys(emptyValues);
 
-// null in the database -> "" in the input
 const toText = (value: string | number | null) => (value === null ? "" : String(Number(value)));
 
-// Fill the form with a property loaded from the backend (edit mode).
 const toFormValues = (p: Property): FormValues => ({
     title: p.title,
     price: toText(p.price),
@@ -73,19 +63,15 @@ const toFormValues = (p: Property): FormValues => ({
     area: toText(p.area),
 });
 
-// Same limits as the backend DTO (create-property.dto.ts), which match the DB columns.
 const MAX_TITLE = 255;
 const MAX_ADDRESS = 255;
 const MAX_DESCRIPTION = 5000;
-const MAX_PRICE = 999999999999; // Decimal(14, 2)
-const MAX_AREA = 99999999; // Decimal(10, 2)
+const MAX_PRICE = 999999999999;
+const MAX_AREA = 99999999;
 const MAX_ROOMS = 100;
 
-// "1500.5" -> 1, "1500" -> 0: the DB keeps 2 decimals for price and area
 const decimals = (text: string) => (text.split(".")[1] ?? "").length;
 
-// Client-side checks, one rule per field. They are only for a nicer UX:
-// the backend DTO checks everything again (never trust the browser).
 const validate = (v: FormValues): FormErrors => {
     const errors: FormErrors = {};
     if (!v.title.trim()) errors.title = "Title is required";
@@ -114,7 +100,6 @@ const validate = (v: FormValues): FormErrors => {
     return errors;
 };
 
-// Build the JSON body. Empty optional fields become null (= "no value" in the DB).
 const toPayload = (v: FormValues) => ({
     title: v.title.trim(),
     price: Number(v.price),
@@ -129,21 +114,17 @@ const toPayload = (v: FormValues) => ({
     area: v.area === "" ? null : Number(v.area),
 });
 
-// NestJS answers a 400 with { message: ["price must be a positive number", ...] }.
-// class-validator messages start with the field name, so we use the first word
-// to know under which input to show the message.
 const errorsFromBackend = (message: string | string[]): FormErrors => {
     const list = Array.isArray(message) ? message : [message];
     const errors: FormErrors = {};
     for (const msg of list) {
         const firstWord = msg.split(" ")[0];
         const key = FIELD_NAMES.includes(firstWord) ? (firstWord as FieldName) : "general";
-        if (!errors[key]) errors[key] = msg; // keep the first message only
+        if (!errors[key]) errors[key] = msg;
     }
     return errors;
 };
 
-// Label + input + error message under it
 const Field = ({ label, error, children }: { label: string; error?: string; children: ReactNode }) => (
     <label className="block min-w-0">
         <span className={labelClass}>{label}</span>
@@ -158,20 +139,17 @@ export const PropertyForm = () => {
     const navigate = useNavigate();
     const [values, setValues] = useState<FormValues>(emptyValues);
     const [errors, setErrors] = useState<FormErrors>({});
-    const [loading, setLoading] = useState(isEdit); // only the edit page loads data first
+    const [loading, setLoading] = useState(isEdit);
     const [notFound, setNotFound] = useState(false);
     const [saving, setSaving] = useState(false);
-    const [loadedImages, setLoadedImages] = useState<PropertyImage[]>([]); // edit mode: photos already saved
-    const [newPhotos, setNewPhotos] = useState<PendingPhoto[]>([]); // create mode: photos chosen, not uploaded yet
-    const [upload, setUpload] = useState<UploadState | null>(null); // the % bar, null when not uploading
-    // updated_at of the version shown in the form. Sent back on save: if someone else
-    // saved or archived the property meanwhile, the backend answers 409 instead of erasing their work.
+    const [loadedImages, setLoadedImages] = useState<PropertyImage[]>([]);
+    const [newPhotos, setNewPhotos] = useState<PendingPhoto[]>([]);
+    const [upload, setUpload] = useState<UploadState | null>(null);
     const [loadedVersion, setLoadedVersion] = useState("");
-    const [reloadKey, setReloadKey] = useState(0); // +1 = load the property again ("Reload" button)
-    const { user, accessToken } = useAuth(); // the token is sent with each photo (XMLHttpRequest)
+    const [reloadKey, setReloadKey] = useState(0);
+    const { user, accessToken } = useAuth();
     const canManage = canManageProperties(user?.role);
 
-    // Edit mode: load the property once and put it in the form
     useEffect(() => {
         if (!isEdit) return;
         const load = async () => {
@@ -196,13 +174,12 @@ export const PropertyForm = () => {
         load();
     }, [id, isEdit, reloadKey]);
 
-    // Controlled inputs: every keystroke updates `values`, React re-renders the input.
     const setField = (name: FieldName, value: string) => {
         setValues((prev) => ({ ...prev, [name]: value }));
     };
 
     const handleSubmit = async (e: FormEvent) => {
-        e.preventDefault(); // stop the browser from reloading the page
+        e.preventDefault();
         const clientErrors = validate(values);
         setErrors(clientErrors);
         if (Object.keys(clientErrors).length > 0) return;
@@ -215,7 +192,6 @@ export const PropertyForm = () => {
                 body: JSON.stringify(isEdit ? { ...toPayload(values), expected_updated_at: loadedVersion } : toPayload(values)),
             });
             if (res.status === 409) {
-                // Another user saved (or archived) this property after we opened the form
                 const data = await res.json();
                 setErrors({ conflict: data.message });
                 return;
@@ -236,8 +212,6 @@ export const PropertyForm = () => {
             if (!res.ok) throw new Error("Save failed");
             const saved: Property = await res.json();
 
-            // Create mode: now we have the id, so we can upload the photos.
-            // One request per file, in the chosen order -> the first one becomes the cover.
             let failed = 0;
             let expired = false;
             if (!isEdit) {
@@ -247,19 +221,17 @@ export const PropertyForm = () => {
                     onProgress(0);
                     const result = await uploadFile(saved.id, file, accessToken, onProgress);
                     if (result.expired) {
-                        // Logged out: the next files would fail too, so stop here
                         expired = true;
                         failed = newPhotos.length - i;
                         break;
                     }
-                    if (!result.image) failed++; // keep going: one bad photo should not block the others
+                    if (!result.image) failed++;
                 }
             }
 
             if (expired) {
                 toast.error(`Property saved, but your session expired: ${failed} photo(s) not uploaded. Log in again and add them from Edit.`, { position: "top-right", duration: 10000 });
             } else if (failed > 0) {
-                // The property exists anyway, so we still open it and explain what is missing.
                 const photoWord = failed === 1 ? "1 photo" : `${failed} photos`;
                 toast.error(`Property saved, ${photoWord} could not be uploaded. You can add ${failed === 1 ? "it" : "them"} from Edit.`, { position: "top-right", duration: 8000 });
             } else {
@@ -274,8 +246,6 @@ export const PropertyForm = () => {
         }
     };
 
-    // Staff who type /properties/new in the address bar: no form for them.
-    // (Even if they forced it, the backend would answer 403.)
     if (!canManage) {
         return (
             <div className={pageClass}>
@@ -331,7 +301,6 @@ export const PropertyForm = () => {
                 </p>
             </div>
 
-            {/* noValidate: we show our own messages instead of the browser bubbles */}
             <form onSubmit={handleSubmit} noValidate className={`${cardClass} flex flex-col gap-5`}>
                 <div>
                     <h2 className={cardTitleClass}>Listing details</h2>
@@ -344,7 +313,6 @@ export const PropertyForm = () => {
                 {errors.conflict && (
                     <div role="alert" className={`${errorBoxClass} flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`}>
                         <span>{errors.conflict}</span>
-                        {/* Loads the new version: what was typed here is replaced */}
                         <button type="button" onClick={() => setReloadKey((k) => k + 1)} className={`${btnSecondaryClass} shrink-0`}>
                             Reload
                         </button>
@@ -373,11 +341,8 @@ export const PropertyForm = () => {
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                     <Field label="City *" error={errors.city}>
-                        {/* Only cities from the fixed list (the backend refuses the others) */}
                         <select aria-invalid={!!errors.city} className={inputClass(!!errors.city)} value={values.city} onChange={(e) => setField("city", e.target.value)}>
                             <option value="">Choose a city</option>
-                            {/* Edit of an old property whose city is not in the list (e.g. "Tanja"):
-                                show it so the user sees it, but it can't be chosen again */}
                             {values.city !== "" && !MOROCCAN_CITIES.includes(values.city) && (
                                 <option value={values.city} disabled>{values.city} (not in the list)</option>
                             )}
@@ -385,7 +350,6 @@ export const PropertyForm = () => {
                         </select>
                     </Field>
                     <Field label="Country" error={errors.country}>
-                        {/* Fixed: the app is for Moroccan agencies */}
                         <input readOnly className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-500 focus:outline-none" value={values.country} />
                     </Field>
                     <Field label="Address" error={errors.address}>
@@ -409,7 +373,6 @@ export const PropertyForm = () => {
                     <textarea rows={5} maxLength={MAX_DESCRIPTION} aria-invalid={!!errors.description} className={`${inputClass(!!errors.description)} resize-y`} value={values.description} onChange={(e) => setField("description", e.target.value)} />
                 </Field>
 
-                {/* Create mode only: on the edit page, PropertyImages (below the form) handles photos */}
                 {!isEdit && <PhotoPicker photos={newPhotos} onChange={setNewPhotos} disabled={saving} />}
                 {upload && <UploadProgress state={upload} />}
 
@@ -423,8 +386,6 @@ export const PropertyForm = () => {
                 </div>
             </form>
 
-            {/* Edit mode: photos and PDFs are saved right away, with their own requests.
-                loadedImages has both; the file name tells them apart (isPdf). */}
             {isEdit && <PropertyImages propertyId={id} initialImages={loadedImages.filter((f) => !isPdf(f))} />}
             {isEdit && <PropertyDocuments propertyId={id} initialDocuments={loadedImages.filter(isPdf)} />}
           </div>
