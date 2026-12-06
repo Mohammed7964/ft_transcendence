@@ -8,7 +8,7 @@ from google.genai import types
 from app.booking_client import get_availability
 from app.chat_policy import REDIRECT, allowed_question, clearly_off_topic
 from app.prompt import system_prompt
-from app.agency_context import context_agency
+from app.rag import agency_knowledge_tool
 from app.property_client import search_properties as search_backend
 
 logger = logging.getLogger(__name__)
@@ -38,16 +38,10 @@ async def stream_chat(request, *, darija_only=False):
             parameters_json_schema={'type': 'object', 'properties': {
                 'property_id': {'type': 'string'}, 'preferred_date': {'type': 'string'}},
                 'required': ['property_id', 'preferred_date']}),
-        types.FunctionDeclaration(name='search_agency_knowledge', description='Search agency knowledge documents',
-            parameters_json_schema={'type': 'object', 'properties': {'question': {'type': 'string'}}, 'required': ['question']}),
     ]
     contents = [types.Content(role='user' if m.role == 'user' else 'model',
                 parts=[types.Part.from_text(text=m.content)]) for m in request.history]
     contents.append(types.Content(role='user', parts=[types.Part.from_text(text=request.message)]))
-    config = types.GenerateContentConfig(
-        system_instruction=system_prompt(darija_only=darija_only),
-        tools=[types.Tool(function_declarations=declarations)],
-        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
     try:
         async with asyncio.timeout(90):
             async with genai.Client(api_key=key, http_options=types.HttpOptions(timeout=30000)).aio as client:
@@ -55,6 +49,16 @@ async def stream_chat(request, *, darija_only=False):
                     yield event('text', {'text': redirect})
                     yield event('done', {})
                     return
+                knowledge_tool = await agency_knowledge_tool()
+                if knowledge_tool is not None:
+                    declarations.append(types.FunctionDeclaration(name='search_agency_knowledge',
+                        description='Find the agency’s documented answer to a policy question',
+                        parameters_json_schema={'type': 'object', 'properties': {'question': {'type': 'string'}},
+                                                'required': ['question']}))
+                config = types.GenerateContentConfig(
+                    system_instruction=system_prompt(darija_only=darija_only, knowledge_available=knowledge_tool is not None),
+                    tools=[types.Tool(function_declarations=declarations)],
+                    automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
                 for round_index in range(MAX_TOOL_ROUNDS + 1):
                     final_round = round_index == MAX_TOOL_ROUNDS
                     if final_round:
@@ -90,18 +94,11 @@ async def stream_chat(request, *, darija_only=False):
                             result['source'] = 'backend'
                         elif call.name == 'get_availability':
                             result = await get_availability(**args)
-                        elif call.name == 'search_agency_knowledge':
-                            if os.getenv('RAG_ENABLED', '').lower() != 'true':
-                                result = {'error': 'Agency knowledge is not configured.'}
-                            else:
-                                try:
-                                    from app.rag import retrieve
-                                    organization_id = await context_agency()
-                                    result = {'sources': await retrieve(args['question'], organization_id)} if organization_id else {'error': 'Agency identity is required for knowledge search.'}
-                                except Exception:
-                                    result = {'error': 'Agency knowledge is temporarily unavailable.'}
-                            if result.get('sources') == []:
-                                result['message'] = 'No matching agency policy was found. Tell the customer the agency must confirm it.'
+                        elif call.name == 'search_agency_knowledge' and knowledge_tool is not None:
+                            result = await knowledge_tool(args['question'])
+                            if not result.get('sources'):
+                                knowledge_tool = None
+                                config.system_instruction = system_prompt(darija_only=darija_only)
                                 config.tools = [types.Tool(function_declarations=[
                                     declaration for declaration in declarations if declaration.name != 'search_agency_knowledge'])]
                         else:

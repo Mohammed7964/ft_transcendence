@@ -10,7 +10,7 @@ from google.genai import types
 from app.models import ChatMessage, ChatResult
 from app.chat_policy import REDIRECT, allowed_question, clearly_off_topic
 from app.prompt import system_prompt
-from app.agency_context import context_agency
+from app.rag import agency_knowledge_tool
 from app.booking_client import get_availability as fetch_availability
 from app.property_client import search_properties as search_backend_properties
 
@@ -58,22 +58,7 @@ async def chat_with_tools(message: str, history: list[ChatMessage] | None = None
             logger.info("Availability returned %s slots", len(result["slots"]))
         return result
 
-    async def search_agency_knowledge(question: str) -> dict:
-        """Find information from the agency's knowledge documents."""
-        if os.getenv("RAG_ENABLED", "").lower() != "true":
-            return {"error": "Agency knowledge is not configured."}
-        try:
-            from app.rag import retrieve
-            organization_id = await context_agency()
-            if not organization_id:
-                return {"error": "Agency identity is required for knowledge search."}
-            results = await retrieve(question, organization_id)
-            return {"sources": results}
-        except Exception as error:
-            logger.warning("Knowledge search failed: %s", type(error).__name__)
-            return {"error": "Agency knowledge is temporarily unavailable."}
-
-    tools = [search_properties, get_availability, search_agency_knowledge]
+    tools = [search_properties, get_availability]
     if photos is not None:
         from app.whatsapp_photos import load_property_photos
 
@@ -108,12 +93,16 @@ async def chat_with_tools(message: str, history: list[ChatMessage] | None = None
         ).aio as client:
             if not await allowed_question(client, message, history):
                 return ChatResult(reply=REDIRECT)
+            knowledge_tool = await agency_knowledge_tool()
+            if knowledge_tool is not None:
+                tools.append(knowledge_tool)
             response = await asyncio.wait_for(
                 client.models.generate_content(
                     model=os.getenv("GEMINI_MODEL", "gemini-flash-latest"),
                     contents=contents,
                     config=types.GenerateContentConfig(
-                        system_instruction=system_prompt(whatsapp_photos=photos is not None),
+                        system_instruction=system_prompt(whatsapp_photos=photos is not None,
+                                                        knowledge_available=knowledge_tool is not None),
                         tools=tools,
                         automatic_function_calling=types.AutomaticFunctionCallingConfig(
                             maximum_remote_calls=6

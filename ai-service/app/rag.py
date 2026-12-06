@@ -1,5 +1,6 @@
 """Store agency knowledge in the AI's own pgvector database."""
 import asyncio
+import logging
 import os
 import uuid
 
@@ -8,6 +9,9 @@ from pgvector import Vector
 from pgvector.psycopg import register_vector_async
 from google import genai
 from google.genai import types
+from app.agency_context import context_agency
+
+logger = logging.getLogger(__name__)
 
 
 class RAGError(Exception):
@@ -70,6 +74,37 @@ async def ingest(title, text, organization_id):
                 await cur.execute('INSERT INTO ai_document_chunks (organization_id, document_id, title, chunk_index, content, embedding) VALUES (%s, %s, %s, %s, %s, %s)',
                                   (organization_id, document_id, title, index, content, Vector(vector)))
     return {'document_id': document_id, 'chunks': len(parts)}
+
+
+async def agency_knowledge_tool():
+    """Offer Gemini a search tool only when this agency has indexed passages."""
+    if os.getenv('RAG_ENABLED', '').lower() != 'true':
+        return None
+    organization_id = await context_agency()
+    if not organization_id:
+        return None
+    try:
+        database, _ = settings()
+        # Ordinary chat only needs an indexed existence check, with no embedding or schema changes.
+        async with asyncio.timeout(2):
+            async with await psycopg.AsyncConnection.connect(database, autocommit=True) as conn:
+                cursor = await conn.execute(
+                    'SELECT 1 FROM ai_document_chunks WHERE organization_id = %s LIMIT 1', (organization_id,))
+                if await cursor.fetchone() is None:
+                    return None
+    except (RAGError, psycopg.Error, TimeoutError) as error:
+        logger.warning('Agency knowledge unavailable: %s', type(error).__name__)
+        return None
+
+    async def search_agency_knowledge(question: str) -> dict:
+        """Find the agency's documented answer to a policy question."""
+        try:
+            return {'sources': await retrieve(question, organization_id)}
+        except Exception as error:
+            logger.warning('Knowledge search failed: %s', type(error).__name__)
+            return {'error': 'Agency knowledge is temporarily unavailable.'}
+
+    return search_agency_knowledge
 
 
 async def retrieve(question, organization_id):
