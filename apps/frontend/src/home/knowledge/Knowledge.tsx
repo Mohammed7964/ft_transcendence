@@ -38,7 +38,7 @@ export function Knowledge() {
       {user?.role === "owner" && <AssistantChat />}
       <section className={card}>
         <h2 className="text-lg font-semibold">Add agency knowledge</h2>
-        <p className="text-sm">Text document (.txt), up to 50,000 characters</p>
+        <p className="text-sm">Upload .txt files (max 50,000 characters each). Multi-file upload supported</p>
         <div className="flex flex-wrap items-center gap-4">
           <DocumentUploadButton
             label={uploading ? "Indexing…" : "Upload text document"}
