@@ -6,6 +6,7 @@ import {
   formatTime,
   dateKey,
   isCancelled,
+  isClosed,
   getZonedTimeParts,
   getZonedWeekday,
   getZonedDay,
@@ -207,15 +208,20 @@ export function WeekCalendar({
 
                     const cancelled = isCancelled(visit.status);
                     const pending = visit.status.toLowerCase() === "pending";
+                    const closed = isClosed(visit.status);
 
                     const colorClasses = cancelled
                       ? "border-red-300 bg-red-50 hover:border-red-500"
+                      : closed
+                      ? "border-slate-300 bg-slate-100 hover:border-slate-400"
                       : pending
                       ? "border-amber-300 bg-amber-50 hover:border-amber-500"
                       : "border-blue-200 bg-blue-50 hover:border-blue-500";
 
                     const statusTextClasses = cancelled
                       ? "text-red-700"
+                      : closed
+                      ? "text-slate-500"
                       : pending
                       ? "text-amber-700"
                       : "text-blue-700";

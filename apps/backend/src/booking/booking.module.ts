@@ -3,6 +3,7 @@ import { BookingService } from './booking.service';
 import { BookingController } from './booking.controller';
 import { GetWeeklyRulesController } from './GetWeeklyRules.controller';
 import { GetWeeklyRulesService } from './GetWeeklyRules.service';
+import { VisitCloserService } from './visit-closer.service';
 
 @Module({
   controllers: [
@@ -12,6 +13,7 @@ import { GetWeeklyRulesService } from './GetWeeklyRules.service';
   providers: [
     BookingService,
     GetWeeklyRulesService,
+    VisitCloserService,
   ],
 })
 export class BookingModule {}

@@ -97,3 +97,5 @@ export const getZonedDay = (value: Date) => {
 
 export const isCancelled = (status: string) =>
   ["cancelled", "canceled"].includes(status.toLowerCase());
+
+export const isClosed = (status: string) => status.toLowerCase() === "closed";

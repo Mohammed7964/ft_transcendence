@@ -7,7 +7,7 @@ export function BookingStats({ visits }: BookingStatsProps) {
   const cards = [
     ["Today's visits", visits.filter((visit) => new Date(visit.startAt).toDateString() === new Date().toDateString() && visit.status.toLowerCase() !== "cancelled").length, "Scheduled"],
     ["Confirmed", count("confirmed"), "Visits"],
-    ["Pending approvals", count("pending"), "Requests"],
+    ["Closed", count("closed"), "Past visits"],
     ["Cancelled", count("cancelled"), "Records"],
   ];
 

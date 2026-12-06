@@ -9,6 +9,7 @@ const STATUS_FILTER_OPTIONS: CustomSelectOption<string>[] = [
   { value: "confirmed", label: "Confirmed", dotColor: "bg-emerald-500" },
   { value: "pending", label: "Pending", dotColor: "bg-amber-500" },
   { value: "cancelled", label: "Cancelled", dotColor: "bg-rose-500" },
+  { value: "closed", label: "Closed", dotColor: "bg-slate-400" },
 ];
 
 type BookingToolbarProps = {

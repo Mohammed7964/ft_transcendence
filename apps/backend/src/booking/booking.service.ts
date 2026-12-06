@@ -394,6 +394,7 @@ async rescheduleVisit(
     if (visit.status.toLowerCase() === 'cancelled') {
       throw new ConflictException('Visit has been cancelled');
     }
+    if (visit.status.toLowerCase() === 'closed') throw new ConflictException('Visit is closed');
 
     let startDate: Date;
 
@@ -530,6 +531,7 @@ async rescheduleVisit(
     ) {
       throw new BadRequestException('Visit is already cancelled');
     }
+    if (visit.status.toLowerCase() === 'closed') throw new BadRequestException('Cannot cancel a closed visit');
 
     const cancelledVisit = await tx.visit.update({
       where: { id },

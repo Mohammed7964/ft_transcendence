@@ -4,6 +4,7 @@ import {
   formatDate,
   formatTime,
   isCancelled,
+  isClosed,
   dateKey,
   getZonedTimeParts,
 } from "./bookingHelpers";
@@ -51,6 +52,7 @@ export function VisitDetails({
   };
 
   const cancelled = isCancelled(visit.status);
+  const closed = isClosed(visit.status);
 
   return (
     <>
@@ -60,6 +62,8 @@ export function VisitDetails({
             className={`inline-block rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
               cancelled
                 ? "bg-red-50 text-red-600 border border-red-200"
+                : closed
+                ? "bg-slate-100 text-slate-500 border border-slate-300"
                 : "bg-blue-50 text-blue-700 border border-blue-200"
             }`}
           >
@@ -105,7 +109,7 @@ export function VisitDetails({
         </div>
       </div>
 
-      {!cancelled && (
+      {!cancelled && !closed && (
         <div className="mt-5 space-y-3">
           <div className="rounded-xl border border-slate-200/80 bg-white p-3.5 space-y-2.5">
             <div className="flex flex-col">
