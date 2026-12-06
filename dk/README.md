@@ -45,8 +45,8 @@ make down                  # Stops services; keeps data and linked device.
 make up                    # Rebuilds and starts them again.
 ```
 
-Only nginx is exposed: https://localhost:5173 (frontend), https://localhost:5173/api (backend),
-https://localhost:5173/ai (AI service). The databases and WAHA are reachable only inside Docker.
+Only nginx is exposed: https://localhost:5173 (frontend) and https://localhost:5173/api (backend;
+`/api/knowledge/` goes to the AI service after the backend checks access). The databases and WAHA are reachable only inside Docker.
 
 This is a small learning MVP with one WhatsApp session per agency, one AI worker,
 and support for text and voice notes.

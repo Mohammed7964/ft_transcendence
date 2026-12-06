@@ -7,9 +7,6 @@ setup:
 up: setup
 	docker compose up --build -d -V
 
-whatsapp-link:
-	docker compose exec ai-service python -m scripts.link_whatsapp
-
 status:
 	docker compose ps
 
@@ -25,4 +22,4 @@ fclean:
 
 re: fclean up
 
-.PHONY: all setup up whatsapp-link status down logs fclean re
+.PHONY: all setup up status down logs fclean re
