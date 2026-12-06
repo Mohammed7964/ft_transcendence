@@ -206,15 +206,6 @@ for (const rule of rules) {
     if (!check_lead_id) {
       throw new NotFoundException('Lead not found for the given lead ID and organization');
     }
-    // const check_is_booked = await this.prisma.VisitStatusHistory.findFirst(
-    //   {
-    //     where: {
-    //       id: dto.lead_id,
-    //       status: 'confirmed',
-    //     },
-    //   });
-    //   if (check_is_booked)
-    //       throw new NotFoundException('You already booking');
 
     const startsAt = new Date(dto.starts_at);
     if (isNaN(startsAt.getTime()) || startsAt <= new Date()) {
@@ -281,19 +272,6 @@ for (const rule of rules) {
           message: 'This time slot is no longer available.',
         });
       }
-      const is_already_booked = await tx.visitStatusHistory.findFirst({
-        where : {
-          visitId: dto.agent_id,
-          status: 'confirmed',
-        }
-      });
-      if (is_already_booked)
-      {
-        throw new ConflictException({
-      error: 'SLOT_UNAVAILABLE',
-      message: 'max 1 slote',
-    });
-    }
       const createdVisit = await tx.visit.create({
         data: {
           leadId: dto.lead_id,
