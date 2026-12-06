@@ -1,10 +1,9 @@
-import { Body, Controller, DefaultValuePipe, Delete, Get, Param, ParseIntPipe, Patch, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Req, UseGuards } from '@nestjs/common';
 import { AuthenticationGuard } from '../guards/authentication.guard';
 import { AuthorizationGuard } from '../guards/authorization.guard';
 import { UsersService } from './users.service';
 import { NotFoundException } from '@nestjs/common';
 import { UpdateUserDto } from '../dtos/updateUser.dto';
-import { ROLES } from '../decorator/roles.decorator';
 import { OnboardingGuard } from '../guards/onbording.guard';
 
 

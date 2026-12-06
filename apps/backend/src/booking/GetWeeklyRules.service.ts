@@ -2,7 +2,6 @@ import { Injectable, NotFoundException, ForbiddenException, BadRequestException,
 import { PrismaService } from '../prisma/prisma.service';
 import { SetWeeklyAvailabilityDto } from '../dtos/GetWeeklyRules.dto';
 import { CreateCalendarExceptionDto } from '../dtos/CalendarException.Dto'
-import { dayBounds, localTime } from './booking-time';
 import { Temporal } from '@js-temporal/polyfill';
 
 type Caller = { sub: string; organizationId: string; role: string };
@@ -98,7 +97,6 @@ export class GetWeeklyRulesService {
     if (!!dto.startTime !== !!dto.endTime)
       throw new BadRequestException('Provide both startTime and endTime');
     const zone = 'Africa/Casablanca';
-    const bounds = dayBounds(dto.date, zone);
     const startTime = dto.startTime;
     const endTime = dto.endTime;
     if (!startTime || !endTime)

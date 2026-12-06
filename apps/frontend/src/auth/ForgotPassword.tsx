@@ -52,7 +52,7 @@ export const ForgotPassword = () => {
         }
 
         toast.success(data.message);
-      } catch (error) {
+      } catch {
         toast.error("Something went wrong :(");
       }
     };

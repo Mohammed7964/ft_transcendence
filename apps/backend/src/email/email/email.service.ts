@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import * as nodemailer from 'nodemailer'
 import { ConfigService } from '@nestjs/config';
 import { sendEmailDto } from '../../dtos/email.dto';

@@ -7,7 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { StaffUserDto } from '../dtos/StaffUserDto';
 import * as bcrypt from 'bcrypt';
-import { AssignableRole, ROLES } from '../decorator/roles.decorator';
+import { AssignableRole } from '../decorator/roles.decorator';
 import { UsersService } from '../users/users.service';
 @Injectable()
 export class OrganizationService {

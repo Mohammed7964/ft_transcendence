@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Res } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { SignUpDto } from '../dtos/signup.dto';
 import { LoginDTO } from '../dtos/login.dto';
 import * as bcrypt from 'bcrypt';
