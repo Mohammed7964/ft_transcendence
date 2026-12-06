@@ -12,12 +12,10 @@ import { AlertCircle, Bath, BedDouble, Building2, ChevronLeft, ChevronRight, Max
 import { badgeClass, btnPrimaryClass, btnSecondaryClass, cardClass, fieldErrorClass, inputClass, pageClass, pageInnerClass, subtitleClass, titleClass } from "./ui";
 
 
-// onRestore is only given on the Hidden tab, for owner / moderator
 const PropertyCard = ({ p, onRestore }: { p: Property; onRestore?: () => void }) => {
-    const cover = p.property_images?.[0]; // the list only sends the cover
+    const cover = p.property_images?.[0];
     return (
         <article className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:rounded-3xl">
-            {/* "place of the pic" */}
             <div className="relative h-48 bg-slate-200">
                 {cover && <SecureImage src={imagePath(cover)} alt={p.title} className="h-full w-full object-cover" />}
                 <span className={`${badgeClass} absolute top-3 left-3 capitalize ${statusStyle[p.status]}`}>{p.status}</span>
@@ -26,7 +24,6 @@ const PropertyCard = ({ p, onRestore }: { p: Property; onRestore?: () => void })
                 </span>
             </div>
 
-            {/* {body} */}
             <div className="flex flex-1 flex-col gap-1.5 p-4 sm:p-5">
                 <p className="text-xl font-bold text-slate-900">{Number(p.price).toLocaleString("en-US")} MAD</p>
                 <h2 className="text-sm font-semibold text-slate-900 wrap-break-word">
@@ -34,12 +31,10 @@ const PropertyCard = ({ p, onRestore }: { p: Property; onRestore?: () => void })
                 </h2>
                 <p className="text-xs text-slate-500">{p.city}</p>
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-                    {/* bedrooms / bathrooms / area can be null: show them only when they exist */}
                     {p.bedrooms !== null && <span className="inline-flex items-center gap-1"><BedDouble size={14} className="text-slate-400" />{p.bedrooms} beds</span>}
                     {p.bathrooms !== null && <span className="inline-flex items-center gap-1"><Bath size={14} className="text-slate-400" />{p.bathrooms} baths</span>}
                     {p.area && <span className="inline-flex items-center gap-1"><Maximize size={14} className="text-slate-400" />{Number(p.area)} m²</span>}
                 </div>
-                {/* {footer} */}
                 <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
                     <span className="capitalize">{p.property_type}</span>
                     {onRestore && (
@@ -65,16 +60,14 @@ export const Properties = () => {
     const [minPrice, setMinPrice] = useState("");
     const [maxPrice, setMaxPrice] = useState("");
     const [page, setPage] = useState(1);
-    const limit = 3;
+    const limit = 10;
     const [hasNext, setHasnext] = useState(false);
     const [retry, setRetry] = useState(0);
-    const [showHidden, setShowHidden] = useState(false); // "Active" tab or "Hidden" tab
+    const [showHidden, setShowHidden] = useState(false);
     const { user } = useAuth();
-    const canManage = canManageProperties(user?.role); // owner / moderator
-    const [cities, setCities] = useState<string[]>([]); // options of the City filter
+    const canManage = canManageProperties(user?.role);
+    const [cities, setCities] = useState<string[]>([]);
 
-    // Cities used by MY agency's properties (GET /properties/cities), A -> Z.
-    // Loaded once, and again on "Try again". If it fails, the filter just shows "All cities".
     useEffect(() => {
         const loadCities = async () => {
             try {
@@ -87,14 +80,11 @@ export const Properties = () => {
         loadCities();
     }, [retry]);
 
-    // Min price bigger than max price: no request (the backend would answer 400), a message instead
     const priceError = minPrice !== "" && maxPrice !== "" && Number(minPrice) > Number(maxPrice)
         ? "Min price must be lower than max price" : "";
 
     useEffect(() => {
         if (priceError) return;
-        // Typing "150000" in Min price starts 6 requests. If an old one answers last,
-        // it must not replace the newest list: `ignore` becomes true when the filters change.
         let ignore = false;
         const load = async () => {
             try {
@@ -106,14 +96,12 @@ export const Properties = () => {
                 if (bedrooms) params.set("bedrooms", bedrooms);
                 if (maxPrice) params.set("maxPrice", maxPrice);
                 if (minPrice) params.set("minPrice", minPrice);
-                // Without status, the backend returns every status except "hidden"
                 if (showHidden) params.set("status", "hidden");
                 params.set("page", String(page));
                 params.set("limit", String(limit));
                 const res = await apiFetch(`/properties?${params}`);
                 if (!res.ok) throw new Error("Failed to load properties");
                 const data = await res.json();
-                // Is there a next page? Ask for it only when this page is full.
                 let next = false;
                 if (data.length === limit) {
                     params.set("page", String(page + 1));
@@ -121,13 +109,13 @@ export const Properties = () => {
                     const nextData = nextRes.ok ? await nextRes.json() : [];
                     next = nextData.length > 0;
                 }
-                if (ignore) return; // the filters changed meanwhile: a newer request will answer
+                if (ignore) return;
                 setProperties(data);
                 setHasnext(next);
                 setError(false);
             } catch {
                 if (ignore) return;
-                setProperties([]);   // remove cards l9dam
+                setProperties([]);
                 setError(true);
                 setHasnext(false);
             }
@@ -140,7 +128,7 @@ export const Properties = () => {
         const restored = await restoreProperty(id).catch(() => null);
         if (restored) {
             toast.success("Property restored", { position: "top-right" });
-            setRetry(retry + 1); // reload the list: the restored property leaves the Hidden tab
+            setRetry(retry + 1);
         } else {
             toast.error("Couldn't restore the property. Try again.", { position: "top-right" });
         }
@@ -162,7 +150,6 @@ export const Properties = () => {
                         <h1 className={titleClass}>Properties</h1>
                         <p className={subtitleClass}>All listings of your agency.</p>
                     </div>
-                    {/* hidden (not disabled) for staff */}
                     {canManage && (
                         <Link to="/properties/new" className={`${btnPrimaryClass} shrink-0`}>
                             <Plus size={16} />
@@ -174,7 +161,6 @@ export const Properties = () => {
                 <div className="mt-8 space-y-6">
                     {!canManage && <ViewOnlyBanner />}
 
-                    {/* Filters card: tabs on top, then the selects (like the CRM leads table) */}
                     <section className={cardClass}>
                         <div className="flex flex-wrap gap-2">
                             <button className={tabClass(!showHidden)} aria-pressed={!showHidden} onClick={() => switchTab(false)}>Active</button>

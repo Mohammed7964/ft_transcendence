@@ -9,30 +9,23 @@ import { UploadProgress } from "./UploadProgress";
 import { SecureImage } from "./SecureImage";
 import { btnPrimaryClass, btnSecondaryClass, cardClass, cardNoteClass, cardTitleClass, errorBoxClass } from "./ui";
 
-// Photos section of the edit page (the create page uses PhotoPicker).
-// Photos are saved right away (their own requests), not with the "Save changes" button.
-// The checks and the upload request live in property.ts (shared with PhotoPicker).
-
 export const PropertyImages = ({ propertyId, initialImages }: { propertyId: string; initialImages: PropertyImage[] }) => {
-    const [images, setImages] = useState(initialImages); // already on the server, cover first
+    const [images, setImages] = useState(initialImages);
     const [pending, setPending] = useState<PendingPhoto[]>([]);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
-    const [upload, setUpload] = useState<UploadState | null>(null); // the % bar, null when not uploading
-    const { accessToken } = useAuth(); // sent in the upload request (XMLHttpRequest, see property.ts)
+    const [upload, setUpload] = useState<UploadState | null>(null);
+    const { accessToken } = useAuth();
 
-    // URL.createObjectURL() makes a temporary "blob:" URL to preview a local file.
-    // The browser keeps the file in memory until we revoke the URL, so we keep
-    // the list here and free them all when the page is left.
     const previewUrls = useRef<string[]>([]);
     useEffect(() => {
-        const urls = previewUrls.current; // same array for the whole life of the component
+        const urls = previewUrls.current;
         return () => urls.forEach((url) => URL.revokeObjectURL(url));
     }, []);
 
     const handleSelect = (e: ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files ?? []);
-        e.target.value = ""; // so choosing the same file again still triggers onChange
+        e.target.value = "";
         const { accepted, problems } = pickPhotos(files, MAX_IMAGES - images.length - pending.length);
         accepted.forEach((item) => previewUrls.current.push(item.preview));
         setError(problems.join(" · "));
@@ -44,12 +37,11 @@ export const PropertyImages = ({ propertyId, initialImages }: { propertyId: stri
         setPending((prev) => prev.filter((p) => p !== item));
     };
 
-    // Upload the chosen files one by one (the backend takes one file per request)
     const uploadAll = async () => {
         setBusy(true);
         setError("");
-        let uploaded = 0; // only used for the success toast
-        const files = [...pending]; // `pending` changes while we upload, so we copy it first
+        let uploaded = 0;
+        const files = [...pending];
         for (let i = 0; i < files.length; i++) {
             const item = files[i];
             const onProgress = (percent: number) => setUpload({ current: i + 1, total: files.length, fileName: item.file.name, percent });
@@ -57,7 +49,7 @@ export const PropertyImages = ({ propertyId, initialImages }: { propertyId: stri
             const { image, error } = await uploadFile(propertyId, item.file, accessToken, onProgress);
             if (!image) {
                 setError(error ?? "Upload failed");
-                break; // stop at the first error (or expired session), the rest stays in the list
+                break;
             }
             setImages((prev) => [...prev, image]);
             removePending(item);
@@ -76,7 +68,6 @@ export const PropertyImages = ({ propertyId, initialImages }: { propertyId: stri
         try {
             const res = await apiFetch(`/properties/${propertyId}/images/${image.id}`, { method: "DELETE" });
             if (!res.ok) throw new Error("Delete failed");
-            // The backend renumbers the images; we do the same here so the next one becomes the cover
             setImages((prev) => prev.filter((i) => i.id !== image.id).map((img, index) => ({ ...img, display_order: index })));
             toast.success("Photo deleted", { position: "top-right" });
         } catch {
@@ -125,8 +116,6 @@ export const PropertyImages = ({ propertyId, initialImages }: { propertyId: stri
             )}
 
             <div className="flex flex-col gap-3 sm:flex-row">
-                {/* The real <input type="file"> is invisible (sr-only, still reachable with Tab);
-                    the label around it looks like a button and shows a ring when the input has focus */}
                 <label className={`${btnSecondaryClass} ${full || busy ? "cursor-not-allowed opacity-60" : "cursor-pointer"} focus-within:ring-2 focus-within:ring-blue-600/40`}>
                     <ImagePlus size={16} />
                     Choose photos

@@ -10,15 +10,12 @@ import { ROLES_KEY } from '../decorator/roles.decorator';
 import { JwtService } from '@nestjs/jwt';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 
-// FileInterceptor (Multer) is not what we test here, so we replace it by an
-// interceptor that does nothing. This also avoids loading Express in the test.
 jest.mock('@nestjs/platform-express', () => ({
     FileInterceptor: () => class { intercept(_context: any, next: any) { return next.handle(); } },
 }));
 
 const AGENCY_A = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const AGENCY_B = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
-// What AuthenticationGuard puts in req.user after checking the JWT
 const reqFrom = (role: string) => ({ user: { sub: 'user-1', organizationId: AGENCY_A, role } });
 
 describe('PropertiesController', () => {
@@ -35,7 +32,6 @@ describe('PropertiesController', () => {
                 { provide: PropertyImagesService, useValue: images },
             ],
         })
-            // Guards are tested separately below; here we test the controller logic
             .overrideGuard(AuthenticationGuard)
             .useValue({ canActivate: () => true })
             .overrideGuard(AuthorizationGuard)
@@ -58,7 +54,6 @@ describe('PropertiesController', () => {
     });
 
     it("declares 'cities' before ':propertyId' (otherwise /properties/cities would match :propertyId)", () => {
-        // Nest registers the routes in the order of the methods in the class
         const methods = Object.getOwnPropertyNames(PropertiesController.prototype);
         expect(methods.indexOf('getCities')).toBeLessThan(methods.indexOf('getOne'));
     });
@@ -100,7 +95,6 @@ describe('Property roles (staff is read-only)', () => {
     const guard = new AuthorizationGuard(reflector);
     const proto = PropertiesController.prototype;
 
-    // A fake ExecutionContext: the guard only needs the handler, the class and the request
     const contextFor = (handler: Function, role: string): any => ({
         getHandler: () => handler,
         getClass: () => PropertiesController,
@@ -128,20 +122,15 @@ describe('Property roles (staff is read-only)', () => {
     });
 });
 
-// The photo file route, with the REAL AuthenticationGuard and real JWTs.
-// (A full HTTP test needs Express, which doesn't load in Jest here, see TEAM-NOTES #3.)
 describe('Photo files: token + same agency', () => {
     const jwt = new JwtService({ secret: 'test-secret' });
     const authGuard = new AuthenticationGuard(jwt);
-    // Fake findFileName: same rule as the real one (property p-a1 is in agency A).
-    // A plain function, not jest.fn(): resetAllMocks() above would erase a jest.fn.
     const images = {
         findFileName: async (propertyId: string, _imageId: string, organizationId: string) =>
             propertyId === 'p-a1' && organizationId === AGENCY_A ? 'x.png' : null,
     };
     const controller = new PropertiesController({} as any, images as any);
 
-    // A fake ExecutionContext around a request with these headers
     const contextFor = (headers: Record<string, string>): any => {
         const req: any = { headers };
         return { req, switchToHttp: () => ({ getRequest: () => req }) };
@@ -160,9 +149,9 @@ describe('Photo files: token + same agency', () => {
 
     it('user of another agency -> 404, the file is not sent', async () => {
         const context = contextFor(bearer(AGENCY_B));
-        expect(authGuard.canActivate(context)).toBe(true); // a valid token...
+        expect(authGuard.canActivate(context)).toBe(true);
         const res: any = { setHeader: jest.fn(), sendFile: jest.fn() };
-        await expect(controller.serveImage('p-a1', 'img-1', context.req, res)).rejects.toThrow(NotFoundException); // ...but not their agency
+        await expect(controller.serveImage('p-a1', 'img-1', context.req, res)).rejects.toThrow(NotFoundException);
         expect(res.sendFile).not.toHaveBeenCalled();
     });
 
