@@ -11,7 +11,6 @@ export type Lead = {
   budget: string;
   bedrooms: number | string;
   status: LeadStatus;
-  score: string;
   created_at: string;
   notes?: string;
 };

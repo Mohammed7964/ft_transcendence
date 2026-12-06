@@ -50,7 +50,6 @@ CREATE TABLE IF NOT EXISTS "properties" (
     "bathrooms" integer,
     "area" decimal(10,2),
     "status" varchar(50) NOT NULL DEFAULT 'available',
-    "metadata" json,
     "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -81,7 +80,6 @@ CREATE TABLE IF NOT EXISTS "leads" (
     "visitor_id" uuid NOT NULL REFERENCES "visitors" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
     "property_id" uuid REFERENCES "properties" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
     "status" varchar(50) NOT NULL DEFAULT 'new',
-    "score" integer,
     "budget" decimal(14,2),
     "notes" text,
     "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -95,7 +93,6 @@ CREATE TABLE IF NOT EXISTS "whatsapp_sessions" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "organization_id" uuid UNIQUE NOT NULL REFERENCES "organizations" ("id") ON DELETE CASCADE ON UPDATE NO ACTION,
     "session_name" varchar(255) UNIQUE NOT NULL,
-    "booking_enabled" boolean NOT NULL DEFAULT true,
     "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -134,7 +131,6 @@ CREATE TABLE IF NOT EXISTS "CalendarException" (
 CREATE TABLE IF NOT EXISTS "VisitStatusHistory" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "visitId" uuid NOT NULL REFERENCES "Visit" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-    "status" text NOT NULL,
-    "changedAt" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+    "status" text NOT NULL
 );
 
