@@ -1,7 +1,7 @@
 import logging
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from app.protection import check_rate_limit
 from app.agency_context import agency_from_token, agency_token, request_agency
 from app.backend_context import BackendIdentity, identity
@@ -25,6 +25,27 @@ async def add_document(document: Document, organization_id: str = Depends(reques
     except Exception as error:
         logger.warning('Document ingestion failed: %s', type(error).__name__)
         raise HTTPException(status_code=503, detail='Document ingestion unavailable.') from error
+
+
+@router.post('/documents/upload')
+async def upload_document(file: UploadFile, organization_id: str = Depends(request_agency)):
+    filename = (file.filename or '').replace('\\', '/').rsplit('/', 1)[-1]
+    if not filename.lower().endswith('.txt'):
+        raise HTTPException(422, 'Choose a .txt file.')
+    content = await file.read(200_001)
+    if len(content) > 200_000:
+        raise HTTPException(413, 'Choose a text file of 200,000 bytes or fewer.')
+    try:
+        text = content.decode('utf-8-sig').strip()
+    except UnicodeDecodeError:
+        raise HTTPException(422, 'Save the document as UTF-8 text.')
+    if '\x00' in text:
+        raise HTTPException(422, 'Save the document as UTF-8 text.')
+    try:
+        document = Document(title=filename[:-4].strip() or 'Untitled document', text=text)
+    except ValidationError:
+        raise HTTPException(422, 'Use a title of up to 200 characters and text of 1 to 50,000 characters.')
+    return await add_document(document, organization_id)
 
 
 async def preview_identity(token: str = Depends(agency_token)):

@@ -7,19 +7,6 @@ import { AssistantChat } from "./AssistantChat";
 
 const card = "space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6";
 
-async function postKnowledge<T>(path: string, data: object): Promise<T> {
-  const response = await apiFetch("/knowledge/" + path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  if (!response.ok) {
-    const problem = await response.json().catch(() => null);
-    throw new Error(typeof problem?.detail === "string" ? problem.detail : "Request failed. Please try again.");
-  }
-  return response.json();
-}
-
 export function Knowledge() {
   const { user } = useAuth();
   const [uploading, setUploading] = useState(false);
@@ -30,14 +17,14 @@ export function Knowledge() {
     setUploadStatus("");
     setUploadError("");
     try {
-      if (!file.name.toLowerCase().endsWith(".txt")) throw new Error("Choose a .txt file.");
-      if (file.size > 200_000) throw new Error("Choose a document under 50,001 characters.");
-      const text = (await file.text()).trim();
-      if (!text || [...text].length > 50_000) throw new Error("The document must contain 1 to 50,000 characters.");
-      const title = file.name.slice(0, -4).trim() || "Untitled document";
-      if (title.length > 200) throw new Error("Shorten the file name to 200 characters or fewer.");
-      const result = await postKnowledge<{ chunks: number }>("documents", { title, text });
-      setUploadStatus(`Indexed ${title} in ${result.chunks} searchable passage${result.chunks === 1 ? "" : "s"}.`);
+      const form = new FormData();
+      form.append("file", file);
+      const response = await apiFetch("/knowledge/documents/upload", { method: "POST", body: form });
+      if (!response.ok) {
+        const problem = await response.json().catch(() => null);
+        throw new Error(typeof problem?.detail === "string" ? problem.detail : "Upload failed.");
+      }
+      setUploadStatus(`${file.name} is ready to search.`);
     } catch (error) {
       setUploadError(error instanceof Error ? error.message : "Upload failed.");
     } finally {

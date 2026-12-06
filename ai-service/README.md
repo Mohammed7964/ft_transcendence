@@ -81,8 +81,10 @@ working Gemini API key.
 ## Agency knowledge (RAG)
 
 Compose starts an AI-owned pgvector database. `make setup` creates its local
-password. The knowledge endpoints use a backend agency JWT in the Authorization
-header; upload JSON `title` and `text` to `POST /knowledge/documents`, and ask
-with JSON `question` at `POST /knowledge/ask`. Documents are isolated by agency.
+password. In AI Knowledge, select a UTF-8 `.txt` file of up to 50,000 characters.
+The form sends the file to `POST /knowledge/documents/upload` as multipart field
+`file`. The existing JSON endpoint `POST /knowledge/documents` accepts `title`
+and `text`. Both index the document for the agency in the verified token.
+The assistant preview at `POST /knowledge/preview` can search those documents.
 The WhatsApp agent uses the linked customer's agency to retrieve knowledge.
 Pre-existing unassigned chunks are not returned. Never put secrets in documents.

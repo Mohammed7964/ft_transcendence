@@ -3,5 +3,6 @@ data/
 
 # Local handoff material and evaluation checks
 /docs/
-/tests/
+/tests/*
+!/tests/test_knowledge_upload.py
 /scripts/smoke_whatsapp.py
