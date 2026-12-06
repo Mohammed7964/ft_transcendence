@@ -1,6 +1,4 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -19,8 +17,7 @@ import { OtpModule } from './otp/otp.module';
 import { WhatsappIntegrationModule } from './whatsapp-integration/whatsapp-integration.module';
 import { ThrottlerModule } from "@nestjs/throttler";
 @Module({
-  controllers: [AppController],
-  providers: [AppService, OrganizationService, OtpService],
+  providers: [OrganizationService, OtpService],
   imports: [
     AuthModule,
     UsersModule,
