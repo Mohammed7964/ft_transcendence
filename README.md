@@ -127,7 +127,7 @@ Schema files: [business SQL](database/schema.sql), [Prisma](apps/backend/prisma/
 | Voice notes | Secure audio download and transcription for assistant interactions. | ilallali |
 | Multi-agency security | Tenant-scoped queries, role checks, validation and transaction-based concurrency protection. | Team |
 | Deployment | Docker services, networks, healthchecks, environment setup and HTTPS reverse proxy. | omaezzem |
-| Browser support | Chrome, Firefox and Edge; shared custom controls and Playwright tests on desktop and mobile-sized viewports. | mel-badd, Team |
+| Browser support | Chrome, Firefox and Edge; shared custom controls, tested manually on desktop and mobile-sized viewports. | mel-badd, Team |
 | Microservices | Separate business backend and AI service communicating through authenticated HTTP APIs. | zkhourba, ilallali, omaezzem |
 
 ## Modules
@@ -143,7 +143,7 @@ Schema files: [business SQL](database/schema.sql), [Prisma](apps/backend/prisma/
 | ORM | Minor | 1 | Manage relational business data using Prisma models, typed queries and transactions. | Team (business backend) |
 | Advanced search | Minor | 1 | Find listings quickly with server-side filters, sorting and pagination. | bael-bad |
 | Complete 2FA | Minor | 1 | Protect accounts with email OTP, hashing, expiry, attempt limits and resend cooldown. | zkhourba |
-| Support for additional browsers | Minor | 1 | Support Chrome, Firefox and Edge with consistent custom controls and Playwright testing; see [Browser Support](docs/browser-support.md) for results and limitations. | mel-badd, Team |
+| Support for additional browsers | Minor | 1 | Support Chrome, Firefox and Edge with consistent custom controls, tested manually in each browser; see [Browser Support](docs/browser-support.md) for results and limitations. | mel-badd, Team |
 | OAuth 2.0 | Minor | 1 | Simplify sign-in using Google OAuth, account linking and onboarding. | zkhourba |
 | Voice/speech integration | Minor | 1 | Allow customers to speak instead of typing through WhatsApp audio transcription. | ilallali |
 | **Total** | | **14** | **4 major modules (8 points) + 6 minor modules (6 points).** | |
@@ -194,7 +194,7 @@ Challenges: past slots were excluded using the Africa/Casablanca time zone; over
 ## Resources
 
 - [React](https://react.dev/) and [MDN Web Docs](https://developer.mozilla.org/)
-- [Playwright](https://playwright.dev/) and [Browser Support](docs/browser-support.md)
+- [Browser Support](docs/browser-support.md)
 - [NestJS](https://docs.nestjs.com/) and [Prisma](https://www.prisma.io/docs)
 - [PostgreSQL](https://www.postgresql.org/docs/), [SQLite](https://www.sqlite.org/docs.html) and [pgvector](https://github.com/pgvector/pgvector)
 - [FastAPI](https://fastapi.tiangolo.com/) and [Gemini API](https://ai.google.dev/gemini-api/docs)

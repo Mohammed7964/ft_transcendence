@@ -10,14 +10,14 @@ The app targets the latest stable **Google Chrome** (required by the subject), p
 
 ## How we tested
 
-An automated Playwright run drives the three browsers through the same steps against the Docker stack (`https://localhost:5173`), on a desktop window (1440 × 900) and a phone-sized window (390 × 844). It:
+Each browser was tested manually through the same steps against the Docker stack (`https://localhost:5173`), on a desktop window (1440 × 900) and a phone-sized window (390 × 844):
 
-- opens every page: landing, login, sign-up, forgot password, privacy policy, terms of service, 404, CRM dashboard, booking, availability, properties (list, new, detail, edit), AI knowledge, WhatsApp, organization, profile and change password;
-- logs in through the login form;
-- uses the custom widgets: dropdown lists (slot duration, booking status filter, property city filter), the time picker, the calendar date picker in **Schedule New Visit**, a visit on the week calendar and its details panel, **Save Schedule**, and the empty property form showing field errors;
-- records, on each page, JavaScript exceptions, errors and warnings logged by the code, failed network requests, and horizontal scrolling.
+- opening every page: landing, login, sign-up, forgot password, privacy policy, terms of service, 404, CRM dashboard, booking, availability, properties (list, new, detail, edit), AI knowledge, WhatsApp, organization, profile and change password;
+- logging in through the login form;
+- using the custom widgets: dropdown lists (slot duration, booking status filter, property city filter), the time picker, the calendar date picker in **Schedule New Visit**, a visit on the week calendar and its details panel, **Save Schedule**, and the empty property form showing field errors;
+- checking, on each page, JavaScript exceptions, errors and warnings logged by the code, failed network requests, and horizontal scrolling.
 
-The test creates a throwaway agency with a property, a lead, working hours and a visit, then deletes the agency.
+A throwaway agency with a property, a lead, working hours and a visit was created and then deleted.
 
 | Check | Chrome | Firefox | Edge |
 |---|---|---|---|
