@@ -8,13 +8,8 @@ import { MAX_PDFS, checkPdf, downloadFile, imagePath, openFile, uploadFile, type
 import { UploadProgress } from "./UploadProgress";
 import { cardClass, cardNoteClass, cardTitleClass, errorBoxClass } from "./ui";
 
-// PDF files of a property (brochure, floor plan...).
-// They live in the same table as the photos; the backend names them "<uuid>.pdf".
-// Like photos, they are private: opened / downloaded with the token (see property.ts).
-
 const smallBtnClass = "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 
-// The list itself. Used by the detail page (read only) and by PropertyDocuments (with delete).
 export const DocumentList = ({ documents, onDelete, busy = false }: { documents: PropertyImage[]; onDelete?: (doc: PropertyImage) => void; busy?: boolean }) => {
     const open = async (doc: PropertyImage) => {
         if (!(await openFile(imagePath(doc)))) toast.error("Couldn't open the PDF", { position: "top-right" });
@@ -27,7 +22,6 @@ export const DocumentList = ({ documents, onDelete, busy = false }: { documents:
         <ul className="flex flex-col gap-2">
             {documents.map((doc, index) => (
                 <li key={doc.id} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
-                    {/* The icon is the "preview" of a PDF; "Open" shows the real file */}
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-red-50 text-red-600">
                         <FileText size={18} />
                     </span>
@@ -49,7 +43,6 @@ export const DocumentList = ({ documents, onDelete, busy = false }: { documents:
     );
 };
 
-// Documents section of the EDIT page: add (uploaded right away, with a % bar) and delete.
 export const PropertyDocuments = ({ propertyId, initialDocuments }: { propertyId: string; initialDocuments: PropertyImage[] }) => {
     const [documents, setDocuments] = useState(initialDocuments);
     const [error, setError] = useState("");
@@ -58,7 +51,6 @@ export const PropertyDocuments = ({ propertyId, initialDocuments }: { propertyId
     const { accessToken } = useAuth();
 
     const handleSelect = async (files: File[]) => {
-        // Client-side checks first (type, size, how many): quick message, no request
         const problems = files.map(checkPdf).filter((p): p is string => p !== null);
         if (documents.length + files.length > MAX_PDFS) problems.push(`max ${MAX_PDFS} PDFs per property`);
         if (problems.length > 0) {
@@ -87,7 +79,6 @@ export const PropertyDocuments = ({ propertyId, initialDocuments }: { propertyId
         setBusy(true);
         setError("");
         try {
-            // Same route as photos: the backend deletes the row and the file on disk
             const res = await apiFetch(`/properties/${propertyId}/images/${doc.id}`, { method: "DELETE" });
             if (!res.ok) throw new Error("Delete failed");
             setDocuments((prev) => prev.filter((d) => d.id !== doc.id));

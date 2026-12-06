@@ -2,7 +2,6 @@ import { BadRequestException } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import { UploadErrorFilter } from './upload-error.filter';
 
-// A fake "host" that gives a fake Express response, so we can read what the filter sent
 function fakeHost() {
     const response = { status: jest.fn(), json: jest.fn() };
     response.status.mockReturnValue(response);

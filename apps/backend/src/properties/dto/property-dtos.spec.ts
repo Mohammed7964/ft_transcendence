@@ -1,4 +1,4 @@
-import 'reflect-metadata'; // normally loaded by Nest; needed here because we use class-validator alone
+import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
@@ -7,13 +7,10 @@ import { CreatePropertyDto } from './create-property.dto';
 import { UpdatePropertyDto } from './update-property.dto';
 import { QueryPropertyDto } from './query-property.dto';
 
-// Same steps as the global ValidationPipe in main.ts:
-// 1) plainToInstance turns the JSON into a DTO object, 2) validate() runs the decorators.
-// whitelist + forbidNonWhitelisted = unknown fields are an error (like in main.ts).
 async function errorsFor(dtoClass: any, body: object) {
     const dto: object = plainToInstance(dtoClass, body as Record<string, unknown>);
     const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
-    return errors.map((e) => e.property); // names of the invalid fields
+    return errors.map((e) => e.property);
 }
 
 const validProperty = {
@@ -91,11 +88,10 @@ describe('CreatePropertyDto', () => {
     });
 
     it('POST with city "Tanja" is a 400 with a short message about the city', async () => {
-        // The same pipe as main.ts: it throws BadRequestException, which Nest sends as HTTP 400
         const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true });
         const error = await pipe
             .transform({ ...validProperty, city: 'Tanja' }, { type: 'body', metatype: CreatePropertyDto })
-            .catch((e) => e); // keep the thrown error to look at it
+            .catch((e) => e);
         expect(error).toBeInstanceOf(BadRequestException);
         expect(error.getStatus()).toBe(400);
         expect(error.getResponse().message).toEqual(['city must be a Moroccan city from the list']);
@@ -133,7 +129,7 @@ describe('UpdatePropertyDto', () => {
     it('checks the city only when it is sent', async () => {
         expect(await errorsFor(UpdatePropertyDto, { city: 'Tangier' })).toEqual([]);
         expect(await errorsFor(UpdatePropertyDto, { city: 'Tanja' })).toEqual(['city']);
-        expect(await errorsFor(UpdatePropertyDto, { city: null })).toEqual(['city']); // NOT NULL column
+        expect(await errorsFor(UpdatePropertyDto, { city: null })).toEqual(['city']);
     });
 });
 

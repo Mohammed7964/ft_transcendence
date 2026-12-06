@@ -5,11 +5,6 @@ import { MAX_IMAGES, pickPhotos, type PendingPhoto } from "./property";
 import { btnSecondaryClass, errorBoxClass } from "./ui";
 import { SecureImage } from "./SecureImage";
 
-// Photos section of the CREATE page.
-// The property has no id yet, so nothing is uploaded here: we only keep the
-// chosen files (with a preview). PropertyForm uploads them after the POST.
-// The list lives in PropertyForm (`photos` / `onChange`) because the submit needs it.
-
 type Props = {
     photos: PendingPhoto[];
     onChange: (photos: PendingPhoto[]) => void;
@@ -19,8 +14,6 @@ type Props = {
 export const PhotoPicker = ({ photos, onChange, disabled }: Props) => {
     const [error, setError] = useState("");
 
-    // Every preview URL we create, so we can free them all when the page is left
-    // (same idea as in PropertyImages: URL.revokeObjectURL is like free()).
     const previewUrls = useRef<string[]>([]);
     useEffect(() => {
         const urls = previewUrls.current;
@@ -29,11 +22,11 @@ export const PhotoPicker = ({ photos, onChange, disabled }: Props) => {
 
     const handleSelect = (e: ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files ?? []);
-        e.target.value = ""; // so choosing the same file again still triggers onChange
+        e.target.value = "";
         const { accepted, problems } = pickPhotos(files, MAX_IMAGES - photos.length);
         accepted.forEach((item) => previewUrls.current.push(item.preview));
         setError(problems.join(" · "));
-        onChange([...photos, ...accepted]); // new files go at the end, the order is kept
+        onChange([...photos, ...accepted]);
     };
 
     const remove = (item: PendingPhoto) => {
@@ -71,8 +64,6 @@ export const PhotoPicker = ({ photos, onChange, disabled }: Props) => {
             )}
 
             <div>
-                {/* The real <input type="file"> is invisible (sr-only, still reachable with Tab);
-                    the label around it looks like a button and shows a ring when the input has focus */}
                 <label className={`${btnSecondaryClass} ${full || disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"} focus-within:ring-2 focus-within:ring-blue-600/40`}>
                     <ImagePlus size={16} />
                     Choose photos
