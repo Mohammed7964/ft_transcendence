@@ -6,8 +6,7 @@ CREATE TABLE IF NOT EXISTS "organizations" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "name" varchar(255) NOT NULL,
     "status" varchar(20) NOT NULL DEFAULT 'active',
-    "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+    "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 
@@ -22,7 +21,6 @@ CREATE TABLE IF NOT EXISTS "users" (
     "phone" varchar(50),
     "role" varchar(20) NOT NULL DEFAULT 'owner',
     "created_at" timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "reset_token" text,
     "reset_token_expires_at" timestamptz,
 
@@ -67,42 +65,12 @@ CREATE TABLE IF NOT EXISTS "property_images" (
 );
 
 
-CREATE TABLE IF NOT EXISTS "property_documents" (
-    "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "property_id" uuid NOT NULL REFERENCES "properties" ("id") ON DELETE CASCADE,
-    "content" text NOT NULL,
-    "chunk_index" integer NOT NULL DEFAULT 0,
-    "metadata" json,
-    "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-
 CREATE TABLE IF NOT EXISTS "visitors" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "organization_id" uuid NOT NULL REFERENCES "organizations" ("id") ON DELETE CASCADE ON UPDATE NO ACTION,
     "name" varchar(255),
     "email" varchar(255),
     "phone" varchar(50),
-    "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-
-CREATE TABLE IF NOT EXISTS "conversations" (
-    "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "visitor_id" uuid NOT NULL REFERENCES "visitors" ("id") ON DELETE CASCADE,
-    "property_id" uuid REFERENCES "properties" ("id") ON DELETE SET NULL,
-    "started_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "last_message_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-
-CREATE TABLE IF NOT EXISTS "messages" (
-    "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "conversation_id" uuid NOT NULL REFERENCES "conversations" ("id") ON DELETE CASCADE,
-    "sender_type" varchar(20) NOT NULL,
-    "content" text NOT NULL,
     "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -123,35 +91,13 @@ CREATE TABLE IF NOT EXISTS "leads" (
 );
 
 
-CREATE TABLE IF NOT EXISTS "ai_settings" (
-    "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "organization_id" uuid UNIQUE NOT NULL REFERENCES "organizations" ("id") ON DELETE CASCADE ON UPDATE NO ACTION,
-    "welcome_message" text,
-    "qualification_questions" json,
-    "booking_enabled" boolean NOT NULL DEFAULT true,
-    "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-
 CREATE TABLE IF NOT EXISTS "whatsapp_sessions" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     "organization_id" uuid UNIQUE NOT NULL REFERENCES "organizations" ("id") ON DELETE CASCADE ON UPDATE NO ACTION,
     "session_name" varchar(255) UNIQUE NOT NULL,
     "booking_enabled" boolean NOT NULL DEFAULT true,
-    "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+    "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-
-
-CREATE TABLE IF NOT EXISTS "AgentAvailability" (
-    "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "userId" uuid NOT NULL REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-    "startTime" timestamp NOT NULL,
-    "endTime" timestamp NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS "AgentAvailability_userId_startTime_idx" ON "AgentAvailability" ("userId", "startTime");
 
 
 CREATE TABLE IF NOT EXISTS "WeeklyAvailability" (
@@ -192,31 +138,3 @@ CREATE TABLE IF NOT EXISTS "VisitStatusHistory" (
     "changedAt" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS "property_matches" (
-    "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "organization_id" uuid NOT NULL REFERENCES "organizations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
-    "lead_id" uuid NOT NULL REFERENCES "leads" ("id") ON DELETE CASCADE ON UPDATE NO ACTION,
-    "property_id" uuid NOT NULL REFERENCES "properties" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
-    "match_score" decimal(5,2),
-    "reason" text,
-    "created_at" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE ("lead_id", "property_id")
-);
-
-
-CREATE TABLE IF NOT EXISTS "EventType" (
-    "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "title" varchar(255) NOT NULL,
-    "duration" integer NOT NULL DEFAULT 30,
-    "description" text,
-    "isActive" boolean NOT NULL DEFAULT true
-);
-
-CREATE TABLE IF NOT EXISTS "NotificationLog" (
-    "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    "visitId" uuid NOT NULL REFERENCES "Visit" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-    "type" varchar(50) NOT NULL,
-    "recipient" varchar(255) NOT NULL,
-    "status" text NOT NULL DEFAULT 'PENDING',
-    "sentAt" timestamp
-);

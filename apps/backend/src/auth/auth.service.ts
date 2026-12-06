@@ -24,7 +24,6 @@ export type User = {
   phone: string | null;
   role: string;
   created_at: Date;
-  updated_at: Date;
   reset_token: string | null;
   reset_token_expires_at: Date | null;
   otp_attempts: number;
