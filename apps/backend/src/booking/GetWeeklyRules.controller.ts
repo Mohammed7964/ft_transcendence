@@ -4,6 +4,7 @@ import { AuthorizationGuard } from '../guards/authorization.guard';
 import { GetWeeklyRulesService } from './GetWeeklyRules.service';
 import { SetWeeklyAvailabilityDto } from '../dtos/GetWeeklyRules.dto';
 import { CreateCalendarExceptionDto } from '../dtos/CalendarException.Dto';
+import { ROLES } from '../decorator/roles.decorator';
 
 @UseGuards(AuthenticationGuard, AuthorizationGuard)
 @Controller('api/availability')

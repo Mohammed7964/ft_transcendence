@@ -14,7 +14,8 @@ import { MOROCCAN_CITIES } from "./moroccanCities";
 import { Spinner } from "../../organization/componenets/Spinner";
 import { StateCard } from "./StateCard";
 import { ArrowLeft, Building2 } from "lucide-react";
-import { backLinkClass, btnPrimaryClass, btnSecondaryClass, cardClass, cardNoteClass, cardTitleClass, errorBoxClass, fieldErrorClass, inputClass, labelClass, pageClass, pageInnerClass, pageNarrowClass, subtitleClass, titleClass } from "./ui";
+import { backLinkClass, btnPrimaryClass, btnSecondaryClass, cardClass, cardNoteClass, cardTitleClass, errorBoxClass, fieldErrorClass, inputClass, labelClass, pageClass, pageInnerClass, pageNarrowClass, selectButtonClass, subtitleClass, titleClass } from "./ui";
+import { CustomSelect } from "../booking/CustomSelect";
 
 type FormValues = {
     title: string;
@@ -328,26 +329,25 @@ export const PropertyForm = () => {
                         <input type="number" min="0" max={MAX_PRICE} step="0.01" aria-invalid={!!errors.price} className={inputClass(!!errors.price)} value={values.price} onChange={(e) => setField("price", e.target.value)} />
                     </Field>
                     <Field label="Listing type *" error={errors.listing_type}>
-                        <select className={inputClass(!!errors.listing_type)} value={values.listing_type} onChange={(e) => setField("listing_type", e.target.value)}>
-                            {LISTING_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                        </select>
+                        <CustomSelect fullWidth ariaLabel="Listing type" buttonClassName={selectButtonClass(!!errors.listing_type)}
+                            value={values.listing_type} options={LISTING_TYPES} onChange={(value) => setField("listing_type", value)} />
                     </Field>
                     <Field label="Property type *" error={errors.property_type}>
-                        <select className={`${inputClass(!!errors.property_type)} capitalize`} value={values.property_type} onChange={(e) => setField("property_type", e.target.value)}>
-                            {PROPERTY_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                        </select>
+                        <CustomSelect fullWidth ariaLabel="Property type" buttonClassName={`${selectButtonClass(!!errors.property_type)} capitalize`}
+                            value={values.property_type} onChange={(value) => setField("property_type", value)}
+                            options={PROPERTY_TYPES.map((t) => ({ value: t, label: t.charAt(0).toUpperCase() + t.slice(1) }))} />
                     </Field>
                 </div>
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                     <Field label="City *" error={errors.city}>
-                        <select aria-invalid={!!errors.city} className={inputClass(!!errors.city)} value={values.city} onChange={(e) => setField("city", e.target.value)}>
-                            <option value="">Choose a city</option>
-                            {values.city !== "" && !MOROCCAN_CITIES.includes(values.city) && (
-                                <option value={values.city} disabled>{values.city} (not in the list)</option>
-                            )}
-                            {MOROCCAN_CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                        </select>
+                        <CustomSelect fullWidth ariaLabel="City" buttonClassName={selectButtonClass(!!errors.city)}
+                            placeholder="Choose a city" value={values.city} onChange={(value) => setField("city", value)}
+                            options={[
+                                ...(values.city !== "" && !MOROCCAN_CITIES.includes(values.city)
+                                    ? [{ value: values.city, label: `${values.city} (not in the list)` }] : []),
+                                ...MOROCCAN_CITIES.map((c) => ({ value: c, label: c })),
+                            ]} />
                     </Field>
                     <Field label="Country" error={errors.country}>
                         <input readOnly className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-500 focus:outline-none" value={values.country} />

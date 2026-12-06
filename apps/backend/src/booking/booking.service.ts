@@ -47,7 +47,7 @@ function isWithinWeeklyAvailability(
 export class BookingService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getAvailability(data: GetAvailabilityDto, organizationId: string, assistant = false) {
+  async getAvailability(data: GetAvailabilityDto, organizationId: string, assistant = false, userid:string) {
         const property = await this.prisma.properties.findFirst({
       where: {
         id: data.property_id,
@@ -63,7 +63,7 @@ export class BookingService {
     const agent = await this.prisma.users.findFirst({
       where: {
         organization_id: organizationId,
-        role: 'owner',
+        id: userid,
       },
     });
 

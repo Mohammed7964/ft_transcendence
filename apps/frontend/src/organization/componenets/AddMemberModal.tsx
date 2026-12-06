@@ -5,6 +5,7 @@ import { apiFetch } from "../../lib/api";
 import type { OrgMember, NewMemberForm, Role } from "../organization_types";
 import { ROLE_OPTIONS } from "../organization_types";
 import { addMemberSchema } from "../../auth/schemas/addMember.schema";
+import { CustomSelect } from "../../home/booking/CustomSelect";
 export const AddMemberModal = ({
   accessToken,
   currentUserRole,
@@ -203,18 +204,13 @@ export const AddMemberModal = ({
             <label className="mb-1.5 block text-sm font-medium text-slate-700">
               Role
             </label>
-            <select
-              name="role"
+            <CustomSelect
+              fullWidth
+              ariaLabel="Role"
               value={form.role}
-              onChange={handleChange}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-            >
-              {availableRoleOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onChange={(role) => setForm({ ...form, role })}
+              options={availableRoleOptions}
+            />
           </div>
 
           <div className="mt-2 flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center">

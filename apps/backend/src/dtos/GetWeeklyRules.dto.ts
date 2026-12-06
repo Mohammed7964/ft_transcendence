@@ -1,4 +1,4 @@
-import { IsArray, IsInt, IsNotEmpty, IsString, Max, Min, ValidateNested } from 'class-validator';
+import { IsArray, IsIn, IsInt, IsNotEmpty, IsString, Max, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class AvailabilityRuleItemDto {
@@ -21,9 +21,7 @@ export class SetWeeklyAvailabilityDto {
   @IsNotEmpty()
   userId: string;
 
-  @IsInt()
-  @Min(15)
-  @Max(1440)
+  @IsIn([60, 90, 120], { message: 'slotDuration must be 60, 90 or 120 minutes' })
   slotDuration: number;
 
   @IsArray()

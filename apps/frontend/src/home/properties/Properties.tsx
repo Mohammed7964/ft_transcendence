@@ -9,7 +9,35 @@ import { Spinner } from "../../organization/componenets/Spinner";
 import { StateCard } from "./StateCard";
 import { SecureImage } from "./SecureImage";
 import { AlertCircle, Bath, BedDouble, Building2, ChevronLeft, ChevronRight, Maximize, Plus, SearchX } from "lucide-react";
-import { badgeClass, btnPrimaryClass, btnSecondaryClass, cardClass, fieldErrorClass, inputClass, pageClass, pageInnerClass, subtitleClass, titleClass } from "./ui";
+import { badgeClass, btnPrimaryClass, btnSecondaryClass, cardClass, fieldErrorClass, inputClass, pageClass, pageInnerClass, selectButtonClass, subtitleClass, titleClass } from "./ui";
+import { CustomSelect } from "../booking/CustomSelect";
+
+const LISTING_FILTER_OPTIONS = [
+    { value: "", label: "All listings" },
+    { value: "sale", label: "For sale" },
+    { value: "rent", label: "For rent" },
+];
+const SORT_OPTIONS = [
+    { value: "newest", label: "Newest first" },
+    { value: "price_asc", label: "Price: low to high" },
+    { value: "price_desc", label: "Price: high to low" },
+];
+const TYPE_FILTER_OPTIONS = [
+    { value: "", label: "All types" },
+    { value: "apartment", label: "Apartment" },
+    { value: "villa", label: "Villa" },
+    { value: "house", label: "House" },
+    { value: "riad", label: "Riad" },
+    { value: "land", label: "Land" },
+    { value: "office", label: "Office" },
+];
+const BEDROOM_OPTIONS = [
+    { value: "", label: "Any" },
+    { value: "1", label: "1+" },
+    { value: "2", label: "2+" },
+    { value: "3", label: "3+" },
+    { value: "4", label: "4+" },
+];
 
 
 const PropertyCard = ({ p, onRestore }: { p: Property; onRestore?: () => void }) => {
@@ -167,40 +195,21 @@ export const Properties = () => {
                             <button className={tabClass(showHidden)} aria-pressed={showHidden} onClick={() => switchTab(true)}>Hidden</button>
                         </div>
                         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                            <select aria-label="City" className={inputClass()} value={city} onChange={(e) => {setCity(e.target.value); setPage(1);}}>
-                                <option value="">All cities</option>
-                                {cities.map((c) => <option key={c} value={c}>{c}</option>)}
-                            </select>
+                            <CustomSelect fullWidth ariaLabel="City" buttonClassName={selectButtonClass()} value={city}
+                                options={[{ value: "", label: "All cities" }, ...cities.map((c) => ({ value: c, label: c }))]}
+                                onChange={(value) => {setCity(value); setPage(1);}} />
 
-                            <select aria-label="Listing type" className={inputClass()} value={listingType} onChange={(e) => {setListingType(e.target.value); setPage(1);}}>
-                                <option value="">All listings</option>
-                                <option value="sale">For sale</option>
-                                <option value="rent">For rent</option>
-                            </select>
+                            <CustomSelect fullWidth ariaLabel="Listing type" buttonClassName={selectButtonClass()} value={listingType}
+                                options={LISTING_FILTER_OPTIONS} onChange={(value) => {setListingType(value); setPage(1);}} />
 
-                            <select aria-label="Sort" className={inputClass()} value={sort} onChange={(e) => {setSort(e.target.value);setPage(1);}}>
-                                <option value="newest">Newest first</option>
-                                <option value="price_asc">Price: low to high</option>
-                                <option value="price_desc">Price: high to low</option>
-                            </select>
+                            <CustomSelect fullWidth ariaLabel="Sort" buttonClassName={selectButtonClass()} value={sort}
+                                options={SORT_OPTIONS} onChange={(value) => {setSort(value); setPage(1);}} />
 
-                            <select aria-label="Property type" className={inputClass()} value={property_type} onChange={(e) => {setProperty_Type(e.target.value); setPage(1);}}>
-                                <option value="">All types</option>
-                                <option value="apartment">Apartment</option>
-                                <option value="villa">Villa</option>
-                                <option value="house">House</option>
-                                <option value="riad">Riad</option>
-                                <option value="land">Land</option>
-                                <option value="office">Office</option>
-                            </select>
+                            <CustomSelect fullWidth ariaLabel="Property type" buttonClassName={selectButtonClass()} value={property_type}
+                                options={TYPE_FILTER_OPTIONS} onChange={(value) => {setProperty_Type(value); setPage(1);}} />
 
-                            <select aria-label="Bedrooms" className={inputClass()} value={bedrooms} onChange={(e) => {setBedrooms(e.target.value); setPage(1);}}>
-                                <option value="">Any</option>
-                                <option value="1">1+</option>
-                                <option value="2">2+</option>
-                                <option value="3">3+</option>
-                                <option value="4">4+</option>
-                            </select>
+                            <CustomSelect fullWidth ariaLabel="Bedrooms" buttonClassName={selectButtonClass()} value={bedrooms}
+                                options={BEDROOM_OPTIONS} onChange={(value) => {setBedrooms(value); setPage(1);}} />
 
                             <input type="number" min="0" placeholder="Min price" aria-label="Min price"
                                     aria-invalid={!!priceError} aria-describedby={priceError ? "price-error" : undefined}

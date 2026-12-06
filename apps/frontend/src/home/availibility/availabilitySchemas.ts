@@ -1,9 +1,12 @@
 import { z } from "zod";
 
+export const SLOT_DURATIONS = [60, 90, 120];
+export const DEFAULT_SLOT_DURATION = 60;
+
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:mm format");
 
 export const weeklyRulesSchema = z.object({
-  slotDuration: z.number().int().min(15).max(1440),
+  slotDuration: z.number().refine((value) => SLOT_DURATIONS.includes(value), "Slot duration must be 60, 90 or 120 minutes"),
   rules: z.array(
     z
       .object({

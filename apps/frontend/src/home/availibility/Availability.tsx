@@ -6,7 +6,10 @@ import { createException, deleteException, fetchExceptions, fetchWeeklyAvailabil
 import type { AvailabilityRule, CalendarException } from "./availabilityApi";
 import { CustomDatePicker } from "../booking/CustomDatePicker";
 import { CustomTimePicker } from "../booking/CustomTimePicker";
-import { weeklyRulesSchema, exceptionSchema } from "./availabilitySchemas"
+import { CustomSelect } from "../booking/CustomSelect";
+import { weeklyRulesSchema, exceptionSchema, SLOT_DURATIONS, DEFAULT_SLOT_DURATION } from "./availabilitySchemas"
+
+const SLOT_DURATION_OPTIONS = SLOT_DURATIONS.map((minutes) => ({ value: minutes, label: `${minutes} min` }));
 
 const WEEK_DAYS = [
   { name: "Monday", dayOfWeek: 1 },
@@ -30,7 +33,7 @@ export const Availability = () => {
   ].join("-");
   const [rules, setRules] = useState<AvailabilityRule[]>([]);
   const [savedRules, setSavedRules] = useState<AvailabilityRule[]>([]);
-  const [duration, setDuration] = useState(60);
+  const [duration, setDuration] = useState<number>(DEFAULT_SLOT_DURATION);
   const [exceptions, setExceptions] = useState<CalendarException[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -50,7 +53,8 @@ export const Availability = () => {
       const [weekly, loadedExceptions] = await Promise.all([fetchWeeklyAvailability(user.id), fetchExceptions(user.id)]);
       setRules(weekly.rules);
       setSavedRules(weekly.rules);
-      setDuration(weekly.slotDuration);
+      // Older schedules may use a length that is no longer offered: fall back to the default.
+      setDuration(SLOT_DURATIONS.includes(weekly.slotDuration) ? weekly.slotDuration : DEFAULT_SLOT_DURATION);
       setExceptions(loadedExceptions);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Unable to load availability");
@@ -247,18 +251,16 @@ export const Availability = () => {
               <p className="mt-1 text-xs text-slate-500">Only enabled days are returned as available booking slots.</p>
             </div>
 
-            <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-              Slot duration (minutes)
-              <input
-                type="number"
-                min={15}
-                max={1440}
-                step={1}
-                value={Number.isNaN(duration) ? "" : duration}
-                onChange={(event) => setDuration(event.currentTarget.valueAsNumber)}
-                className="w-24 rounded-lg border border-slate-200 bg-white px-3 py-1.5"
+            <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
+              Slot duration
+              <CustomSelect<number>
+                ariaLabel="Slot duration"
+                align="right"
+                value={duration}
+                onChange={setDuration}
+                options={SLOT_DURATION_OPTIONS}
               />
-            </label>
+            </div>
           </div>
 
           <div className="mt-5 divide-y divide-slate-100 rounded-xl border border-slate-200/80">

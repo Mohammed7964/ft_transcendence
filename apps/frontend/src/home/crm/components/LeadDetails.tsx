@@ -1,11 +1,11 @@
 import { useState } from "react";
-import type { ChangeEvent } from "react";
 import { Trash2, X } from "lucide-react";
 import { deleteLead, updateLead } from "../../../services/crmService";
 import type { Lead, LeadStatus } from "../../../services/crmService";
 import { Avatar } from "./Avatar";
 import { StatusChip } from "./StatusChip";
 import { STATUSES, formatBudget, formatDate } from "./leadUtils";
+import { CustomSelect } from "../../booking/CustomSelect";
 
 type LeadDetailsProps = {
   lead: Lead;
@@ -43,8 +43,7 @@ export function LeadDetails({ lead, token, onClose, onUpdated, onDeleted, canDel
     }
   }
 
-  async function handleStatusChange(event: ChangeEvent<HTMLSelectElement>) {
-    const newStatus = event.target.value as LeadStatus;
+  async function handleStatusChange(newStatus: LeadStatus) {
 
     try {
       setSaving(true);
@@ -87,18 +86,16 @@ export function LeadDetails({ lead, token, onClose, onUpdated, onDeleted, canDel
             <p className="text-sm font-semibold text-slate-900">Status</p>
             <StatusChip status={lead.status} />
           </div>
-          <select
-            value={lead.status}
-            onChange={handleStatusChange}
-            disabled={saving}
-            className="mt-3 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-primary disabled:opacity-60"
-          >
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
+          <div className="mt-3">
+            <CustomSelect
+              fullWidth
+              ariaLabel="Status"
+              value={lead.status}
+              onChange={handleStatusChange}
+              disabled={saving}
+              options={STATUSES.map((status) => ({ value: status, label: status }))}
+            />
+          </div>
           {saving && <p className="mt-2 text-xs text-slate-500">Saving...</p>}
           {error && <p className="mt-2 text-xs font-medium text-red-600">{error}</p>}
         </div>

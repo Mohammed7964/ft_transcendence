@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { apiFetch } from "../../lib/api";
 import type { Role, OrgMember } from "../organization_types";
 import { ROLE_OPTIONS } from "../organization_types";
+import { CustomSelect } from "../../home/booking/CustomSelect";
 
 import { RoleBadge } from "../componenets/RoleBadge";
 import { Initials } from "../componenets/Initials";
@@ -256,19 +257,13 @@ export const TeamMembersCard = ({
 
                   <td className="px-4 py-3">
                     {canChangeRole(member) ? (
-                      <select
+                      <CustomSelect<Role>
+                        portal
+                        ariaLabel="Role"
                         value={member.role}
-                        onChange={(event) =>
-                          handleRoleChange(member, event.target.value as Role)
-                        }
-                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
-                      >
-                        {ROLE_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(role) => handleRoleChange(member, role)}
+                        options={ROLE_OPTIONS}
+                      />
                     ) : (
                       <RoleBadge role={member.role} />
                     )}
