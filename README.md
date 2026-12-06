@@ -205,8 +205,8 @@ Challenges: past slots were excluded using the Africa/Casablanca time zone; over
 
 ### AI usage
 
-- **zkhourba:** Claude and Codex for repetitive UI boilerplate, JWT/cookie/Prisma debugging, security review and documentation.
-- **bael-bad:** Claude for explanations, debugging and reviews; Claude Code for property details, forms, photos, role-aware UI and tests from his specification.
+- **zkhourba:** Claude for repetitive UI boilerplate, JWT/cookie/Prisma debugging, security review and documentation.
+- **bael-bad:** Claude for explanations, debugging and reviews;
 - **ilallali:** AI assistance for learning Python/FastAPI, architecture, security, AI workflows and documentation.
 - **omaezzem:** AI assistance for debugging and reviewing code in the CRM and deployment components.
 - **mel-badd:** Claude Code for shared dropdowns, slot-duration validation, automatic visit closure, browser/API testing and booking documentation.
