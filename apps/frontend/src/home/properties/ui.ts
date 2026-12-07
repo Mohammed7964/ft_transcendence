@@ -22,7 +22,6 @@ export const inputClass = (hasError = false) =>
             ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
             : "border-slate-300 focus:border-blue-600 focus:ring-blue-600/20"
     }`;
-// Trigger button of a CustomSelect, sized like the inputs above
 export const selectButtonClass = (hasError = false) =>
     `${inputClass(hasError)} flex items-center justify-between gap-2 text-left`;
 export const labelClass = "mb-1.5 block text-sm font-medium text-slate-700";

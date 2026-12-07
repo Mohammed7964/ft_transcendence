@@ -26,7 +26,7 @@ export const TwoFactor = () => {
 
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(COOLDOWN); // a code was just sent
+  const [secondsLeft, setSecondsLeft] = useState(COOLDOWN);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export const TwoFactor = () => {
       const res = await apiFetch("/auth/2fa/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include", // so the refresh cookie is accepted
+        credentials: "include",
         body: JSON.stringify({ tempToken, code }),
       });
       const json = await res.json().catch(() => ({}));

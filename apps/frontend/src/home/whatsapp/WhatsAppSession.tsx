@@ -68,7 +68,6 @@ export function WhatsAppSession() {
         etag = nextTag ?? "";
         setQr(url);
       } catch {
-        // The next poll can recover while WAHA rotates the code.
       } finally {
         if (!controller.signal.aborted) timer = window.setTimeout(() => void loadQr(), 3000);
       }

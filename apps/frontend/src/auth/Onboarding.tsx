@@ -104,7 +104,7 @@ export const Onboarding = () => {
       const response = await apiFetch("/auth/onboarding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(result.data), // cleaned values
+        body: JSON.stringify(result.data),
       });
 
       let data: any = {};

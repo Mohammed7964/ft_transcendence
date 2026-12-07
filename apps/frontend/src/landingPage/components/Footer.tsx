@@ -12,9 +12,7 @@ export default function Footer() {
   return (
     <footer className="border-t border-slate-200 bg-slate-50">
       <div className="mx-auto max-w-6xl px-6 py-12">
-        {/* Main footer */}
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.6fr_0.7fr_0.7fr] lg:gap-16">
-          {/* Brand */}
           <div className="md:col-span-2 lg:col-span-1">
             <h3 className="text-xl font-extrabold text-(--color-primary)">
               Auto Estate
@@ -25,7 +23,6 @@ export default function Footer() {
             </p>
           </div>
 
-          {/* Legal */}
           <nav aria-label="Legal">
             <h4 className="text-sm font-semibold text-slate-900">Legal</h4>
             <ul className="mt-4 flex flex-col gap-3">
@@ -42,7 +39,6 @@ export default function Footer() {
             </ul>
           </nav>
 
-          {/* Support */}
           <div>
             <h4 className="text-sm font-semibold text-slate-900">Support</h4>
             <p className="mt-1 text-sm text-slate-500">Reach us on Discord</p>
@@ -59,7 +55,6 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Bottom bar */}
         <div className="mt-12 flex flex-col gap-2 border-t border-slate-200 pt-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 Auto Estate. All rights reserved.</p>
           <p>Developed by the Auto Estate Team</p>

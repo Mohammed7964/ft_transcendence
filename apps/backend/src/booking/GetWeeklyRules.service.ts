@@ -10,7 +10,6 @@ type Caller = { sub: string; organizationId: string; role: string };
 export class GetWeeklyRulesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Owners can manage their agency; other users can manage only themselves.
   private async checkAgent(userId: string, caller: Caller) {
     if (!caller?.sub || !caller.organizationId) throw new ForbiddenException('Organization is required');
     const agent = await this.prisma.users.findFirst({ where: { id: userId, organization_id: caller.organizationId } });
@@ -63,7 +62,6 @@ export class GetWeeklyRulesService {
     }
 
     return await this.prisma.$transaction(async (tx) => {
-      // Use camelCase `weeklyAvailability`
       await tx.weeklyAvailability.deleteMany({
         where: { userId },
       });

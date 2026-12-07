@@ -129,7 +129,6 @@ const sections: PolicySection[] = [
   },
 ];
 
-// Same shared rhythm as the landing page
 const sectionSpacing = "px-6 py-20 sm:py-24 lg:py-28";
 const sectionTitle =
   "text-center text-2xl font-extrabold text-slate-900 sm:text-3xl";
@@ -171,7 +170,6 @@ const PolicyBlock = ({ id, title, body, list }: PolicySection) => (
 export const PrivacyPolicy = () => {
   return (
     <div>
-      {/* Header */}
       <section className="mx-auto flex max-w-4xl flex-col items-center px-6 pb-8 pt-16 text-center sm:px-8 sm:pt-20">
         <h1 className="mb-6 text-4xl font-extrabold leading-[1.15] tracking-[-0.02em] text-(--color-heading) sm:text-5xl">
           Privacy <span className="text-(--color-primary)">Policy</span>
@@ -187,7 +185,6 @@ export const PrivacyPolicy = () => {
         </p>
       </section>
 
-      {/* Highlights */}
       <section className="px-6 pb-20">
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {highlights.map((item) => (
@@ -196,12 +193,10 @@ export const PrivacyPolicy = () => {
         </div>
       </section>
 
-      {/* Policy content */}
       <section className={`bg-white ${sectionSpacing}`}>
         <div className="mx-auto max-w-3xl">
           <h2 className={`mb-12 ${sectionTitle}`}>The Details</h2>
 
-          {/* Table of contents */}
           <nav
             aria-label="Policy sections"
             className="mb-12 rounded-2xl bg-slate-50 p-6 shadow-md"
@@ -239,7 +234,6 @@ export const PrivacyPolicy = () => {
         </div>
       </section>
 
-      {/* Contact */}
       <section id="contact" className={sectionSpacing}>
         <div className="mx-auto max-w-2xl text-center">
           <h2 className={`mb-4 ${sectionTitle}`}>Questions About Your Data?</h2>

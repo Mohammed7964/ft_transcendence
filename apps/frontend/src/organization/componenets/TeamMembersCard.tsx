@@ -177,7 +177,6 @@ export const TeamMembersCard = ({
         </div>
       </div>
 
-      {/* The only horizontal scroll container. Actions column is sticky inside it. */}
       <div className="mt-5 w-full overflow-x-auto rounded-2xl border border-slate-100">
         <table className="w-full min-w-160 text-left">
           <thead className="bg-slate-50">

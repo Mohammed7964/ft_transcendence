@@ -42,7 +42,6 @@ def settings():
 async def connect():
     database, _ = settings()
     conn = await psycopg.AsyncConnection.connect(database)
-    # Existing knowledge volumes can predate agency isolation. Old rows remain unassigned.
     await conn.execute("ALTER TABLE ai_document_chunks ADD COLUMN IF NOT EXISTS organization_id UUID")
     await conn.execute("CREATE INDEX IF NOT EXISTS ai_chunks_organization_idx ON ai_document_chunks (organization_id)")
     await conn.commit()
@@ -85,7 +84,6 @@ async def agency_knowledge_tool():
         return None
     try:
         database, _ = settings()
-        # Ordinary chat only needs an indexed existence check, with no embedding or schema changes.
         async with asyncio.timeout(2):
             async with await psycopg.AsyncConnection.connect(database, autocommit=True) as conn:
                 cursor = await conn.execute(

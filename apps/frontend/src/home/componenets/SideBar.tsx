@@ -85,7 +85,6 @@ export const Sidebar = ({ userName, userEmail }: SidebarProps) => {
 
   return (
     <>
-      {/* Floating button when sidebar is collapsed (ChatGPT style) */}
       {isCollapsed && (
         <button
           type="button"
@@ -97,14 +96,12 @@ export const Sidebar = ({ userName, userEmail }: SidebarProps) => {
         </button>
       )}
 
-      {/* Main sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex h-screen shrink-0 flex-col border-r border-slate-200 bg-white shadow-xl transition-all duration-300 ease-in-out md:sticky md:top-0 md:z-auto md:shadow-none ${isCollapsed
             ? "w-0 md:w-0 -translate-x-full opacity-0 pointer-events-none border-r-0 overflow-hidden"
             : "w-72 md:w-64 translate-x-0 opacity-100"
           }`}
       >
-        {/* Brand + Toggle button (ChatGPT style) */}
         <div className="flex items-center justify-between px-5 py-5 border-b border-slate-100">
           <h3 className="text-xl font-extrabold text-blue-600 tracking-tight">Auto Estate</h3>
           <button
@@ -117,7 +114,6 @@ export const Sidebar = ({ userName, userEmail }: SidebarProps) => {
           </button>
         </div>
 
-        {/* Nav */}
         <nav className="flex-1 space-y-1 px-3 py-3">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -140,7 +136,6 @@ export const Sidebar = ({ userName, userEmail }: SidebarProps) => {
           })}
         </nav>
 
-        {/* Profile + logout */}
         <div className="mt-auto shrink-0 border-t border-slate-200 p-3">
           <Link
             to="/me"

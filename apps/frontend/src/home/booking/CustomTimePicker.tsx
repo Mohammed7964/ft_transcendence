@@ -2,11 +2,11 @@ import { useState, useRef, useEffect } from "react";
 import { Clock3, Check, X } from "lucide-react";
 
 type CustomTimePickerProps = {
-  value: string; // "HH:MM" e.g. "09:00" or ""
+  value: string;
   onChange: (value: string) => void;
   placeholder?: string;
-  minTime?: string; // "HH:MM"
-  stepMinutes?: number; // default 30
+  minTime?: string;
+  stepMinutes?: number;
   align?: "left" | "right";
   fullWidth?: boolean;
   disabled?: boolean;
@@ -39,7 +39,6 @@ export function CustomTimePicker({
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Generate options list
   const options: Array<{ value: string; label: string }> = [];
   for (let minutes = 0; minutes < 24 * 60; minutes += stepMinutes) {
     const h = Math.floor(minutes / 60);
@@ -52,7 +51,6 @@ export function CustomTimePicker({
     });
   }
 
-  // If the current value is not in standard step options (e.g. 09:15 when step is 30), include it
   if (value && !options.some((o) => o.value === value)) {
     options.push({
       value,

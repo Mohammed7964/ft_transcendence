@@ -26,7 +26,6 @@ CREATE TABLE IF NOT EXISTS "users" (
 
     "onboarding_completed" boolean NOT NULL DEFAULT true,
     "google_id" varchar(255) UNIQUE,
-    -- 2FA
     "two_fa" boolean NOT NULL DEFAULT false,
     "otp_hash" text,
     "otp_expires_at" timestamptz,

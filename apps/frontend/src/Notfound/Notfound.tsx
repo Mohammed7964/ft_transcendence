@@ -4,7 +4,6 @@ export const NotFound = () => {
   return (
     <main className="flex min-h-screen items-center justify-center bg-white px-6 py-16">
       <div className="relative w-full max-w-lg text-center">
-        {/* Soft glow, same treatment as the hero image */}
         <div className="absolute inset-x-10 top-0 -z-10 h-48 rounded-full bg-(--color-primary-light) blur-3xl" />
 
         <span className="inline-block rounded-full bg-(--color-primary-light) px-4 py-1.5 text-sm font-semibold text-(--color-primary)">

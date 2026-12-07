@@ -8,7 +8,6 @@ requests = defaultdict(deque)
 
 
 async def check_rate_limit(request: Request):
-    # Development limit per client process; use a shared store for multiple workers.
     try:
         limit = max(1, int(os.getenv('AI_REQUESTS_PER_MINUTE', '30')))
     except ValueError:

@@ -13,7 +13,6 @@ export class OtpService {
 
 
   async sendOtp(user: User) {
-    // cooldown 10s
     if (user) {
       if (user.otp_last_sent_at && Date.now() - new Date(user.otp_last_sent_at).getTime() < 10_000) {
         throw new BadRequestException('Please wait before requesting a new code');
@@ -52,7 +51,7 @@ export class OtpService {
       throw new UnauthorizedException('Invalid code');
     }
 
-    await this.userService.clearOtp(userId); // single use
+    await this.userService.clearOtp(userId);
     return user;
   }
 }

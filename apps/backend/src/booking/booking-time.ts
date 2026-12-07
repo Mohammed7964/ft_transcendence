@@ -1,7 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { Temporal } from '@js-temporal/polyfill';
 
-// Turn a local calendar day into the exact UTC interval for that time zone.
 export function dayBounds(date: string, timezone: string) {
   try {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid date');

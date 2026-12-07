@@ -28,7 +28,6 @@ async def chat_with_tools(message: str, history: list[ChatMessage] | None = None
     if not api_key:
         raise AIServiceError("GEMINI_API_KEY is missing from the AI service environment.")
 
-    # This dictionary belongs to one request, so users do not share results.
     properties = {}
     availability = []
 
@@ -87,7 +86,6 @@ async def chat_with_tools(message: str, history: list[ChatMessage] | None = None
     contents.append(types.Content(role="user", parts=parts))
 
     try:
-        # Close the HTTP connection after the request. Timeout is in milliseconds.
         async with genai.Client(
             api_key=api_key, http_options=types.HttpOptions(timeout=30000)
         ).aio as client:
@@ -112,7 +110,6 @@ async def chat_with_tools(message: str, history: list[ChatMessage] | None = None
                 timeout=60,
             )
     except Exception as error:
-        # Log only the error type: provider messages can contain request data.
         logger.warning("Gemini request failed: %s", type(error).__name__)
         raise AIServiceError("The AI service is temporarily unavailable. Please try again.") from error
 

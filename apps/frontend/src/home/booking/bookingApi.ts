@@ -42,7 +42,6 @@ async function parseError(response: Response, fallback: string) {
     const payload = await response.json();
     if (typeof payload?.message === "string") return payload.message;
   } catch {
-    // Keep the fallback when the server does not return JSON.
   }
   return fallback;
 }

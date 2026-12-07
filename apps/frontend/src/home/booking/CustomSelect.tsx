@@ -21,7 +21,6 @@ type CustomSelectProps<T extends string | number = string> = {
   buttonClassName?: string;
   dropdownClassName?: string;
   disabled?: boolean;
-  /** Render the list in document.body, for selects inside scroll containers (e.g. tables). */
   portal?: boolean;
   ariaLabel?: string;
 };
@@ -62,7 +61,6 @@ export function CustomSelect<T extends string | number = string>({
       }
     }
 
-    // The list is positioned once, so close it when the page moves (but not when the list itself scrolls).
     function close(event: Event) {
       if (!listRef.current?.contains(event.target as Node)) setIsOpen(false);
     }

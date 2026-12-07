@@ -31,7 +31,6 @@ import { GoogleAuthExceptionFilter } from '../auth/filters/google-auth.filter';
 import { AuthThrottlerGuard } from '../guards/authThrottler.guard';
 import { Throttle } from '@nestjs/throttler';
 
-// 5 attempts per 60 seconds
 const AUTH_LIMIT = { default: { limit: 5, ttl: 60_000 } };
 
 @Controller('auth')
@@ -59,7 +58,7 @@ export class AuthController {
     const result = await this.auth.login(LogInData);
 
     if ('twoFactorRequired' in result) {
-      return result; // { twoFactorRequired: true, tempToken }
+      return result;
     }
 
     this.auth.setRefreshCookie(res, result.refreshToken);

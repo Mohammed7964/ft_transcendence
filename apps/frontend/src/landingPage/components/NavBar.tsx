@@ -9,10 +9,6 @@ const navLinks = [
   { href: "#how-it-works", label: "How It Works" },
 ];
 
-/* ------------------------------------------------------------------ */
-/* Small reusable pieces                                               */
-/* ------------------------------------------------------------------ */
-
 interface NavLinkProps {
   href: string;
   label: string;
@@ -74,11 +70,6 @@ const UserAvatar = ({ name = "" }: { name?: string }) => {
     </div>
   );
 };
-
-/* ------------------------------------------------------------------ */
-/* Auth-aware actions: guest sees Log in / Get started,                 */
-/* signed-in users see an avatar with a dropdown                       */
-/* ------------------------------------------------------------------ */
 
 interface GuestActionsProps {
   layout: "desktop" | "mobile";
@@ -166,10 +157,6 @@ const UserMenu = ({ userName }: UserMenuProps) => {
   );
 };
 
-/* ------------------------------------------------------------------ */
-/* NavBar                                                               */
-/* ------------------------------------------------------------------ */
-
 export const NavBar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { isAuthenticated, user,logout } = useAuth();
@@ -178,19 +165,16 @@ export const NavBar = () => {
   return (
     <nav className="sticky top-0 z-50 border-b border-slate-200 bg-white backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 sm:px-8">
-        {/* Logo */}
         <h1 className="text-2xl font-extrabold text-(--color-primary)">
           Auto Estate
         </h1>
 
-        {/* Desktop links */}
         <div className="hidden items-center gap-8 md:flex">
           {navLinks.map((link) => (
             <NavLink key={link.href} {...link} />
           ))}
         </div>
 
-        {/* Desktop actions */}
         <div className="hidden items-center gap-4 md:flex">
           {isAuthenticated ? (
             <UserMenu userName={user?.first_name ?? ""}/>
@@ -199,7 +183,6 @@ export const NavBar = () => {
           )}
         </div>
 
-        {/* Mobile toggle */}
         <button
           onClick={() => setIsOpen(!isOpen)}
           className="rounded-lg p-2 text-slate-700 transition-colors hover:bg-slate-100 md:hidden"
@@ -213,7 +196,6 @@ export const NavBar = () => {
         </button>
       </div>
 
-      {/* Mobile menu */}
       {isOpen && (
         <div className="border-t border-slate-200 px-6 py-5 md:hidden">
           <div className="flex flex-col gap-5">

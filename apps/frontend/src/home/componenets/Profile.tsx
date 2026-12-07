@@ -219,7 +219,6 @@ export const Profile = () => {
                 </p>
 
                 <div className="mt-8 rounded-2xl border border-slate-100 bg-white p-8 shadow-xl sm:p-10">
-                    {/* Avatar */}
                     <div className="flex items-center gap-4">
                         <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xl font-semibold text-blue-600">
                             {initials}

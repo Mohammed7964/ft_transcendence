@@ -19,7 +19,6 @@ async def get_availability(property_id: str, preferred_date: str) -> dict:
     except ValueError:
         return {"error": "Use a real property UUID and a date in YYYY-MM-DD format."}
 
-    # Use the AI container’s current timezone data when asking the backend for slots.
     offset = datetime.combine(visit_date, time(12), ZoneInfo("Africa/Casablanca")).strftime("%z")
     timezone = offset[:3] + ":" + offset[3:]
     base_url = os.getenv("BACKEND_URL", "http://localhost:3000")
@@ -116,5 +115,4 @@ async def create_visit(data: dict, visit_id: str | None = None) -> dict:
             raise ValueError('Booking duration does not match the selected slot')
         return result
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
-        # A timeout does not prove that the backend failed to create a visit.
         return {'error': 'Booking result is unknown. Check with the agency before retrying.'}

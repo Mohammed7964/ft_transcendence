@@ -2,13 +2,11 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 
-// Marks confirmed visits as closed once their end time has passed.
 @Injectable()
 export class VisitCloserService implements OnApplicationBootstrap {
   private readonly logger = new Logger(VisitCloserService.name);
   constructor(private readonly prisma: PrismaService) {}
 
-  // Catch up on visits that ended while the server was down.
   async onApplicationBootstrap() {
     await this.closePastVisits();
   }

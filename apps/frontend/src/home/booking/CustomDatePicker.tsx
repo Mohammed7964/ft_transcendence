@@ -2,10 +2,10 @@ import { useState, useRef, useEffect } from "react";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from "lucide-react";
 
 type CustomDatePickerProps = {
-  value: string; // "YYYY-MM-DD"
+  value: string;
   onChange: (value: string) => void;
   placeholder?: string;
-  minDate?: string; // "YYYY-MM-DD"
+  minDate?: string;
   align?: "left" | "right";
   fullWidth?: boolean;
   required?: boolean;
@@ -69,7 +69,6 @@ export function CustomDatePicker({
   const [viewYear, setViewYear] = useState(initialParsed.year);
   const [viewMonth, setViewMonth] = useState(initialParsed.month);
 
-  // Sync view when value changes and popup is opened
   useEffect(() => {
     if (value) {
       const parsed = parseYMD(value);
@@ -147,10 +146,8 @@ export function CustomDatePicker({
     setIsOpen(false);
   };
 
-  // Generate calendar grid
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
   const firstDayOfWeek = new Date(viewYear, viewMonth, 1).getDay();
-  // Monday start offset: Sun(0) -> 6, Mon(1) -> 0, etc.
   const startOffset = (firstDayOfWeek + 6) % 7;
 
   const prevMonthDaysCount = new Date(viewYear, viewMonth, 0).getDate();
@@ -168,7 +165,6 @@ export function CustomDatePicker({
 
   const todayStr = getTodayYMD();
 
-  // Previous month trailing days
   for (let i = startOffset - 1; i >= 0; i--) {
     const d = prevMonthDaysCount - i;
     const m = viewMonth === 0 ? 11 : viewMonth - 1;
@@ -186,7 +182,6 @@ export function CustomDatePicker({
     });
   }
 
-  // Current month days
   for (let d = 1; d <= daysInMonth; d++) {
     const dateStr = `${viewYear}-${pad(viewMonth + 1)}-${pad(d)}`;
     cells.push({
@@ -201,7 +196,6 @@ export function CustomDatePicker({
     });
   }
 
-  // Next month leading days to complete grid (up to 35 or 42 cells)
   const remainingCells = (cells.length <= 35 ? 35 : 42) - cells.length;
   for (let d = 1; d <= remainingCells; d++) {
     const m = viewMonth === 11 ? 0 : viewMonth + 1;
@@ -224,7 +218,6 @@ export function CustomDatePicker({
       ref={containerRef}
       className={`relative text-left ${fullWidth ? "w-full" : "inline-block"} ${className || ""}`}
     >
-      {/* Hidden input for HTML form validation if required */}
       {required && (
         <input
           tabIndex={-1}
@@ -236,7 +229,6 @@ export function CustomDatePicker({
         />
       )}
 
-      {/* Trigger Button */}
       <button
         type="button"
         disabled={disabled}
@@ -280,7 +272,6 @@ export function CustomDatePicker({
         </div>
       </button>
 
-      {/* Custom Calendar Dropdown Popup */}
       {isOpen && (
         <div
           role="dialog"
@@ -289,7 +280,6 @@ export function CustomDatePicker({
             align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left"
           } z-50 mt-1.5 w-[280px] rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-2xl shadow-slate-900/15 ring-1 ring-black/5 animate-in fade-in zoom-in-95`}
         >
-          {/* Header Month / Year & Navigation */}
           <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-slate-100">
             <button
               type="button"
@@ -314,7 +304,6 @@ export function CustomDatePicker({
             </button>
           </div>
 
-          {/* Weekday Labels (Starts Monday) */}
           <div className="grid grid-cols-7 gap-1 text-center mb-1.5">
             {WEEK_DAYS.map((dayName) => (
               <span
@@ -326,7 +315,6 @@ export function CustomDatePicker({
             ))}
           </div>
 
-          {/* Days Grid */}
           <div className="grid grid-cols-7 gap-1 text-center">
             {cells.map((cell) => {
               const { day, month, year, isCurrentMonth, isSelected, isToday, isDisabled } = cell;
@@ -348,7 +336,6 @@ export function CustomDatePicker({
                   }`}
                 >
                   <span>{day}</span>
-                  {/* Subtle Today dot if not selected */}
                   {isToday && !isSelected && (
                     <span className="absolute bottom-1 h-1 w-1 rounded-full bg-blue-600" />
                   )}
@@ -357,7 +344,6 @@ export function CustomDatePicker({
             })}
           </div>
 
-          {/* Footer with Clear & Today buttons */}
           <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
             <button
               type="button"

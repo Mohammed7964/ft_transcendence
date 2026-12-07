@@ -7,7 +7,6 @@ import { UpdateUserDto } from '../dtos/updateUser.dto';
 @Injectable()
 export class UsersService {
   constructor(private prisma: PrismaService) {}
-  //otp
   async saveOtp(userId: string, otpData: any) {
     await this.prisma.users.update({
       where: {
@@ -237,7 +236,7 @@ export class UsersService {
   }
   async completeOnboarding(userId: string, orgName: string, phone?: string) {
     return await this.prisma.$transaction(async (tx) => {
-      const org = await tx.organizations.create({ data: { name: orgName } }); // adjust fields
+      const org = await tx.organizations.create({ data: { name: orgName } });
       return tx.users.update({
         where: { id: userId },
         data: { organization_id: org.id, phone, onboarding_completed: true },

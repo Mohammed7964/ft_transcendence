@@ -35,7 +35,6 @@ type PositionedVisit = {
   laneCount: number;
 };
 
-// Distribute overlapping visits into separate columns.
 function positionVisits(visits: Visit[]): PositionedVisit[] {
   const sorted = visits
     .map((visit) => {

@@ -23,7 +23,6 @@ from app.whatsapp_state import get_slots, save_slots, get_reply, save_reply, pen
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix='/whatsapp')
-# Run one AI worker. Messages from the same customer are handled in order.
 locks = {}
 
 
@@ -56,7 +55,6 @@ async def customer_identity(session, chat_id, name):
 
 
 async def phone_chat_id(session, chat_id):
-    # WhatsApp sometimes sends a hidden @lid ID instead of the phone number.
     if chat_id.endswith('@lid'):
         async with httpx.AsyncClient(timeout=10) as client:
             response = await client.get(os.environ['WAHA_URL'].rstrip('/') +
@@ -112,7 +110,6 @@ async def reply_to_message(conversation_id, message, photos):
             if selected is None:
                 return copy['select']
             slot = slots[selected]
-            # Consume the selection before calling the backend so a retry cannot book again.
             save_slots(conversation_id, [])
             try:
                 result = await confirm_booking(BookingConfirmation(
@@ -205,7 +202,6 @@ async def webhook(request: Request):
             except Exception as error:
                 logger.warning('WhatsApp processing failed: %s', type(error).__name__)
                 raise HTTPException(503, 'Could not process WhatsApp message') from error
-            # Save before sending. A failed send can retry the reply, not the booking.
             save_reply(message_id, reply, photos=photos)
         try:
             for image_id, title, jpeg in pending_photos(message_id):

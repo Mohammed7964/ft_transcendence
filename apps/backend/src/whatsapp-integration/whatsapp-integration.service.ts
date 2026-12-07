@@ -111,7 +111,6 @@ export class WhatsappIntegrationService {
     } else if (response.ok) {
       const current = await response.json();
       if (current.status === 'FAILED') {
-        // A failed pairing can retain revoked credentials after restart. Keep its name and configuration.
         const logout = await this.waha(`${route}/logout`, 'POST');
         if (!logout.ok)
           throw new ServiceUnavailableException(
@@ -179,7 +178,6 @@ export class WhatsappIntegrationService {
       throw new ForbiddenException('Agency is not active');
     const phone = '+' + body.chat_id.split('@')[0];
     const result = await this.prisma.$transaction(async (tx) => {
-      // A sender may generate overlapping webhook deliveries or gateway requests.
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${session.organization_id + ':' + phone}))::text`;
       let contact = await tx.visitors.findFirst({
         where: { organization_id: session.organization_id, phone },
@@ -213,7 +211,6 @@ export class WhatsappIntegrationService {
         lead_id: lead.id,
       };
     });
-    // Fresh short-lived access on every verified webhook; no copied customer JWTs.
     const backend_token = this.jwt.sign(
       {
         role: ASSISTANT_ROLE,

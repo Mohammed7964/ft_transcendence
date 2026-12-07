@@ -343,7 +343,6 @@ export class BookingService {
       include: {
         leads: { include: { visitors: true } },
         properties: true,
-        // Never return the user's password or tokens.
         users: { select: { id: true, first_name: true, last_name: true } },
       },
     });

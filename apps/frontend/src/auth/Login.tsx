@@ -88,7 +88,7 @@ export const Login = () => {
     const code = searchParams.get("error");
     if (!code) return;
     toast.error(GOOGLE_ERRORS[code] ?? GOOGLE_ERRORS.google);
-    setSearchParams({}, { replace: true }); // remove ?error from the URL so a refresh doesn't repeat the toast
+    setSearchParams({}, { replace: true });
   }, []);
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setCredentials({

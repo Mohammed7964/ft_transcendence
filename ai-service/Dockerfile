@@ -2,7 +2,6 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Use current Python timezone data for appointment times.
 ENV PYTHONTZPATH=""
 
 COPY requirements.txt .

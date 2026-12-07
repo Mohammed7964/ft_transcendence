@@ -10,7 +10,6 @@ async def search_properties(city=None, property_type=None, max_price=None, bedro
     headers = backend_headers()
     if not headers.get('Authorization'):
         return {"error": "Property service credentials are not configured."}
-    # The backend derives the agency from the signed JWT, not a caller header.
     headers = {"Authorization": headers['Authorization']}
     filters = {"city": city, "property_type": property_type, "maxPrice": max_price,
                "bedrooms": bedrooms, "limit": 5, "status": "available"}

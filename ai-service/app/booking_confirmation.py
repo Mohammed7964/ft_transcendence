@@ -18,7 +18,6 @@ async def confirm_booking(confirmation: BookingConfirmation, *, expected_end: st
     if os.getenv('BOOKING_ENABLED', '').lower() != 'true':
         raise HTTPException(503, 'Booking creation is not enabled')
     base = os.getenv('BACKEND_URL', 'http://localhost:3000').rstrip('/')
-    # Availability currently searches by UUID alone. Check agency access first.
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             response = await client.get(base + '/properties/' + confirmation.property_id,

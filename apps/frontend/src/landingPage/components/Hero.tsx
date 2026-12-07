@@ -56,7 +56,6 @@ const featuresData = [
   },
 ];
 
-// One shared rhythm for every section below the hero
 const sectionSpacing = "px-6 py-20 sm:py-24 lg:py-28";
 const sectionTitle ="text-center text-2xl font-extrabold text-slate-900 sm:text-3xl";
 
@@ -102,7 +101,6 @@ const Step = ({ stepNumber, stepString, isLast }: StepsProps) => {
 export const Hero = () => {
   return (
     <div>
-      {/* Hero */}
       <section className="mx-auto flex min-h-[calc(100vh-73px)] max-w-7xl flex-col items-center justify-center gap-12 px-6 py-16 sm:px-8 lg:flex-row lg:gap-16 lg:py-20">
         <div className="w-full max-w-2xl text-center lg:text-left">
           <h1 className="mb-6 text-4xl font-extrabold leading-[1.15] tracking-[-0.02em] text-(--color-heading) sm:text-5xl lg:text-5xl">
@@ -148,7 +146,6 @@ export const Hero = () => {
         </div>
       </section>
 
-      {/* Features */}
       <section
         id="features"
         className={`${sectionSpacing}`}
@@ -171,7 +168,6 @@ export const Hero = () => {
         </div>
       </section>
 
-      {/* How it works */}
       <section
         id="how-it-works"
         className={`bg-white ${sectionSpacing}`}

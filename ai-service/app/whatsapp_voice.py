@@ -21,7 +21,6 @@ async def download_audio(session, media):
     url = media.get('url')
     if not isinstance(url, str):
         raise VoiceNoteError(RECORD_AGAIN)
-    # WAHA may advertise localhost. Only send its API key to our configured gateway.
     path = unquote(urlsplit(url).path)
     match = re.fullmatch(r'/api/files/(?:(?P<session>[a-zA-Z0-9_-]+)/)?[a-zA-Z0-9_@.:+-]+', path)
     if not match or match['session'] not in (None, session) or path.rsplit('/', 1)[1] in ('.', '..'):

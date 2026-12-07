@@ -43,7 +43,6 @@ async def load_property_photos(property_id, gallery):
             if not item.get('image_url', '').lower().endswith(('.jpg', '.jpeg', '.png', '.webp')):
                 continue
             image_id = str(UUID(item['id']))
-            # The stored filename only identifies the type. Always fetch from our protected route.
             file = await client.get(f'{base}/images/{image_id}/file')
             if file.status_code == 404:
                 continue

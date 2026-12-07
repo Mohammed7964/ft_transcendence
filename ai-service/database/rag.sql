@@ -1,4 +1,3 @@
--- Apply this only to the AI service's own PostgreSQL database.
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE TABLE IF NOT EXISTS ai_document_chunks (
     id BIGSERIAL PRIMARY KEY,

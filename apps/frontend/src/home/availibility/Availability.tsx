@@ -53,7 +53,6 @@ export const Availability = () => {
       const [weekly, loadedExceptions] = await Promise.all([fetchWeeklyAvailability(user.id), fetchExceptions(user.id)]);
       setRules(weekly.rules);
       setSavedRules(weekly.rules);
-      // Older schedules may use a length that is no longer offered: fall back to the default.
       setDuration(SLOT_DURATIONS.includes(weekly.slotDuration) ? weekly.slotDuration : DEFAULT_SLOT_DURATION);
       setExceptions(loadedExceptions);
     } catch (loadError) {
@@ -283,7 +282,6 @@ export const Availability = () => {
                     <span className={rule ? "text-slate-900 font-bold" : "text-slate-500"}>{name}</span>
                   </label>
 
-                  {/* Start Time Input */}
                   <div className="flex flex-col">
                     <span className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       Start
@@ -295,7 +293,6 @@ export const Availability = () => {
                     />
                   </div>
 
-                  {/* End Time Input */}
                   <div className="flex flex-col">
                     <span className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       End
