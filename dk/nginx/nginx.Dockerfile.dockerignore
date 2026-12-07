@@ -1,0 +1,7 @@
+*
+!apps/frontend
+!dk/nginx/nginx.conf
+apps/frontend/node_modules
+apps/frontend/dist
+apps/frontend/.env
+apps/frontend/.env.*

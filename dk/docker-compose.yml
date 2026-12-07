@@ -5,34 +5,19 @@ services:
   nginx:
     container_name: nginx
     build:
-      context: ./nginx
-      dockerfile: nginx.Dockerfile
+      context: ..
+      dockerfile: dk/nginx/nginx.Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
     ports:
       - "5173:443"
     depends_on:
-      - frontend
       - backend
       - ai-service
     networks:
       frontend_net: {}
       ai_proxy:
         ipv4_address: &ai_proxy_address 172.30.253.2
-    restart: unless-stopped
-
-  frontend:
-    container_name: frontend
-    build:
-      context: ../apps/frontend
-      dockerfile: ../../dk/frontend.Dockerfile
-    environment:
-      VITE_API_URL: ${VITE_API_URL}
-      HMR_CLIENT_PORT: ${HMR_CLIENT_PORT}
-      CHOKIDAR_USEPOLLING: ${CHOKIDAR_USEPOLLING:-true}
-    volumes:
-      - ../apps/frontend:/app
-      - /app/node_modules
-    networks:
-      - frontend_net
     restart: unless-stopped
 
   backend:
@@ -58,8 +43,7 @@ services:
       WAHA_SESSION: ${WAHA_SESSION:-default}
       WAHA_URL: http://waha:3000
     volumes:
-      - ../apps/backend:/app
-      - /app/node_modules
+      - backend_uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -104,10 +88,9 @@ services:
       BOOKING_ENABLED: "true"
       AI_DATABASE_PATH: /app/data/conversations.db
       WAHA_URL: http://waha:3000
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload",
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000",
               "--proxy-headers", "--forwarded-allow-ips", *ai_proxy_address]
     volumes:
-      - ../ai-service/app:/app/app
       - ai_service_data:/app/data
     depends_on:
       - backend
@@ -166,6 +149,7 @@ networks:
           ip_range: 172.30.253.4/30
 
 volumes:
+  backend_uploads:
   db_data:
   ai_rag_data:
   waha_sessions:

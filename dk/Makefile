@@ -5,7 +5,7 @@ setup:
 	docker volume create ai_service_data >/dev/null
 
 up: setup
-	docker compose up --build -d -V
+	docker compose up --build -d
 
 status:
 	docker compose ps
