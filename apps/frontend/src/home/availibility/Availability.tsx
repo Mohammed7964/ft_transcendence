@@ -7,6 +7,7 @@ import type { AvailabilityRule, CalendarException } from "./availabilityApi";
 import { CustomDatePicker } from "../booking/CustomDatePicker";
 import { CustomTimePicker } from "../booking/CustomTimePicker";
 import { CustomSelect } from "../booking/CustomSelect";
+import { formatDate, formatTime } from "../booking/bookingHelpers";
 import { weeklyRulesSchema, exceptionSchema, SLOT_DURATIONS, DEFAULT_SLOT_DURATION } from "./availabilitySchemas"
 
 const SLOT_DURATION_OPTIONS = SLOT_DURATIONS.map((minutes) => ({ value: minutes, label: `${minutes} min` }));
@@ -461,11 +462,11 @@ export const Availability = () => {
                   <div key={item.id} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50/50 transition-colors">
                     <div>
                       <p className="text-xs font-bold text-slate-900">
-                        {new Date(item.startTime).toLocaleDateString([], { dateStyle: "medium" })}
+                        {formatDate(item.startTime)}
                       </p>
                       <p className="mt-0.5 text-[11px] text-slate-500">
-                        {new Date(item.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} –{" "}
-                        {new Date(item.endTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        {formatTime(item.startTime)} –{" "}
+                        {formatTime(item.endTime)}
                         {item.reason ? ` · ${item.reason}` : ""}
                       </p>
                     </div>

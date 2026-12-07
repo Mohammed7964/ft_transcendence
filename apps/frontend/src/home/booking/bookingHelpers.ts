@@ -1,4 +1,4 @@
-export const BOOKING_TIME_ZONE = "Africa/Casablanca";
+export const BOOKING_TIME_ZONE = "UTC";
 
 export const DAY_NAMES = [
   "Sunday",

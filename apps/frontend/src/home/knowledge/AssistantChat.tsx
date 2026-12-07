@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { MessageCircle, Send } from "lucide-react";
 import { apiFetch } from "../../lib/api";
+import { BOOKING_TIME_ZONE } from "../booking/bookingHelpers";
 
 type Evidence = { title: string; detail: string };
 type Turn = { question: string; reply: string; evidence: Evidence[]; complete: boolean; error?: string };
@@ -98,7 +99,7 @@ export function AssistantChat() {
           const evidence = evidenceFor(item.data);
           const slots = item.data.result.slots ?? [];
           const times = slots.map((s, i) => (i + 1) + ". " + new Date(s.starts_at).toLocaleString("ar-MA", {
-            timeZone: "Africa/Casablanca", hour: "2-digit", minute: "2-digit", month: "short", day: "numeric",
+            timeZone: BOOKING_TIME_ZONE, hour: "2-digit", minute: "2-digit", month: "short", day: "numeric",
           }) + " · " + s.agent_name);
           update(t => ({ ...t, evidence: [...t.evidence, ...evidence],
             reply: times.length ? t.reply + times.join("\n") + "\n" : t.reply }));

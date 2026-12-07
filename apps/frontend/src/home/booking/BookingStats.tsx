@@ -1,11 +1,12 @@
 import type { Visit } from "./bookingApi";
+import { dateKey } from "./bookingHelpers";
 
 type BookingStatsProps = { visits: Visit[] };
 
 export function BookingStats({ visits }: BookingStatsProps) {
   const count = (status: string) => visits.filter((visit) => visit.status.toLowerCase() === status).length;
   const cards = [
-    ["Today's visits", visits.filter((visit) => new Date(visit.startAt).toDateString() === new Date().toDateString() && visit.status.toLowerCase() !== "cancelled").length, "Scheduled"],
+    ["Today's visits", visits.filter((visit) => dateKey(new Date(visit.startAt)) === dateKey(new Date()) && visit.status.toLowerCase() !== "cancelled").length, "Scheduled"],
     ["Confirmed", count("confirmed"), "Visits"],
     ["Closed", count("closed"), "Past visits"],
     ["Cancelled", count("cancelled"), "Records"],
