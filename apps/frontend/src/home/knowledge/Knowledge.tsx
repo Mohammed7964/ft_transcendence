@@ -22,7 +22,9 @@ export function Knowledge() {
       const response = await apiFetch("/knowledge/documents/upload", { method: "POST", body: form });
       if (!response.ok) {
         const problem = await response.json().catch(() => null);
-        throw new Error(typeof problem?.detail === "string" ? problem.detail : "Upload failed.");
+        throw new Error(response.status === 403
+          ? "Only the owner or a moderator can upload agency knowledge."
+          : typeof problem?.detail === "string" ? problem.detail : "Upload failed.");
       }
       setUploadStatus(`${file.name} is ready to search.`);
     } catch (error) {
