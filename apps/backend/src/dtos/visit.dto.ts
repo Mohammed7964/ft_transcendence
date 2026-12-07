@@ -26,7 +26,7 @@ export class VisitDto {
   customer_notes?: string;
   @IsOptional()
   @IsInt()
-  @Min(15)
-  @Max(1440)
+  @Min(60)
+  @Max(120)
   duration_minutes?: number;
 }
